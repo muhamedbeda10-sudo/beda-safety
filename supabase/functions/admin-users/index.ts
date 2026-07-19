@@ -1,0 +1,101 @@
+// Admin-only user management.
+//
+// Runs with the service-role key so it can create auth accounts and set
+// passwords — work that must never happen in the browser. Every request is
+// re-authorized here: the caller must present a valid JWT AND be an active
+// admin in `public.profiles`. The UI guards are cosmetic; this is the gate.
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
+import { createClient } from 'jsr:@supabase/supabase-js@2'
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+
+const ROLES = ['inspector', 'storekeeper', 'admin']
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, 'Content-Type': 'application/json' },
+  })
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS })
+  if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405)
+
+  const url = Deno.env.get('SUPABASE_URL')
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !serviceKey) return json({ error: 'server_misconfigured' }, 500)
+
+  const admin = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+
+  // --- authenticate the caller from their JWT ---
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token) return json({ error: 'unauthorized' }, 401)
+  const { data: caller, error: callerErr } = await admin.auth.getUser(token)
+  if (callerErr || !caller?.user) return json({ error: 'unauthorized' }, 401)
+
+  // --- authorize: caller must be an active admin ---
+  const { data: me } = await admin
+    .from('profiles')
+    .select('role, is_active')
+    .eq('id', caller.user.id)
+    .maybeSingle()
+  if (!me || !me.is_active || me.role !== 'admin') return json({ error: 'forbidden' }, 403)
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return json({ error: 'invalid_json' }, 400)
+  }
+  const action = String(body.action ?? '')
+
+  if (action === 'create_user') {
+    const email = String(body.email ?? '').trim().toLowerCase()
+    const password = String(body.password ?? '')
+    const name = String(body.name ?? '').trim()
+    const role = String(body.role ?? 'inspector')
+
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'invalid_email' }, 400)
+    if (password.length < 6) return json({ error: 'weak_password' }, 400)
+    if (!ROLES.includes(role)) return json({ error: 'invalid_role' }, 400)
+
+    const display = name || email.split('@')[0]
+    const { data: created, error: cErr } = await admin.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { name: display },
+    })
+    if (cErr || !created?.user) return json({ error: cErr?.message ?? 'create_failed' }, 400)
+
+    // the on-signup trigger inserts the profile as 'inspector';
+    // apply the requested role + name explicitly.
+    const { error: pErr } = await admin
+      .from('profiles')
+      .update({ role, name: display, is_active: true })
+      .eq('id', created.user.id)
+    if (pErr) return json({ error: pErr.message }, 400)
+
+    return json({ ok: true, id: created.user.id })
+  }
+
+  if (action === 'set_password') {
+    const userId = String(body.user_id ?? '')
+    const password = String(body.password ?? '')
+    if (!userId) return json({ error: 'invalid_input' }, 400)
+    if (password.length < 6) return json({ error: 'weak_password' }, 400)
+
+    const { error: uErr } = await admin.auth.admin.updateUserById(userId, { password })
+    if (uErr) return json({ error: uErr.message }, 400)
+    return json({ ok: true })
+  }
+
+  return json({ error: 'unknown_action' }, 400)
+})
