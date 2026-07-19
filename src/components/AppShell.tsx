@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { Logo } from './Logo'
 import { t } from '../i18n/ar'
 
 interface NavItem {
@@ -70,7 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!fullScreen && (
         <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-teal-800 text-white shadow">
           <div className="flex items-center justify-between px-4 py-3">
-            <span className="text-lg font-extrabold">{t.appName}</span>
+            <div className="flex items-baseline gap-2">
+              <Logo onDark className="text-lg" />
+              <span className="text-sm font-semibold text-white/75">Safety</span>
+            </div>
             <span className="text-xs opacity-90">
               {profile?.name} · {t.roles[role ?? ''] ?? ''}
             </span>

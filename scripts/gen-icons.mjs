@@ -57,7 +57,7 @@ function encodePng(width, height, rgba) {
 
 // ---------- drawing ----------
 
-const TEAL = [15, 118, 110] // #0f766e
+const TEAL = [14, 46, 107] // LinkMisr navy #0e2e6b
 const WHITE = [255, 255, 255]
 
 function distToSegment(px, py, ax, ay, bx, by) {

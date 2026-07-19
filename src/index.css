@@ -2,6 +2,22 @@
 
 @theme {
   --font-sans: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+
+  /*
+   * LinkMisr brand palette. The app was originally teal; we remap the whole
+   * `teal-*` scale to LinkMisr's corporate navy so every existing utility
+   * rebrands at once, and add the brand red as an accent (the "MISR" red).
+   */
+  --color-teal-50: #eef3fb;
+  --color-teal-100: #d7e2f4;
+  --color-teal-300: #8ba6d6;
+  --color-teal-600: #17408a;
+  --color-teal-700: #0e2e6b;
+  --color-teal-800: #0b2557;
+  --color-teal-900: #081c44;
+
+  --color-brand-red: #e01423;
+  --color-brand-red-dark: #b8111d;
 }
 
 html {
