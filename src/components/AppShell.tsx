@@ -66,21 +66,44 @@ export function AppShell({ children }: { children: ReactNode }) {
   const fullScreen = location.pathname === '/scan'
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col">
+    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
       {!fullScreen && (
-        <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-teal-800 px-4 py-3 text-white shadow">
-          <div className="flex items-center justify-between">
+        <header className="no-print sticky top-0 z-40 border-b border-slate-200 bg-teal-800 text-white shadow">
+          <div className="flex items-center justify-between px-4 py-3">
             <span className="text-lg font-extrabold">{t.appName}</span>
             <span className="text-xs opacity-90">
               {profile?.name} · {t.roles[role ?? ''] ?? ''}
             </span>
           </div>
+          {/* Desktop / tablet: navigation lives in the top bar */}
+          <nav className="hidden border-t border-teal-700/60 md:block">
+            <div className="flex">
+              {items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.to === '/'}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 px-4 py-2.5 text-sm font-bold transition ${
+                      isActive
+                        ? 'bg-teal-900 text-white'
+                        : 'text-teal-100/80 hover:bg-teal-700/60 hover:text-white'
+                    }`
+                  }
+                >
+                  {item.icon}
+                  {item.label}
+                </NavLink>
+              ))}
+            </div>
+          </nav>
         </header>
       )}
 
-      <main className={fullScreen ? 'flex-1' : 'flex-1 px-4 py-4 pb-24'}>{children}</main>
+      <main className={fullScreen ? 'flex-1' : 'flex-1 px-4 py-4 pb-24 md:pb-8'}>{children}</main>
 
-      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.06)]">
+      {/* Mobile: bottom tab bar */}
+      <nav className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white shadow-[0_-2px_8px_rgba(0,0,0,0.06)] md:hidden">
         <div className="mx-auto flex max-w-3xl">
           {items.map((item) => (
             <NavLink

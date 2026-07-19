@@ -3,7 +3,7 @@
  * later by swapping this module. v1 ships Arabic only.
  */
 export const t = {
-  appName: 'نظام السلامة',
+  appName: 'Linkmisr Safety',
   appTagline: 'الفحص الدوري ومخزن مهمات الوقاية',
 
   common: {
