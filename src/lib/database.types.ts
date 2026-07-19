@@ -115,6 +115,7 @@ export type Database = {
           equipment_type_id: string
           frequency: string
           id: string
+          inspection_mode: string
           is_active: boolean
           location: string
           name: string
@@ -127,6 +128,7 @@ export type Database = {
           equipment_type_id: string
           frequency: string
           id?: string
+          inspection_mode?: string
           is_active?: boolean
           location: string
           name?: string
@@ -139,6 +141,7 @@ export type Database = {
           equipment_type_id?: string
           frequency?: string
           id?: string
+          inspection_mode?: string
           is_active?: boolean
           location?: string
           name?: string
@@ -152,6 +155,41 @@ export type Database = {
             columns: ["equipment_type_id"]
             isOneToOne: false
             referencedRelation: "equipment_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_checklist_items: {
+        Row: {
+          created_at: string
+          equipment_id: string
+          id: string
+          is_active: boolean
+          item_text: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          equipment_id: string
+          id?: string
+          is_active?: boolean
+          item_text: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          equipment_id?: string
+          id?: string
+          is_active?: boolean
+          item_text?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_checklist_items_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
             referencedColumns: ["id"]
           },
         ]
@@ -182,8 +220,9 @@ export type Database = {
       }
       inspection_answers: {
         Row: {
-          checklist_item_id: string
+          checklist_item_id: string | null
           created_at: string
+          equipment_checklist_item_id: string | null
           id: string
           inspection_id: string
           item_text_snapshot: string
@@ -192,8 +231,9 @@ export type Database = {
           result: string
         }
         Insert: {
-          checklist_item_id: string
+          checklist_item_id?: string | null
           created_at?: string
+          equipment_checklist_item_id?: string | null
           id?: string
           inspection_id: string
           item_text_snapshot: string
@@ -202,8 +242,9 @@ export type Database = {
           result: string
         }
         Update: {
-          checklist_item_id?: string
+          checklist_item_id?: string | null
           created_at?: string
+          equipment_checklist_item_id?: string | null
           id?: string
           inspection_id?: string
           item_text_snapshot?: string
@@ -217,6 +258,13 @@ export type Database = {
             columns: ["checklist_item_id"]
             isOneToOne: false
             referencedRelation: "checklist_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_answers_equipment_checklist_item_id_fkey"
+            columns: ["equipment_checklist_item_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_checklist_items"
             referencedColumns: ["id"]
           },
           {
@@ -556,6 +604,16 @@ export type Database = {
       fn_return_ppe_line: {
         Args: { p_line_id: string; p_status: string }
         Returns: undefined
+      }
+      fn_submit_equipment_inspection: {
+        Args: {
+          p_answers?: Json
+          p_equipment_id: string
+          p_note?: string
+          p_photo_url?: string
+          p_result?: string
+        }
+        Returns: string
       }
       fn_submit_inspection: {
         Args: { p_answers: Json; p_equipment_id: string; p_note?: string }

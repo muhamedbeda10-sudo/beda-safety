@@ -1,16 +1,23 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { Equipment } from '../lib/domain'
+import type { Equipment, EquipmentChecklistItem, Frequency, InspectionMode } from '../lib/domain'
 import { FACTORIES, generateQrCode } from '../lib/domain'
 import { todayRiyadh } from '../lib/format'
-import { Modal, Field, inputCls, btnPrimary, ErrorBox, Spinner } from './ui'
+import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 interface Props {
   existing?: Equipment
   onClose: () => void
   onSaved?: (id: string) => void
+}
+
+const frequencies: Frequency[] = ['daily', 'weekly', 'monthly']
+
+interface CheckRow {
+  id?: string
+  text: string
 }
 
 /** Default equipment type used for units registered from the app. */
@@ -25,10 +32,21 @@ async function fetchDefaultTypeId(): Promise<string> {
   return (data.find((ty) => ty.name === 'معدة') ?? data[0]).id
 }
 
+async function fetchChecklist(equipmentId: string): Promise<EquipmentChecklistItem[]> {
+  const { data, error } = await supabase
+    .from('equipment_checklist_items')
+    .select('*')
+    .eq('equipment_id', equipmentId)
+    .eq('is_active', true)
+    .order('sort_order')
+  if (error) throw error
+  return (data ?? []) as EquipmentChecklistItem[]
+}
+
 /**
- * Register / edit an equipment unit: code + name + factory.
- * The QR value is generated automatically on creation; after saving,
- * the caller redirects to the printable label.
+ * Register / edit an equipment unit: code + name + factory + how often it is
+ * inspected + whether it is a one-tap OK/NOT-OK check or a per-item checklist.
+ * The QR value is generated automatically on creation.
  */
 export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const queryClient = useQueryClient()
@@ -39,64 +57,169 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     enabled: !existing,
   })
 
+  const checklistQuery = useQuery({
+    queryKey: ['equipment-checklist', existing?.id],
+    queryFn: () => fetchChecklist(existing!.id),
+    enabled: !!existing,
+  })
+
   const [tagNumber, setTagNumber] = useState(existing?.tag_number ?? '')
   const [name, setName] = useState(existing?.name ?? '')
   const [location, setLocation] = useState(existing?.location ?? FACTORIES[0])
+  const [frequency, setFrequency] = useState<Frequency>(
+    (existing?.frequency as Frequency) ?? 'daily',
+  )
+  const [mode, setMode] = useState<InspectionMode>(
+    (existing?.inspection_mode as InspectionMode) ?? 'simple',
+  )
+  const [checks, setChecks] = useState<CheckRow[]>([{ text: '' }])
+  const [seeded, setSeeded] = useState(false)
+
+  // seed the checklist editor once the existing items load
+  useEffect(() => {
+    if (existing && !seeded && checklistQuery.data) {
+      const rows = checklistQuery.data.map((it) => ({ id: it.id, text: it.item_text }))
+      setChecks(rows.length ? rows : [{ text: '' }])
+      setSeeded(true)
+    }
+  }, [existing, seeded, checklistQuery.data])
 
   // older units may carry a free-text location — keep it selectable
   const locationOptions: string[] =
     existing && !FACTORIES.includes(existing.location as (typeof FACTORIES)[number])
       ? [existing.location, ...FACTORIES]
       : [...FACTORIES]
+
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  function setCheck(i: number, text: string) {
+    setChecks((cur) => cur.map((c, idx) => (idx === i ? { ...c, text } : c)))
+  }
+  function addCheck() {
+    setChecks((cur) => [...cur, { text: '' }])
+  }
+  function removeCheck(i: number) {
+    setChecks((cur) => (cur.length <= 1 ? cur : cur.filter((_, idx) => idx !== i)))
+  }
+
+  async function syncChecklist(equipmentId: string) {
+    const cleaned = checks.map((c) => ({ ...c, text: c.text.trim() })).filter((c) => c.text)
+    const existingItems = checklistQuery.data ?? []
+
+    if (mode !== 'checklist') {
+      // switching to simple: retire any existing items
+      const ids = existingItems.map((it) => it.id)
+      if (ids.length) {
+        await supabase.from('equipment_checklist_items').update({ is_active: false }).in('id', ids)
+      }
+      return
+    }
+
+    const keptIds = cleaned.filter((c) => c.id).map((c) => c.id as string)
+    const toDeactivate = existingItems.filter((it) => !keptIds.includes(it.id)).map((it) => it.id)
+
+    // upsert current rows in order
+    for (let i = 0; i < cleaned.length; i++) {
+      const row = cleaned[i]
+      if (row.id) {
+        await supabase
+          .from('equipment_checklist_items')
+          .update({ item_text: row.text, sort_order: i, is_active: true })
+          .eq('id', row.id)
+      } else {
+        await supabase
+          .from('equipment_checklist_items')
+          .insert({ equipment_id: equipmentId, item_text: row.text, sort_order: i })
+      }
+    }
+    if (toDeactivate.length) {
+      await supabase
+        .from('equipment_checklist_items')
+        .update({ is_active: false })
+        .in('id', toDeactivate)
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    setBusy(true)
 
-    const payload = {
-      tag_number: tagNumber.trim(),
-      name: name.trim(),
-      location,
-    }
-
-    const result = existing
-      ? await supabase.from('equipment').update(payload).eq('id', existing.id).select('id').single()
-      : await supabase
-          .from('equipment')
-          .insert({
-            ...payload,
-            equipment_type_id: typeQuery.data!,
-            frequency: 'daily',
-            next_due_date: todayRiyadh(),
-            qr_code: generateQrCode(),
-          })
-          .select('id')
-          .single()
-
-    setBusy(false)
-    if (result.error) {
-      setError(dbErrorMessage(result.error))
+    if (mode === 'checklist' && checks.every((c) => !c.text.trim())) {
+      setError(t.equipment.checklistEmpty)
       return
     }
+
+    setBusy(true)
+    const base = { tag_number: tagNumber.trim(), name: name.trim(), location }
+
+    let equipmentId: string
+    if (existing) {
+      const { data, error: err } = await supabase
+        .from('equipment')
+        .update({ ...base, frequency, inspection_mode: mode })
+        .eq('id', existing.id)
+        .select('id')
+        .single()
+      if (err || !data) {
+        setBusy(false)
+        setError(dbErrorMessage(err))
+        return
+      }
+      equipmentId = data.id
+    } else {
+      const { data, error: err } = await supabase
+        .from('equipment')
+        .insert({
+          ...base,
+          equipment_type_id: typeQuery.data!,
+          frequency,
+          inspection_mode: mode,
+          next_due_date: todayRiyadh(),
+          qr_code: generateQrCode(),
+        })
+        .select('id')
+        .single()
+      if (err || !data) {
+        setBusy(false)
+        setError(dbErrorMessage(err))
+        return
+      }
+      equipmentId = data.id
+    }
+
+    try {
+      await syncChecklist(equipmentId)
+    } catch (err) {
+      setBusy(false)
+      setError(dbErrorMessage(err))
+      return
+    }
+
+    setBusy(false)
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-detail'] })
+    await queryClient.invalidateQueries({ queryKey: ['equipment-checklist'] })
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
-    onSaved?.(result.data.id)
+    onSaved?.(equipmentId)
     onClose()
   }
 
-  const loadingType = !existing && typeQuery.isPending
-  const typeError = !existing && typeQuery.error
+  const loading = (!existing && typeQuery.isPending) || (!!existing && checklistQuery.isPending)
+  const loadError = (!existing && typeQuery.error) || (!!existing && checklistQuery.error)
 
   return (
     <Modal title={existing ? t.equipment.editEquipment : t.equipment.addEquipment} onClose={onClose}>
-      {loadingType ? (
+      {loading ? (
         <Spinner />
-      ) : typeError ? (
-        <ErrorBox message={dbErrorMessage(typeQuery.error)} onRetry={() => void typeQuery.refetch()} />
+      ) : loadError ? (
+        <ErrorBox
+          message={dbErrorMessage(typeQuery.error ?? checklistQuery.error)}
+          onRetry={() => {
+            void typeQuery.refetch()
+            void checklistQuery.refetch()
+          }}
+        />
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
           <Field label={t.equipment.code}>
@@ -115,7 +238,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               className={inputCls}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="مكينة لف — خط 1"
+              placeholder="طفاية حريق — خط 1"
             />
           </Field>
           <Field label={t.equipment.factory}>
@@ -132,6 +255,79 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               ))}
             </select>
           </Field>
+
+          <Field label={t.equipment.frequencyLabel}>
+            <select
+              className={inputCls}
+              value={frequency}
+              onChange={(e) => setFrequency(e.target.value as Frequency)}
+            >
+              {frequencies.map((f) => (
+                <option key={f} value={f}>
+                  {t.frequency[f]}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <div>
+            <span className="mb-1 block text-sm font-semibold text-slate-700">
+              {t.equipment.inspectionMode}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {(['simple', 'checklist'] as InspectionMode[]).map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  onClick={() => setMode(m)}
+                  className={`rounded-xl border-2 p-3 text-start transition ${
+                    mode === m
+                      ? 'border-teal-700 bg-teal-50'
+                      : 'border-slate-200 bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <span className="block text-sm font-bold text-slate-800">
+                    {m === 'simple' ? t.equipment.modeSimple : t.equipment.modeChecklist}
+                  </span>
+                  <span className="mt-0.5 block text-xs text-slate-500">
+                    {m === 'simple' ? t.equipment.modeSimpleHint : t.equipment.modeChecklistHint}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {mode === 'checklist' && (
+            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <span className="block text-sm font-bold text-slate-700">
+                {t.equipment.checklistItems}
+              </span>
+              {checks.map((c, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                    {i + 1}
+                  </span>
+                  <input
+                    className={inputCls}
+                    placeholder={t.equipment.checkItemPlaceholder}
+                    value={c.text}
+                    onChange={(e) => setCheck(i, e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={t.common.delete}
+                    onClick={() => removeCheck(i)}
+                    className="shrink-0 rounded p-1.5 text-red-600 hover:bg-red-50"
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <button type="button" onClick={addCheck} className={`${btnSecondary} w-full`}>
+                + {t.equipment.addCheckItem}
+              </button>
+            </div>
+          )}
 
           {error && <ErrorBox message={error} />}
 

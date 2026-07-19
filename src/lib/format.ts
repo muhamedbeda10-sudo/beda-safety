@@ -31,6 +31,17 @@ export function formatDateTime(iso: string): string {
   return dateTimeFmt.format(new Date(iso))
 }
 
+const timeFmt = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+})
+
+/** Format a timestamptz ISO string as an Asia/Riyadh time (HH:MM). */
+export function formatTime(iso: string): string {
+  return timeFmt.format(new Date(iso))
+}
+
 /** Format a plain `date` column (YYYY-MM-DD) without timezone shifting. */
 export function formatDateOnly(dateStr: string): string {
   return dateFmt.format(new Date(dateStr + 'T12:00:00Z'))
@@ -46,4 +57,35 @@ export function riyadhDatePlusDays(days: number): string {
   const base = new Date(todayRiyadh() + 'T12:00:00Z')
   base.setUTCDate(base.getUTCDate() + days)
   return base.toISOString().slice(0, 10)
+}
+
+/** ISO date N days from a given YYYY-MM-DD date. */
+export function datePlusDays(dateStr: string, days: number): string {
+  const base = new Date(dateStr + 'T12:00:00Z')
+  base.setUTCDate(base.getUTCDate() + days)
+  return base.toISOString().slice(0, 10)
+}
+
+/**
+ * UTC bounds [start, end) covering a single Asia/Riyadh calendar day.
+ * Riyadh is a fixed UTC+3 (no DST), so the offset is constant.
+ */
+export function riyadhDayRangeUtc(dateStr: string): { start: string; end: string } {
+  const start = new Date(`${dateStr}T00:00:00+03:00`)
+  const end = new Date(start.getTime() + 86_400_000)
+  return { start: start.toISOString(), end: end.toISOString() }
+}
+
+/** The Asia/Riyadh calendar date (YYYY-MM-DD) for a timestamptz ISO string. */
+export function riyadhDateOf(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: TIME_ZONE })
+}
+
+/** Short Arabic weekday + day/month label for a YYYY-MM-DD date. */
+export function shortDayLabel(dateStr: string): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: TIME_ZONE,
+    weekday: 'short',
+    day: 'numeric',
+  }).format(new Date(dateStr + 'T12:00:00Z'))
 }

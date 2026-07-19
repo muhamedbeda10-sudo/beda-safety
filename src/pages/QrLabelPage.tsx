@@ -50,22 +50,18 @@ export function QrLabelPage() {
           </button>
         </div>
       </div>
+      {/* On-screen reference only — never printed, so the sticker stays clean. */}
+      <div className="no-print rounded-xl border border-slate-200 bg-white p-3 text-center">
+        <p className="text-lg font-extrabold text-slate-800">{data.name}</p>
+        <p className="font-mono text-sm font-bold text-teal-700" dir="ltr">
+          {data.tag_number} · {data.location}
+        </p>
+      </div>
       <p className="no-print text-sm text-slate-500">{t.label.printHint}</p>
 
-      <div className="mx-auto w-[105mm] max-w-full rounded-xl border-2 border-slate-900 bg-white p-6 text-center print:rounded-none print:border-4">
-        <p className="text-2xl font-extrabold text-slate-900">{data.name}</p>
-        <p className="mt-1 font-mono text-3xl font-extrabold tracking-wider text-slate-900" dir="ltr">
-          {data.tag_number}
-        </p>
-        {qrDataUrl && (
-          <img src={qrDataUrl} alt={data.qr_code} className="mx-auto mt-4 h-56 w-56" />
-        )}
-        <p className="mt-2 font-mono text-sm text-slate-600" dir="ltr">
-          {data.qr_code}
-        </p>
-        <p className="mt-1 text-sm font-semibold text-slate-700">
-          {t.equipment.factory}: {data.location}
-        </p>
+      {/* Printed sticker: the barcode only, no other details. */}
+      <div className="mx-auto flex w-[105mm] max-w-full items-center justify-center rounded-xl border-2 border-slate-900 bg-white p-6 print:rounded-none print:border-0">
+        {qrDataUrl && <img src={qrDataUrl} alt={data.qr_code} className="h-64 w-64" />}
       </div>
     </div>
   )

@@ -1,0 +1,278 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase'
+import { todayRiyadh, riyadhDayRangeUtc, formatTime, formatDateOnly } from '../lib/format'
+import { Card, Spinner, ErrorBox, EmptyState, Badge, btnPrimary, inputCls } from '../components/ui'
+import { Logo } from '../components/Logo'
+import { t, dbErrorMessage } from '../i18n/ar'
+
+interface InspectionRow {
+  id: string
+  inspected_at: string
+  overall_result: string
+  note: string | null
+  equipment_id: string
+  equipment: { name: string; tag_number: string; location: string } | null
+  profiles: { name: string } | null
+}
+
+interface FailedAnswer {
+  item_text_snapshot: string
+  note: string | null
+  inspections: { equipment: { name: string; tag_number: string } | null } | null
+}
+
+async function fetchDailyReport(date: string) {
+  const { start, end } = riyadhDayRangeUtc(date)
+
+  const [insRes, failedRes, totalRes] = await Promise.all([
+    supabase
+      .from('inspections')
+      .select(
+        'id, inspected_at, overall_result, note, equipment_id, equipment(name, tag_number, location), profiles(name)',
+      )
+      .gte('inspected_at', start)
+      .lt('inspected_at', end)
+      .order('inspected_at', { ascending: true }),
+    supabase
+      .from('inspection_answers')
+      .select('item_text_snapshot, note, inspections!inner(inspected_at, equipment(name, tag_number))')
+      .eq('result', 'not_ok')
+      .gte('inspections.inspected_at', start)
+      .lt('inspections.inspected_at', end),
+    supabase.from('equipment').select('id', { count: 'exact', head: true }).eq('is_active', true),
+  ])
+
+  const err = insRes.error ?? failedRes.error ?? totalRes.error
+  if (err) throw err
+
+  return {
+    inspections: (insRes.data ?? []) as unknown as InspectionRow[],
+    failed: (failedRes.data ?? []) as unknown as FailedAnswer[],
+    totalActive: totalRes.count ?? 0,
+  }
+}
+
+export function DailyReportPage() {
+  const [date, setDate] = useState(todayRiyadh())
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['daily-report', date],
+    queryFn: () => fetchDailyReport(date),
+  })
+
+  return (
+    <div className="space-y-4">
+      {/* controls — never printed */}
+      <div className="no-print flex flex-wrap items-end justify-between gap-3">
+        <h1 className="text-xl font-bold text-slate-800">{t.dailyReport.title}</h1>
+        <div className="flex items-end gap-2">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-slate-600">{t.dailyReport.date}</span>
+            <input
+              type="date"
+              dir="ltr"
+              className={inputCls}
+              value={date}
+              max={todayRiyadh()}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </label>
+          <button type="button" className={btnPrimary} onClick={() => window.print()}>
+            {t.dailyReport.print}
+          </button>
+        </div>
+      </div>
+
+      {isPending ? (
+        <Spinner />
+      ) : error ? (
+        <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+      ) : (
+        <ReportBody date={date} data={data} />
+      )}
+    </div>
+  )
+}
+
+function ReportBody({
+  date,
+  data,
+}: {
+  date: string
+  data: { inspections: InspectionRow[]; failed: FailedAnswer[]; totalActive: number }
+}) {
+  const { inspections, failed, totalActive } = data
+  const total = inspections.length
+  const passed = inspections.filter((i) => i.overall_result === 'pass').length
+  const failedCount = total - passed
+  const unitIds = new Set(inspections.map((i) => i.equipment_id))
+  const coverage = totalActive ? Math.round((unitIds.size / totalActive) * 100) : 0
+
+  // by factory
+  const byFactory = new Map<string, { total: number; pass: number }>()
+  for (const ins of inspections) {
+    const loc = ins.equipment?.location ?? '—'
+    const e = byFactory.get(loc) ?? { total: 0, pass: 0 }
+    e.total += 1
+    if (ins.overall_result === 'pass') e.pass += 1
+    byFactory.set(loc, e)
+  }
+  const factoryRows = [...byFactory.entries()].sort((a, b) => b[1].total - a[1].total)
+  const passPct = total ? Math.round((passed / total) * 100) : 0
+
+  return (
+    <div className="space-y-5">
+      {/* print-only header */}
+      <div className="hidden items-center justify-between border-b-2 border-slate-800 pb-3 print:flex">
+        <Logo className="text-2xl" />
+        <div className="text-left">
+          <p className="font-bold text-slate-800">{t.dailyReport.reportFor}</p>
+          <p className="text-sm text-slate-600" dir="ltr">
+            {formatDateOnly(date)}
+          </p>
+        </div>
+      </div>
+
+      {/* summary tiles */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Card>
+          <p className="text-3xl font-extrabold text-slate-800">{total}</p>
+          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.total}</p>
+        </Card>
+        <Card>
+          <p className="text-3xl font-extrabold text-emerald-600">{passed}</p>
+          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.passed}</p>
+        </Card>
+        <Card>
+          <p className="text-3xl font-extrabold text-red-700">{failedCount}</p>
+          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.failed}</p>
+        </Card>
+        <Card>
+          <p className="text-3xl font-extrabold text-teal-700">{coverage}%</p>
+          <p className="mt-1 text-sm font-semibold text-slate-600">
+            {t.dailyReport.coverage} ({unitIds.size}/{totalActive})
+          </p>
+        </Card>
+      </div>
+
+      {total === 0 ? (
+        <EmptyState message={t.dailyReport.empty} />
+      ) : (
+        <>
+          {/* results + by factory charts */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <p className="mb-3 text-sm font-bold text-slate-700">{t.dailyReport.resultsChart}</p>
+              <div className="flex h-4 overflow-hidden rounded-full bg-slate-200">
+                <div className="bg-emerald-500" style={{ width: `${passPct}%` }} />
+                <div className="bg-red-500" style={{ width: `${100 - passPct}%` }} />
+              </div>
+              <div className="mt-2 flex justify-between text-sm">
+                <span className="font-semibold text-emerald-700">
+                  {t.dailyReport.passed}: {passed}
+                </span>
+                <span className="font-semibold text-red-700">
+                  {t.dailyReport.failed}: {failedCount}
+                </span>
+              </div>
+            </Card>
+
+            <Card>
+              <p className="mb-3 text-sm font-bold text-slate-700">{t.dailyReport.byFactory}</p>
+              <div className="space-y-2">
+                {factoryRows.map(([loc, row]) => {
+                  const pct = row.total ? Math.round((row.pass / row.total) * 100) : 0
+                  return (
+                    <div key={loc}>
+                      <div className="mb-1 flex justify-between text-sm">
+                        <span className="font-semibold text-slate-700">{loc}</span>
+                        <span className="text-slate-500">
+                          {row.pass}/{row.total}
+                        </span>
+                      </div>
+                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className={`h-full rounded-full ${pct >= 90 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+          </div>
+
+          {/* failed checklist items */}
+          <section className="space-y-2">
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
+              {t.dailyReport.failedItemsTitle}
+              <Badge tone={failed.length > 0 ? 'red' : 'green'}>{failed.length}</Badge>
+            </h2>
+            {failed.length === 0 ? (
+              <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+                {t.dailyReport.noFailedItems}
+              </p>
+            ) : (
+              <Card className="divide-y divide-slate-100 p-0">
+                {failed.map((f, i) => (
+                  <div key={i} className="px-4 py-2.5 text-sm">
+                    <p className="font-bold text-slate-800">
+                      {f.inspections?.equipment?.name}{' '}
+                      <span className="font-mono text-xs text-slate-500" dir="ltr">
+                        {f.inspections?.equipment?.tag_number}
+                      </span>
+                    </p>
+                    <p className="text-red-700">✗ {f.item_text_snapshot}</p>
+                    {f.note && <p className="text-xs text-slate-500">{f.note}</p>}
+                  </div>
+                ))}
+              </Card>
+            )}
+          </section>
+
+          {/* full table */}
+          <section className="space-y-2">
+            <h2 className="text-base font-bold text-slate-700">{t.dailyReport.table}</h2>
+            <Card className="overflow-x-auto p-0">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                    <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colTime}</th>
+                    <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colEquipment}</th>
+                    <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colFactory}</th>
+                    <th className="px-3 py-2.5 text-center font-bold">{t.dailyReport.colResult}</th>
+                    <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colInspector}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inspections.map((ins) => (
+                    <tr key={ins.id} className="border-b border-slate-100 last:border-0">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-slate-600" dir="ltr">
+                        {formatTime(ins.inspected_at)}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <span className="font-semibold text-slate-800">{ins.equipment?.name}</span>{' '}
+                        <span className="font-mono text-xs text-slate-500" dir="ltr">
+                          {ins.equipment?.tag_number}
+                        </span>
+                        {ins.note && <span className="block text-xs text-slate-500">{ins.note}</span>}
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-600">{ins.equipment?.location}</td>
+                      <td className="px-3 py-2.5 text-center">
+                        <Badge tone={ins.overall_result === 'pass' ? 'green' : 'red'}>
+                          {ins.overall_result === 'pass' ? t.equipment.pass : t.equipment.fail}
+                        </Badge>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-600">{ins.profiles?.name ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </section>
+        </>
+      )}
+    </div>
+  )
+}

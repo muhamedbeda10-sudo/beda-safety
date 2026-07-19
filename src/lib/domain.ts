@@ -2,6 +2,7 @@ import type { Tables } from './database.types'
 
 export type Role = 'inspector' | 'storekeeper' | 'admin'
 export type Frequency = 'daily' | 'weekly' | 'monthly'
+export type InspectionMode = 'simple' | 'checklist'
 export type AnswerResult = 'ok' | 'not_ok' | 'na'
 export type LineStatus = 'issued' | 'returned' | 'damaged' | 'lost'
 
@@ -9,6 +10,7 @@ export type Profile = Tables<'profiles'>
 export type EquipmentType = Tables<'equipment_types'>
 export type ChecklistItem = Tables<'checklist_items'>
 export type Equipment = Tables<'equipment'>
+export type EquipmentChecklistItem = Tables<'equipment_checklist_items'>
 export type Inspection = Tables<'inspections'>
 export type InspectionAnswer = Tables<'inspection_answers'>
 export type Employee = Tables<'employees'>
@@ -22,6 +24,15 @@ export type StockLevel = Tables<'v_stock_levels'>
 /** Answer payload sent to fn_submit_inspection */
 export interface AnswerInput {
   checklist_item_id: string
+  result: AnswerResult
+  note?: string
+  photo_url?: string
+}
+
+/** Per-item answer payload sent to fn_submit_equipment_inspection (checklist mode) */
+export interface EquipmentAnswerInput {
+  equipment_checklist_item_id: string
+  item_text_snapshot: string
   result: AnswerResult
   note?: string
   photo_url?: string

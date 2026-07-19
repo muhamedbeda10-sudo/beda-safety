@@ -2,53 +2,67 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
+import type { Json } from '../lib/database.types'
+import type { AnswerResult, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
 import { uploadInspectionPhoto } from '../lib/photos'
 import { formatDateOnly, formatDateTime } from '../lib/format'
 import { Card, Spinner, ErrorBox, Badge, btnPrimary, inputCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
-type SimpleResult = 'ok' | 'not_ok'
-
 async function fetchEquipment(equipmentId: string) {
   const { data, error } = await supabase
     .from('equipment')
-    .select('id, name, tag_number, location, frequency')
+    .select('id, name, tag_number, location, frequency, inspection_mode')
     .eq('id', equipmentId)
     .eq('is_active', true)
     .maybeSingle()
   if (error) throw error
   if (!data) throw new Error(t.scan.notFound)
-  return data
+
+  let checklist: EquipmentChecklistItem[] = []
+  if (data.inspection_mode === 'checklist') {
+    const { data: items, error: cErr } = await supabase
+      .from('equipment_checklist_items')
+      .select('*')
+      .eq('equipment_id', equipmentId)
+      .eq('is_active', true)
+      .order('sort_order')
+    if (cErr) throw cErr
+    checklist = (items ?? []) as EquipmentChecklistItem[]
+  }
+  return { equipment: data, checklist }
 }
 
 interface SubmitOutcome {
-  result: SimpleResult
+  pass: boolean
   savedAt: string
   nextDue: string | null
 }
 
-/**
- * Simple daily inspection: one OK / NOT OK status for the whole unit,
- * plus an optional note and photo. Saved server-side with the exact
- * timestamp via fn_submit_simple_inspection.
- */
 export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const queryClient = useQueryClient()
 
-  const { data: equipment, isPending, error, refetch } = useQuery({
+  const { data, isPending, error, refetch } = useQuery({
     queryKey: ['inspection-form', equipmentId],
     queryFn: () => fetchEquipment(equipmentId!),
     enabled: !!equipmentId,
   })
 
-  const [result, setResult] = useState<SimpleResult | null>(null)
+  // simple mode
+  const [result, setResult] = useState<'ok' | 'not_ok' | null>(null)
+  // checklist mode
+  const [answers, setAnswers] = useState<Record<string, AnswerResult>>({})
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({})
+  // shared
   const [note, setNote] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null)
+
+  const isChecklist = data?.equipment.inspection_mode === 'checklist'
 
   async function onPhotoSelected(file: File | undefined) {
     if (!file) return
@@ -63,17 +77,36 @@ export function InspectionFormPage() {
     }
   }
 
+  const allAnswered =
+    !isChecklist || (data?.checklist.length ? data.checklist.every((it) => answers[it.id]) : false)
+
   async function onSubmit() {
-    if (!equipment || !result) return
+    if (!data) return
     setSubmitError(null)
     setSubmitting(true)
 
-    const { error: rpcErr } = await supabase.rpc('fn_submit_simple_inspection', {
-      p_equipment_id: equipment.id,
-      p_result: result,
-      p_note: note.trim() || undefined,
-      p_photo_url: photoUrl ?? undefined,
-    })
+    let rpcErr
+    if (isChecklist) {
+      const payload: EquipmentAnswerInput[] = data.checklist.map((it) => ({
+        equipment_checklist_item_id: it.id,
+        item_text_snapshot: it.item_text,
+        result: answers[it.id],
+        note: itemNotes[it.id]?.trim() || undefined,
+      }))
+      ;({ error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
+        p_equipment_id: data.equipment.id,
+        p_answers: payload as unknown as Json,
+        p_note: note.trim() || undefined,
+        p_photo_url: photoUrl ?? undefined,
+      }))
+    } else {
+      ;({ error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
+        p_equipment_id: data.equipment.id,
+        p_result: result ?? undefined,
+        p_note: note.trim() || undefined,
+        p_photo_url: photoUrl ?? undefined,
+      }))
+    }
 
     if (rpcErr) {
       setSubmitting(false)
@@ -84,25 +117,26 @@ export function InspectionFormPage() {
     const { data: updated } = await supabase
       .from('equipment')
       .select('next_due_date')
-      .eq('id', equipment.id)
+      .eq('id', data.equipment.id)
       .maybeSingle()
 
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-detail'] })
+    await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
+
+    const pass = isChecklist ? !data.checklist.some((it) => answers[it.id] === 'not_ok') : result === 'ok'
     setSubmitting(false)
-    setOutcome({
-      result,
-      savedAt: new Date().toISOString(),
-      nextDue: updated?.next_due_date ?? null,
-    })
+    setOutcome({ pass, savedAt: new Date().toISOString(), nextDue: updated?.next_due_date ?? null })
   }
 
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
+  const { equipment, checklist } = data
+
   if (outcome) {
-    const pass = outcome.result === 'ok'
+    const pass = outcome.pass
     return (
       <div className="space-y-4">
         <Card className={pass ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50'}>
@@ -122,9 +156,7 @@ export function InspectionFormPage() {
                 </svg>
               )}
             </div>
-            <p className="text-lg font-extrabold">
-              {pass ? t.inspection.ok : t.inspection.notOk}
-            </p>
+            <p className="text-lg font-extrabold">{pass ? t.inspection.resultPass : t.inspection.resultFail}</p>
             <p className="text-sm font-semibold text-slate-600">
               {equipment.name} · {equipment.tag_number}
             </p>
@@ -153,6 +185,8 @@ export function InspectionFormPage() {
     )
   }
 
+  const submitDisabled = submitting || uploading || (isChecklist ? !allAnswered : !result)
+
   return (
     <div className="space-y-4">
       <Card>
@@ -163,63 +197,114 @@ export function InspectionFormPage() {
               {equipment.tag_number}
             </p>
           </div>
-          <Badge tone="teal">{equipment.location}</Badge>
+          <div className="flex flex-col items-end gap-1">
+            <Badge tone="teal">{equipment.location}</Badge>
+            <Badge tone="slate">{t.frequency[equipment.frequency]}</Badge>
+          </div>
         </div>
       </Card>
 
-      <h2 className="text-base font-bold text-slate-700">{t.inspection.condition}</h2>
-
-      <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          onClick={() => setResult('ok')}
-          className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
-            result === 'ok'
-              ? 'border-emerald-600 bg-emerald-600 text-white'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
-          </svg>
-          {t.inspection.ok}
-        </button>
-        <button
-          type="button"
-          onClick={() => setResult('not_ok')}
-          className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
-            result === 'not_ok'
-              ? 'border-red-600 bg-red-600 text-white'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
-            <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
-          </svg>
-          {t.inspection.notOk}
-        </button>
-      </div>
+      {isChecklist ? (
+        <>
+          <h2 className="text-base font-bold text-slate-700">{t.equipment.checklistItems}</h2>
+          <div className="space-y-3">
+            {checklist.map((item, idx) => (
+              <Card key={item.id} className="space-y-2">
+                <div className="flex items-start gap-2">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                    {idx + 1}
+                  </span>
+                  <p className="flex-1 font-semibold text-slate-800">{item.item_text}</p>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['ok', t.inspection.ok, 'emerald'],
+                      ['not_ok', t.inspection.notOk, 'red'],
+                      ['na', t.inspection.na, 'slate'],
+                    ] as const
+                  ).map(([val, label, tone]) => {
+                    const active = answers[item.id] === val
+                    const activeCls =
+                      tone === 'emerald'
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : tone === 'red'
+                          ? 'border-red-600 bg-red-600 text-white'
+                          : 'border-slate-500 bg-slate-500 text-white'
+                    return (
+                      <button
+                        type="button"
+                        key={val}
+                        onClick={() => setAnswers((a) => ({ ...a, [item.id]: val }))}
+                        className={`rounded-xl border-2 py-2.5 text-sm font-bold transition ${
+                          active ? activeCls : 'border-slate-200 bg-white text-slate-600'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    )
+                  })}
+                </div>
+                {answers[item.id] === 'not_ok' && (
+                  <input
+                    className={inputCls}
+                    placeholder={t.common.notePlaceholder}
+                    value={itemNotes[item.id] ?? ''}
+                    onChange={(e) => setItemNotes((n) => ({ ...n, [item.id]: e.target.value }))}
+                  />
+                )}
+              </Card>
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 className="text-base font-bold text-slate-700">{t.inspection.condition}</h2>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setResult('ok')}
+              className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
+                result === 'ok'
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
+                <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
+              </svg>
+              {t.inspection.ok}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResult('not_ok')}
+              className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
+                result === 'not_ok'
+                  ? 'border-red-600 bg-red-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
+                <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+              </svg>
+              {t.inspection.notOk}
+            </button>
+          </div>
+        </>
+      )}
 
       <Card className="space-y-3">
         <textarea
           className={`${inputCls} min-h-20`}
-          placeholder={t.common.notePlaceholder}
+          placeholder={t.inspection.generalNote}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
 
         {photoUrl ? (
           <div className="flex items-center gap-3">
-            <img
-              src={photoUrl}
-              alt=""
-              className="h-20 w-20 rounded-lg border border-slate-200 object-cover"
-            />
-            <button
-              type="button"
-              className="text-sm font-bold text-red-600"
-              onClick={() => setPhotoUrl(null)}
-            >
+            <img src={photoUrl} alt="" className="h-20 w-20 rounded-lg border border-slate-200 object-cover" />
+            <button type="button" className="text-sm font-bold text-red-600" onClick={() => setPhotoUrl(null)}>
               {t.inspection.removePhoto}
             </button>
           </div>
@@ -250,15 +335,16 @@ export function InspectionFormPage() {
       <button
         type="button"
         onClick={() => void onSubmit()}
-        disabled={submitting || uploading || !result}
+        disabled={submitDisabled}
         className={`${btnPrimary} w-full py-3.5 text-lg`}
       >
         {submitting ? t.common.saving : t.inspection.submit}
       </button>
-      {!result && (
-        <p className="text-center text-sm font-semibold text-slate-500">
-          {t.inspection.pickCondition}
-        </p>
+      {isChecklist && !allAnswered && (
+        <p className="text-center text-sm font-semibold text-slate-500">{t.inspection.incomplete}</p>
+      )}
+      {!isChecklist && !result && (
+        <p className="text-center text-sm font-semibold text-slate-500">{t.inspection.pickCondition}</p>
       )}
     </div>
   )

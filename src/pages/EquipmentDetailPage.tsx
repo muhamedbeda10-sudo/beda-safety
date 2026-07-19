@@ -105,6 +105,18 @@ export function EquipmentDetailPage() {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
           <p className="text-slate-500">
+            {t.equipment.frequencyLabel}:{' '}
+            <b className="text-slate-700">{t.frequency[equipment.frequency]}</b>
+          </p>
+          <p className="text-slate-500">
+            {t.equipment.inspectionMode}:{' '}
+            <b className="text-slate-700">
+              {equipment.inspection_mode === 'checklist'
+                ? t.equipment.modeChecklist
+                : t.equipment.modeSimple}
+            </b>
+          </p>
+          <p className="text-slate-500">
             {t.equipment.nextDue}:{' '}
             <b className="text-slate-700">{formatDateOnly(equipment.next_due_date)}</b>
           </p>

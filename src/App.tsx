@@ -10,6 +10,7 @@ import { InspectionFormPage } from './pages/InspectionFormPage'
 import { EquipmentListPage } from './pages/EquipmentListPage'
 import { EquipmentDetailPage } from './pages/EquipmentDetailPage'
 import { QrLabelPage } from './pages/QrLabelPage'
+import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
 
 // the QR-scanner library is heavy — load it only when scanning
@@ -52,6 +53,15 @@ export default function App() {
                   <Route path="/equipment" element={<EquipmentListPage />} />
                   <Route path="/equipment/:id" element={<EquipmentDetailPage />} />
                   <Route path="/equipment/:id/label" element={<QrLabelPage />} />
+
+                  <Route
+                    path="/report"
+                    element={
+                      <RequireRole roles={['inspector', 'admin']}>
+                        <DailyReportPage />
+                      </RequireRole>
+                    }
+                  />
 
                   <Route
                     path="/admin/users"

@@ -25,6 +25,7 @@ export function MorePage() {
   const links: MoreLink[] = []
   if (role === 'inspector' || role === 'admin') {
     links.push({ to: '/equipment', label: t.nav.equipment })
+    links.push({ to: '/report', label: t.nav.dailyReport })
   }
   if (role === 'admin') {
     links.push({ to: '/admin/users', label: t.nav.users })
