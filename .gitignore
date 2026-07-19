@@ -1,0 +1,12 @@
+node_modules
+dist
+dev-dist
+.env
+*.local
+.DS_Store
+
+# build artifacts
+*.tsbuildinfo
+
+# local, machine-specific Claude Code settings
+.claude/settings.local.json

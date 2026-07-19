@@ -1,0 +1,182 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '../lib/supabase'
+import type { Equipment } from '../lib/domain'
+import { dueStatus } from '../lib/domain'
+import { todayRiyadh, formatDateOnly, formatDateTime } from '../lib/format'
+import { useAuth } from '../auth/AuthProvider'
+import { EquipmentFormModal } from '../components/EquipmentFormModal'
+import {
+  Card,
+  Spinner,
+  ErrorBox,
+  EmptyState,
+  Badge,
+  btnPrimary,
+  btnSecondary,
+  btnDanger,
+} from '../components/ui'
+import { t, dbErrorMessage } from '../i18n/ar'
+
+interface InspectionRow {
+  id: string
+  inspected_at: string
+  overall_result: string
+  note: string | null
+  photo_url: string | null
+  profiles: { name: string } | null
+}
+
+async function fetchDetail(id: string) {
+  const [eqRes, insRes] = await Promise.all([
+    supabase.from('equipment').select('*').eq('id', id).maybeSingle(),
+    supabase
+      .from('inspections')
+      .select('id, inspected_at, overall_result, note, photo_url, profiles(name)')
+      .eq('equipment_id', id)
+      .order('inspected_at', { ascending: false })
+      .limit(50),
+  ])
+  if (eqRes.error) throw eqRes.error
+  if (!eqRes.data) throw new Error(t.scan.notFound)
+  if (insRes.error) throw insRes.error
+  return {
+    equipment: eqRes.data as Equipment,
+    inspections: (insRes.data ?? []) as unknown as InspectionRow[],
+  }
+}
+
+export function EquipmentDetailPage() {
+  const { id } = useParams<{ id: string }>()
+  const { role } = useAuth()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [showEdit, setShowEdit] = useState(false)
+
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['equipment-detail', id],
+    queryFn: () => fetchDetail(id!),
+    enabled: !!id,
+  })
+
+  if (isPending) return <Spinner />
+  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+
+  const { equipment, inspections } = data
+  const status = dueStatus(equipment.next_due_date, todayRiyadh())
+  const canInspect = (role === 'inspector' || role === 'admin') && equipment.is_active
+  const canEdit = role === 'inspector' || role === 'admin'
+
+  async function onDeactivate() {
+    if (!window.confirm(t.equipment.deactivateConfirm)) return
+    const { error: err } = await supabase
+      .from('equipment')
+      .update({ is_active: false })
+      .eq('id', equipment.id)
+    if (err) {
+      window.alert(dbErrorMessage(err))
+      return
+    }
+    await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
+    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+    navigate('/equipment')
+  }
+
+  return (
+    <div className="space-y-4">
+      <Card>
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <p className="font-mono text-sm font-extrabold text-teal-700" dir="ltr">
+              {equipment.tag_number}
+            </p>
+            <p className="text-lg font-extrabold text-slate-800">{equipment.name}</p>
+            <p className="text-sm text-slate-500">
+              {t.equipment.factory}: {equipment.location}
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            {!equipment.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
+            <Badge tone={status === 'overdue' ? 'red' : status === 'due_today' ? 'amber' : 'green'}>
+              {t.dueStatus[status]}
+            </Badge>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
+          <p className="text-slate-500">
+            {t.equipment.nextDue}:{' '}
+            <b className="text-slate-700">{formatDateOnly(equipment.next_due_date)}</b>
+          </p>
+          <p className="text-slate-500">
+            {t.equipment.qrCode}: <b className="font-mono text-slate-700">{equipment.qr_code}</b>
+          </p>
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-2">
+        {canInspect && (
+          <Link to={`/inspect/${equipment.id}`} className={btnPrimary}>
+            {t.equipment.inspectNow}
+          </Link>
+        )}
+        <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
+          {t.equipment.printLabel}
+        </Link>
+        {canEdit && (
+          <button type="button" className={btnSecondary} onClick={() => setShowEdit(true)}>
+            {t.common.edit}
+          </button>
+        )}
+        {role === 'admin' && equipment.is_active && (
+          <button type="button" className={btnDanger} onClick={() => void onDeactivate()}>
+            {t.common.deactivate}
+          </button>
+        )}
+      </div>
+
+      <h2 className="text-base font-bold text-slate-700">{t.equipment.history}</h2>
+      {inspections.length === 0 ? (
+        <EmptyState message={t.equipment.noHistory} />
+      ) : (
+        <div className="space-y-2">
+          {inspections.map((ins) => (
+            <Card key={ins.id}>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                  <p className="text-sm font-bold text-slate-700">
+                    {formatDateTime(ins.inspected_at)}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {t.equipment.inspector}: {ins.profiles?.name ?? '—'}
+                  </p>
+                  {ins.note && <p className="mt-1 text-sm text-slate-600">{ins.note}</p>}
+                  {ins.photo_url && (
+                    <a href={ins.photo_url} target="_blank" rel="noreferrer">
+                      <img
+                        src={ins.photo_url}
+                        alt=""
+                        className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-cover"
+                      />
+                    </a>
+                  )}
+                </div>
+                <Badge tone={ins.overall_result === 'pass' ? 'green' : 'red'}>
+                  {ins.overall_result === 'pass' ? t.inspection.ok : t.inspection.notOk}
+                </Badge>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {showEdit && (
+        <EquipmentFormModal
+          existing={equipment}
+          onClose={() => setShowEdit(false)}
+          onSaved={() => void refetch()}
+        />
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,704 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      audit_log: {
+        Row: {
+          action: string
+          at: string
+          created_at: string
+          details: Json | null
+          entity: string
+          entity_id: string | null
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          at?: string
+          created_at?: string
+          details?: Json | null
+          entity: string
+          entity_id?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          at?: string
+          created_at?: string
+          details?: Json | null
+          entity?: string
+          entity_id?: string | null
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      checklist_items: {
+        Row: {
+          created_at: string
+          equipment_type_id: string
+          id: string
+          is_active: boolean
+          item_text: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          equipment_type_id: string
+          id?: string
+          is_active?: boolean
+          item_text: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          equipment_type_id?: string
+          id?: string
+          is_active?: boolean
+          item_text?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checklist_items_equipment_type_id_fkey"
+            columns: ["equipment_type_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      employees: {
+        Row: {
+          created_at: string
+          department: string
+          emp_code: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          department: string
+          emp_code: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          department?: string
+          emp_code?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      equipment: {
+        Row: {
+          created_at: string
+          equipment_type_id: string
+          frequency: string
+          id: string
+          is_active: boolean
+          location: string
+          name: string
+          next_due_date: string
+          qr_code: string
+          tag_number: string
+        }
+        Insert: {
+          created_at?: string
+          equipment_type_id: string
+          frequency: string
+          id?: string
+          is_active?: boolean
+          location: string
+          name?: string
+          next_due_date: string
+          qr_code: string
+          tag_number: string
+        }
+        Update: {
+          created_at?: string
+          equipment_type_id?: string
+          frequency?: string
+          id?: string
+          is_active?: boolean
+          location?: string
+          name?: string
+          next_due_date?: string
+          qr_code?: string
+          tag_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipment_equipment_type_id_fkey"
+            columns: ["equipment_type_id"]
+            isOneToOne: false
+            referencedRelation: "equipment_types"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipment_types: {
+        Row: {
+          created_at: string
+          default_frequency: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          default_frequency: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          default_frequency?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      inspection_answers: {
+        Row: {
+          checklist_item_id: string
+          created_at: string
+          id: string
+          inspection_id: string
+          item_text_snapshot: string
+          note: string | null
+          photo_url: string | null
+          result: string
+        }
+        Insert: {
+          checklist_item_id: string
+          created_at?: string
+          id?: string
+          inspection_id: string
+          item_text_snapshot: string
+          note?: string | null
+          photo_url?: string | null
+          result: string
+        }
+        Update: {
+          checklist_item_id?: string
+          created_at?: string
+          id?: string
+          inspection_id?: string
+          item_text_snapshot?: string
+          note?: string | null
+          photo_url?: string | null
+          result?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspection_answers_checklist_item_id_fkey"
+            columns: ["checklist_item_id"]
+            isOneToOne: false
+            referencedRelation: "checklist_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspection_answers_inspection_id_fkey"
+            columns: ["inspection_id"]
+            isOneToOne: false
+            referencedRelation: "inspections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inspections: {
+        Row: {
+          created_at: string
+          equipment_id: string
+          id: string
+          inspected_at: string
+          inspector_id: string
+          note: string | null
+          overall_result: string
+          photo_url: string | null
+        }
+        Insert: {
+          created_at?: string
+          equipment_id: string
+          id?: string
+          inspected_at?: string
+          inspector_id: string
+          note?: string | null
+          overall_result: string
+          photo_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          equipment_id?: string
+          id?: string
+          inspected_at?: string
+          inspector_id?: string
+          note?: string | null
+          overall_result?: string
+          photo_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inspections_equipment_id_fkey"
+            columns: ["equipment_id"]
+            isOneToOne: false
+            referencedRelation: "equipment"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inspections_inspector_id_fkey"
+            columns: ["inspector_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ppe_issue_lines: {
+        Row: {
+          created_at: string
+          id: string
+          issue_id: string
+          ppe_variant_id: string
+          qty: number
+          returned_at: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          issue_id: string
+          ppe_variant_id: string
+          qty: number
+          returned_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          issue_id?: string
+          ppe_variant_id?: string
+          qty?: number
+          returned_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ppe_issue_lines_issue_id_fkey"
+            columns: ["issue_id"]
+            isOneToOne: false
+            referencedRelation: "ppe_issues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppe_issue_lines_ppe_variant_id_fkey"
+            columns: ["ppe_variant_id"]
+            isOneToOne: false
+            referencedRelation: "ppe_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppe_issue_lines_ppe_variant_id_fkey"
+            columns: ["ppe_variant_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_levels"
+            referencedColumns: ["variant_id"]
+          },
+        ]
+      }
+      ppe_issues: {
+        Row: {
+          created_at: string
+          employee_id: string
+          id: string
+          issued_at: string
+          issued_by: string
+          note: string | null
+        }
+        Insert: {
+          created_at?: string
+          employee_id: string
+          id?: string
+          issued_at?: string
+          issued_by: string
+          note?: string | null
+        }
+        Update: {
+          created_at?: string
+          employee_id?: string
+          id?: string
+          issued_at?: string
+          issued_by?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ppe_issues_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppe_issues_issued_by_fkey"
+            columns: ["issued_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ppe_items: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          is_active: boolean
+          is_returnable: boolean
+          name: string
+          unit: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_returnable?: boolean
+          name: string
+          unit?: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_returnable?: boolean
+          name?: string
+          unit?: string
+        }
+        Relationships: []
+      }
+      ppe_variants: {
+        Row: {
+          created_at: string
+          id: string
+          min_stock: number
+          ppe_item_id: string
+          size_label: string
+          sku: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          min_stock?: number
+          ppe_item_id: string
+          size_label: string
+          sku: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          min_stock?: number
+          ppe_item_id?: string
+          size_label?: string
+          sku?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ppe_variants_ppe_item_id_fkey"
+            columns: ["ppe_item_id"]
+            isOneToOne: false
+            referencedRelation: "ppe_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ppe_variants_ppe_item_id_fkey"
+            columns: ["ppe_item_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_levels"
+            referencedColumns: ["item_id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          role: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          is_active?: boolean
+          name: string
+          role: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          role?: string
+        }
+        Relationships: []
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          done_by: string
+          id: string
+          moved_at: string
+          movement_type: string
+          note: string | null
+          ppe_variant_id: string
+          qty: number
+          ref_id: string | null
+          ref_type: string | null
+        }
+        Insert: {
+          created_at?: string
+          done_by: string
+          id?: string
+          moved_at?: string
+          movement_type: string
+          note?: string | null
+          ppe_variant_id: string
+          qty: number
+          ref_id?: string | null
+          ref_type?: string | null
+        }
+        Update: {
+          created_at?: string
+          done_by?: string
+          id?: string
+          moved_at?: string
+          movement_type?: string
+          note?: string | null
+          ppe_variant_id?: string
+          qty?: number
+          ref_id?: string | null
+          ref_type?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_ppe_variant_id_fkey"
+            columns: ["ppe_variant_id"]
+            isOneToOne: false
+            referencedRelation: "ppe_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_ppe_variant_id_fkey"
+            columns: ["ppe_variant_id"]
+            isOneToOne: false
+            referencedRelation: "v_stock_levels"
+            referencedColumns: ["variant_id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      v_stock_levels: {
+        Row: {
+          below_min: boolean | null
+          category: string | null
+          current_qty: number | null
+          is_returnable: boolean | null
+          item_active: boolean | null
+          item_id: string | null
+          item_name: string | null
+          min_stock: number | null
+          size_label: string | null
+          sku: string | null
+          unit: string | null
+          variant_id: string | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      fn_current_role: { Args: never; Returns: string }
+      fn_issue_ppe: {
+        Args: { p_employee_id: string; p_lines: Json; p_note?: string }
+        Returns: string
+      }
+      fn_return_ppe_line: {
+        Args: { p_line_id: string; p_status: string }
+        Returns: undefined
+      }
+      fn_submit_inspection: {
+        Args: { p_answers: Json; p_equipment_id: string; p_note?: string }
+        Returns: string
+      }
+      fn_submit_simple_inspection: {
+        Args: {
+          p_equipment_id: string
+          p_result: string
+          p_note?: string
+          p_photo_url?: string
+        }
+        Returns: string
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

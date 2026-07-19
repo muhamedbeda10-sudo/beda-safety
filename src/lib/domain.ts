@@ -1,0 +1,58 @@
+import type { Tables } from './database.types'
+
+export type Role = 'inspector' | 'storekeeper' | 'admin'
+export type Frequency = 'daily' | 'weekly' | 'monthly'
+export type AnswerResult = 'ok' | 'not_ok' | 'na'
+export type LineStatus = 'issued' | 'returned' | 'damaged' | 'lost'
+
+export type Profile = Tables<'profiles'>
+export type EquipmentType = Tables<'equipment_types'>
+export type ChecklistItem = Tables<'checklist_items'>
+export type Equipment = Tables<'equipment'>
+export type Inspection = Tables<'inspections'>
+export type InspectionAnswer = Tables<'inspection_answers'>
+export type Employee = Tables<'employees'>
+export type PpeItem = Tables<'ppe_items'>
+export type PpeVariant = Tables<'ppe_variants'>
+export type PpeIssue = Tables<'ppe_issues'>
+export type PpeIssueLine = Tables<'ppe_issue_lines'>
+export type StockMovement = Tables<'stock_movements'>
+export type StockLevel = Tables<'v_stock_levels'>
+
+/** Answer payload sent to fn_submit_inspection */
+export interface AnswerInput {
+  checklist_item_id: string
+  result: AnswerResult
+  note?: string
+  photo_url?: string
+}
+
+/** Line payload sent to fn_issue_ppe */
+export interface IssueLineInput {
+  ppe_variant_id: string
+  qty: number
+}
+
+export type DueStatus = 'overdue' | 'due_today' | 'due_soon' | 'ok'
+
+/** Equipment due status relative to today's date in Asia/Riyadh. */
+export function dueStatus(nextDueDate: string, today: string): DueStatus {
+  if (nextDueDate < today) return 'overdue'
+  if (nextDueDate === today) return 'due_today'
+  const due = new Date(nextDueDate + 'T00:00:00Z').getTime()
+  const now = new Date(today + 'T00:00:00Z').getTime()
+  const days = Math.round((due - now) / 86_400_000)
+  return days <= 3 ? 'due_soon' : 'ok'
+}
+
+/** The five factories — equipment location is always one of these. */
+export const FACTORIES = ['F1', 'F2', 'F2 EXT', 'F3', 'F4'] as const
+export type Factory = (typeof FACTORIES)[number]
+
+/** Generates an equipment QR value like EQ-4F7A9C2E. */
+export function generateQrCode(): string {
+  const bytes = new Uint8Array(4)
+  crypto.getRandomValues(bytes)
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+  return `EQ-${hex.toUpperCase()}`
+}
