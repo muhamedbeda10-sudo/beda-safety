@@ -36,30 +36,37 @@ export function ScanPage() {
     let cancelled = false
     const reader = new BrowserQRCodeReader()
 
+    function onDecode(result: { getText: () => string } | undefined) {
+      if (!result || busyRef.current || cancelled) return
+      busyRef.current = true
+      void resolveEquipment(result.getText()).then((id) => {
+        if (cancelled) return
+        if (id) {
+          controls?.stop()
+          navigate(`/inspect/${id}`)
+        } else {
+          setError(t.scan.notFound)
+          // let the inspector re-aim without reloading the page
+          setTimeout(() => {
+            busyRef.current = false
+          }, 1500)
+        }
+      })
+    }
+
     async function start() {
       if (!videoRef.current) return
       try {
-        controls = await reader.decodeFromVideoDevice(
-          undefined,
-          videoRef.current,
-          (result) => {
-            if (!result || busyRef.current || cancelled) return
-            busyRef.current = true
-            void resolveEquipment(result.getText()).then((id) => {
-              if (cancelled) return
-              if (id) {
-                controls?.stop()
-                navigate(`/inspect/${id}`)
-              } else {
-                setError(t.scan.notFound)
-                // let the inspector re-aim without reloading the page
-                setTimeout(() => {
-                  busyRef.current = false
-                }, 1500)
-              }
-            })
-          },
-        )
+        // prefer the rear camera; fall back to the default device
+        try {
+          controls = await reader.decodeFromConstraints(
+            { video: { facingMode: { ideal: 'environment' } } },
+            videoRef.current,
+            onDecode,
+          )
+        } catch {
+          controls = await reader.decodeFromVideoDevice(undefined, videoRef.current, onDecode)
+        }
         if (!cancelled) setStarting(false)
       } catch {
         if (!cancelled) {
@@ -85,9 +92,15 @@ export function ScanPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-slate-950">
+    <div className="flex h-dvh flex-col bg-slate-950">
       <div className="relative flex-1">
-        <video ref={videoRef} className="absolute inset-0 h-full w-full object-cover" />
+        <video
+          ref={videoRef}
+          autoPlay
+          muted
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         {/* aiming frame */}
         {!cameraFailed && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
