@@ -21,9 +21,10 @@ export function Logo({
       </span>
       {showTagline && (
         <span
-          className={`mt-1 text-[0.28em] font-bold uppercase tracking-[0.25em] ${
-            onDark ? 'text-white/70' : 'text-teal-700/70'
+          className={`mt-1 block w-full text-[0.26em] font-bold uppercase ${
+            onDark ? 'text-white/75' : 'text-teal-700/75'
           }`}
+          style={{ textAlignLast: 'justify' }}
         >
           Advanced Storage Solutions
         </span>

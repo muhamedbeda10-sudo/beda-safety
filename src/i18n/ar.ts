@@ -46,6 +46,7 @@ export const t = {
 
   login: {
     title: 'تسجيل الدخول',
+    subtitle: 'سجّل الدخول بحسابك',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     submit: 'دخول',
