@@ -91,10 +91,20 @@ export function ScanPage() {
     async function start() {
       if (!videoRef.current) return
       try {
-        // prefer the rear camera; fall back to the default device
+        // Ask for the rear camera, continuous auto-focus and a high resolution
+        // right at stream creation — devices honour focus best this way, and the
+        // extra resolution lets the QR decode across a wider distance range.
+        const videoConstraints = {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+          advanced: [{ focusMode: 'continuous' }],
+        } as unknown as MediaTrackConstraints
+
+        // prefer the rich constraints; fall back to the default device
         try {
           controls = await reader.decodeFromConstraints(
-            { video: { facingMode: { ideal: 'environment' } } },
+            { video: videoConstraints },
             videoRef.current,
             onDecode,
           )
