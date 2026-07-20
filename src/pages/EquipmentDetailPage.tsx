@@ -13,6 +13,9 @@ import {
   ErrorBox,
   EmptyState,
   Badge,
+  Modal,
+  Field,
+  inputCls,
   btnPrimary,
   btnSecondary,
   btnDanger,
@@ -53,6 +56,7 @@ export function EquipmentDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showEdit, setShowEdit] = useState(false)
+  const [editIns, setEditIns] = useState<InspectionRow | null>(null)
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['equipment-detail', id],
@@ -81,6 +85,18 @@ export function EquipmentDetailPage() {
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     navigate('/equipment')
+  }
+
+  async function onDeleteInspection(id: string) {
+    if (!window.confirm(t.equipment.deleteInspectionConfirm)) return
+    const { error: err } = await supabase.rpc('fn_delete_inspection', { p_inspection_id: id })
+    if (err) {
+      window.alert(dbErrorMessage(err))
+      return
+    }
+    await refetch()
+    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+    await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
   }
 
   return (
@@ -177,6 +193,24 @@ export function EquipmentDetailPage() {
                   {ins.overall_result === 'pass' ? t.inspection.ok : t.inspection.notOk}
                 </Badge>
               </div>
+              {canEdit && (
+                <div className="mt-2 flex justify-end gap-3 border-t border-slate-50 pt-2">
+                  <button
+                    type="button"
+                    className="text-sm font-bold text-teal-700"
+                    onClick={() => setEditIns(ins)}
+                  >
+                    {t.common.edit}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-sm font-bold text-red-600"
+                    onClick={() => void onDeleteInspection(ins.id)}
+                  >
+                    {t.common.delete}
+                  </button>
+                </div>
+              )}
             </Card>
           ))}
         </div>
@@ -189,6 +223,104 @@ export function EquipmentDetailPage() {
           onSaved={() => void refetch()}
         />
       )}
+
+      {editIns && (
+        <EditInspectionModal
+          inspection={editIns}
+          simple={equipment.inspection_mode === 'simple'}
+          onClose={() => setEditIns(null)}
+          onSaved={async () => {
+            setEditIns(null)
+            await refetch()
+            await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+function EditInspectionModal({
+  inspection,
+  simple,
+  onClose,
+  onSaved,
+}: {
+  inspection: InspectionRow
+  simple: boolean
+  onClose: () => void
+  onSaved: () => Promise<void> | void
+}) {
+  const [note, setNote] = useState(inspection.note ?? '')
+  const [result, setResult] = useState<'ok' | 'not_ok'>(
+    inspection.overall_result === 'pass' ? 'ok' : 'not_ok',
+  )
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit() {
+    setErr(null)
+    setBusy(true)
+    const { error } = await supabase.rpc('fn_update_inspection', {
+      p_inspection_id: inspection.id,
+      p_note: note.trim() || undefined,
+      p_result: simple ? result : undefined,
+    })
+    setBusy(false)
+    if (error) {
+      setErr(dbErrorMessage(error))
+      return
+    }
+    await onSaved()
+  }
+
+  return (
+    <Modal title={t.equipment.editInspection} onClose={onClose}>
+      <div className="space-y-4">
+        {simple && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setResult('ok')}
+              className={`rounded-xl border-2 py-3 font-bold transition ${
+                result === 'ok'
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              {t.inspection.ok}
+            </button>
+            <button
+              type="button"
+              onClick={() => setResult('not_ok')}
+              className={`rounded-xl border-2 py-3 font-bold transition ${
+                result === 'not_ok'
+                  ? 'border-red-600 bg-red-600 text-white'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              {t.inspection.notOk}
+            </button>
+          </div>
+        )}
+        <Field label={t.common.note}>
+          <textarea
+            className={`${inputCls} min-h-24 py-3`}
+            placeholder={t.common.notePlaceholder}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Field>
+        {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} onClick={() => void submit()} className={`${btnPrimary} flex-1`}>
+            {busy ? t.common.saving : t.common.save}
+          </button>
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            {t.common.cancel}
+          </button>
+        </div>
+      </div>
+    </Modal>
   )
 }

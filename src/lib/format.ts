@@ -81,6 +81,19 @@ export function riyadhDateOf(iso: string): string {
   return new Date(iso).toLocaleDateString('en-CA', { timeZone: TIME_ZONE })
 }
 
+/** Weekday index (0=Sunday … 6=Saturday) of a YYYY-MM-DD date. */
+export function weekdayOf(dateStr: string): number {
+  return new Date(dateStr + 'T12:00:00Z').getUTCDay()
+}
+
+/** The nearest date (YYYY-MM-DD) on or after `dateStr` that falls on `weekday`. */
+export function nextWeekdayOnOrAfter(dateStr: string, weekday: number): string {
+  const base = new Date(dateStr + 'T12:00:00Z')
+  const diff = (weekday - base.getUTCDay() + 7) % 7
+  base.setUTCDate(base.getUTCDate() + diff)
+  return base.toISOString().slice(0, 10)
+}
+
 /** Short Arabic weekday + day/month label for a YYYY-MM-DD date. */
 export function shortDayLabel(dateStr: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

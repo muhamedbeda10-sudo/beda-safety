@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment, EquipmentChecklistItem, Frequency, InspectionMode } from '../lib/domain'
 import { FACTORIES, generateQrCode } from '../lib/domain'
-import { todayRiyadh } from '../lib/format'
+import { todayRiyadh, nextWeekdayOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -72,6 +72,9 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const [mode, setMode] = useState<InspectionMode>(
     (existing?.inspection_mode as InspectionMode) ?? 'simple',
   )
+  const initialDue = existing?.next_due_date ?? todayRiyadh()
+  const [weekday, setWeekday] = useState<number>(weekdayOf(initialDue))
+  const [dueDate, setDueDate] = useState<string>(initialDue)
   const [checks, setChecks] = useState<CheckRow[]>([{ text: '' }])
   const [seeded, setSeeded] = useState(false)
 
@@ -153,11 +156,20 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     setBusy(true)
     const base = { tag_number: tagNumber.trim(), name: name.trim(), location }
 
+    // when the item first appears for inspection: a chosen weekday (weekly),
+    // a chosen date (monthly), or today (daily / unchanged on edit)
+    const computedDue =
+      frequency === 'weekly'
+        ? nextWeekdayOnOrAfter(todayRiyadh(), weekday)
+        : frequency === 'monthly'
+          ? dueDate
+          : (existing?.next_due_date ?? todayRiyadh())
+
     let equipmentId: string
     if (existing) {
       const { data, error: err } = await supabase
         .from('equipment')
-        .update({ ...base, frequency, inspection_mode: mode })
+        .update({ ...base, frequency, inspection_mode: mode, next_due_date: computedDue })
         .eq('id', existing.id)
         .select('id')
         .single()
@@ -175,7 +187,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           equipment_type_id: typeQuery.data!,
           frequency,
           inspection_mode: mode,
-          next_due_date: todayRiyadh(),
+          next_due_date: computedDue,
           qr_code: generateQrCode(),
         })
         .select('id')
@@ -269,6 +281,40 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               ))}
             </select>
           </Field>
+
+          {frequency === 'weekly' && (
+            <Field label={t.equipment.showOnWeekday}>
+              <select
+                className={inputCls}
+                value={weekday}
+                onChange={(e) => setWeekday(Number(e.target.value))}
+              >
+                {t.weekdays.map((d, i) => (
+                  <option key={i} value={i}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+
+          {frequency === 'monthly' && (
+            <Field label={t.equipment.showOnDate}>
+              <input
+                type="date"
+                dir="ltr"
+                className={inputCls}
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
+            </Field>
+          )}
+
+          {frequency === 'daily' && (
+            <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-500">
+              {t.equipment.everyDayHint}
+            </p>
+          )}
 
           <div>
             <span className="mb-1 block text-sm font-semibold text-slate-700">

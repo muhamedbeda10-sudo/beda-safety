@@ -133,6 +133,8 @@ export const t = {
     monthly: 'شهري',
   } as Record<string, string>,
 
+  weekdays: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+
   dueStatus: {
     overdue: 'متأخر',
     due_today: 'مستحق اليوم',
@@ -165,6 +167,12 @@ export const t = {
     qrCode: 'رمز QR',
     deactivateConfirm: 'هل تريد إيقاف هذه المعدة؟ لن تظهر في الفحوصات.',
     frequencyLabel: 'دورية الفحص',
+    showOnWeekday: 'يظهر يوم',
+    showOnDate: 'يظهر أول مرة بتاريخ',
+    everyDayHint: 'هذه المعدة تظهر للفحص كل يوم.',
+    editInspection: 'تعديل الفحص',
+    deleteInspectionConfirm: 'حذف هذا الفحص نهائيًا من السجل؟',
+    inspectionUpdated: 'تم تحديث الفحص',
     inspectionMode: 'طريقة الفحص',
     modeSimple: 'سليم / غير سليم',
     modeChecklist: 'قائمة فحص (بنود)',
@@ -331,8 +339,11 @@ export const t = {
   },
 
   dailyReport: {
-    title: 'التقرير اليومي',
+    title: 'التقارير',
     date: 'اليوم',
+    from: 'من',
+    to: 'إلى',
+    rangeFor: 'تقرير الفترة',
     print: 'طباعة / حفظ PDF',
     total: 'إجمالي الفحوصات',
     passed: 'ناجح',

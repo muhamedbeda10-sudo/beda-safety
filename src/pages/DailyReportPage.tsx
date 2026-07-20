@@ -22,8 +22,9 @@ interface FailedAnswer {
   inspections: { equipment: { name: string; tag_number: string } | null } | null
 }
 
-async function fetchDailyReport(date: string) {
-  const { start, end } = riyadhDayRangeUtc(date)
+async function fetchDailyReport(from: string, to: string) {
+  const start = riyadhDayRangeUtc(from).start
+  const end = riyadhDayRangeUtc(to).end
 
   const [insRes, failedRes, totalRes] = await Promise.all([
     supabase
@@ -54,32 +55,39 @@ async function fetchDailyReport(date: string) {
 }
 
 export function DailyReportPage() {
-  const [date, setDate] = useState(todayRiyadh())
+  const [from, setFrom] = useState(todayRiyadh())
+  const [to, setTo] = useState(todayRiyadh())
+  // guard against an inverted range
+  const start = from <= to ? from : to
+  const end = from <= to ? to : from
+
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['daily-report', date],
-    queryFn: () => fetchDailyReport(date),
+    queryKey: ['daily-report', start, end],
+    queryFn: () => fetchDailyReport(start, end),
   })
 
   return (
     <div className="space-y-4">
       {/* controls — never printed */}
-      <div className="no-print flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-xl font-bold text-slate-800">{t.dailyReport.title}</h1>
-        <div className="flex items-end gap-2">
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-slate-600">{t.dailyReport.date}</span>
-            <input
-              type="date"
-              dir="ltr"
-              className={inputCls}
-              value={date}
-              max={todayRiyadh()}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
+      <div className="no-print space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{t.dailyReport.title}</h1>
           <button type="button" className={btnPrimary} onClick={() => window.print()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+              <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z" />
+            </svg>
             {t.dailyReport.print}
           </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.from}</span>
+            <input type="date" dir="ltr" className={inputCls} value={from} max={todayRiyadh()} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.to}</span>
+            <input type="date" dir="ltr" className={inputCls} value={to} max={todayRiyadh()} onChange={(e) => setTo(e.target.value)} />
+          </label>
         </div>
       </div>
 
@@ -88,19 +96,22 @@ export function DailyReportPage() {
       ) : error ? (
         <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
       ) : (
-        <ReportBody date={date} data={data} />
+        <ReportBody from={start} to={end} data={data} />
       )}
     </div>
   )
 }
 
 function ReportBody({
-  date,
+  from,
+  to,
   data,
 }: {
-  date: string
+  from: string
+  to: string
   data: { inspections: InspectionRow[]; failed: FailedAnswer[]; totalActive: number }
 }) {
+  const single = from === to
   const { inspections, failed, totalActive } = data
   const total = inspections.length
   const passed = inspections.filter((i) => i.overall_result === 'pass').length
@@ -126,9 +137,11 @@ function ReportBody({
       <div className="hidden items-center justify-between border-b-2 border-slate-800 pb-3 print:flex">
         <Logo className="text-2xl" />
         <div className="text-left">
-          <p className="font-bold text-slate-800">{t.dailyReport.reportFor}</p>
+          <p className="font-bold text-slate-800">
+            {single ? t.dailyReport.reportFor : t.dailyReport.rangeFor}
+          </p>
           <p className="text-sm text-slate-600" dir="ltr">
-            {formatDateOnly(date)}
+            {single ? formatDateOnly(from) : `${formatDateOnly(from)} — ${formatDateOnly(to)}`}
           </p>
         </div>
       </div>

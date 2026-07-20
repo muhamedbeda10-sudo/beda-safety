@@ -68,10 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {!fullScreen && (
         <header className="no-print sticky top-0 z-40 bg-gradient-to-l from-teal-800 to-teal-700 text-white shadow-soft">
           <div className="flex items-center justify-between px-4 py-3">
-            <div className="flex items-baseline gap-2">
-              <Logo onDark className="text-lg" />
-              <span className="text-sm font-semibold text-white/70">Safety</span>
-            </div>
+            <Logo onDark className="text-lg" />
             <div className="flex items-center gap-2.5">
               <div className="text-end leading-tight">
                 <p className="text-sm font-bold">{profile?.name}</p>
