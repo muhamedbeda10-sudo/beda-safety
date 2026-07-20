@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser'
 import { supabase } from '../lib/supabase'
-import { inputCls, btnPrimary } from '../components/ui'
 import { t } from '../i18n/ar'
 
 /**
- * Resolves a scanned/typed code to an active equipment id.
- * Accepts either the QR value or the human-readable tag number.
+ * Resolves a scanned QR value to an active equipment id. Inspections can only
+ * be opened from a real scan — there is deliberately no manual entry.
  */
 async function resolveEquipment(code: string): Promise<string | null> {
   const trimmed = code.trim()
@@ -15,7 +14,7 @@ async function resolveEquipment(code: string): Promise<string | null> {
   const { data } = await supabase
     .from('equipment')
     .select('id')
-    .or(`qr_code.eq.${trimmed},tag_number.eq.${trimmed}`)
+    .eq('qr_code', trimmed)
     .eq('is_active', true)
     .limit(1)
     .maybeSingle()
@@ -30,7 +29,6 @@ export function ScanPage() {
   const [error, setError] = useState<string | null>(null)
   const [cameraFailed, setCameraFailed] = useState(false)
   const [starting, setStarting] = useState(true)
-  const [manualCode, setManualCode] = useState('')
   const [focusRing, setFocusRing] = useState<{ x: number; y: number } | null>(null)
 
   /** Tap-to-focus: nudge the camera to refocus where the user tapped. */
@@ -77,7 +75,7 @@ export function ScanPage() {
         if (cancelled) return
         if (id) {
           controls?.stop()
-          navigate(`/inspect/${id}`)
+          navigate(`/inspect/${id}`, { state: { viaScan: true } })
         } else {
           setError(t.scan.notFound)
           // let the inspector re-aim without reloading the page
@@ -145,14 +143,6 @@ export function ScanPage() {
     }
   }, [navigate])
 
-  async function onManualSubmit(e: FormEvent) {
-    e.preventDefault()
-    setError(null)
-    const id = await resolveEquipment(manualCode)
-    if (id) navigate(`/inspect/${id}`)
-    else setError(t.scan.notFound)
-  }
-
   return (
     <div className="flex h-dvh flex-col bg-slate-950">
       <div className="relative flex-1" onClick={focusAt}>
@@ -189,22 +179,6 @@ export function ScanPage() {
             {error}
           </div>
         )}
-      </div>
-
-      <div className="bg-white p-4 pb-24">
-        <p className="mb-2 text-sm font-bold text-slate-600">{t.scan.manualEntry}</p>
-        <form onSubmit={onManualSubmit} className="flex gap-2">
-          <input
-            dir="ltr"
-            className={inputCls}
-            placeholder={t.scan.manualPlaceholder}
-            value={manualCode}
-            onChange={(e) => setManualCode(e.target.value)}
-          />
-          <button type="submit" className={btnPrimary}>
-            {t.scan.go}
-          </button>
-        </form>
       </div>
     </div>
   )

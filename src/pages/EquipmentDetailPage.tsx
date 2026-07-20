@@ -69,7 +69,6 @@ export function EquipmentDetailPage() {
 
   const { equipment, inspections } = data
   const status = dueStatus(equipment.next_due_date, todayRiyadh())
-  const canInspect = (role === 'inspector' || role === 'admin') && equipment.is_active
   const canEdit = role === 'inspector' || role === 'admin'
 
   async function onDeactivate() {
@@ -143,11 +142,6 @@ export function EquipmentDetailPage() {
       </Card>
 
       <div className="grid grid-cols-2 gap-2">
-        {canInspect && (
-          <Link to={`/inspect/${equipment.id}`} className={btnPrimary}>
-            {t.equipment.inspectNow}
-          </Link>
-        )}
         <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
           {t.equipment.printLabel}
         </Link>

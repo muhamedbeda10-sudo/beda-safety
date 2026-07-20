@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
@@ -41,12 +41,15 @@ interface SubmitOutcome {
 
 export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
+  const location = useLocation()
   const queryClient = useQueryClient()
+  // inspections may ONLY be opened from a real QR scan
+  const viaScan = (location.state as { viaScan?: boolean } | null)?.viaScan === true
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['inspection-form', equipmentId],
     queryFn: () => fetchEquipment(equipmentId!),
-    enabled: !!equipmentId,
+    enabled: !!equipmentId && viaScan,
   })
 
   // simple mode
@@ -130,6 +133,7 @@ export function InspectionFormPage() {
     setOutcome({ pass, savedAt: new Date().toISOString(), nextDue: updated?.next_due_date ?? null })
   }
 
+  if (!viaScan) return <Navigate to="/scan" replace />
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
