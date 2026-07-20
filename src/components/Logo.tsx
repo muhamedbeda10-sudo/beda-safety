@@ -21,12 +21,15 @@ export function Logo({
       </span>
       {showTagline && (
         <span
-          className={`mt-1 block w-full text-[0.26em] font-bold uppercase ${
+          dir="ltr"
+          className={`mt-1 flex w-full justify-between text-[0.26em] font-bold uppercase leading-none ${
             onDark ? 'text-white/75' : 'text-teal-700/75'
           }`}
-          style={{ textAlignLast: 'justify' }}
         >
-          Advanced Storage Solutions
+          {/* each character spaced evenly so the line spans exactly the logo width */}
+          {'Advanced Storage Solutions'.split('').map((ch, i) => (
+            <span key={i}>{ch === ' ' ? ' ' : ch}</span>
+          ))}
         </span>
       )}
     </span>
