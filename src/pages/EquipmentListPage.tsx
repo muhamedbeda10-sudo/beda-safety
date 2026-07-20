@@ -8,12 +8,12 @@ import { todayRiyadh, formatDateOnly } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
 import { EquipmentFormModal } from '../components/EquipmentFormModal'
 import {
-  Card,
-  Spinner,
+  SkeletonList,
   ErrorBox,
   EmptyState,
   PageHeader,
   Badge,
+  Chip,
   inputCls,
   btnPrimary,
 } from '../components/ui'
@@ -29,12 +29,14 @@ async function fetchEquipment(): Promise<Equipment[]> {
   return (data ?? []) as Equipment[]
 }
 
-const statusTone: Record<DueStatus, 'red' | 'amber' | 'teal' | 'green'> = {
+const statusTone: Record<DueStatus, 'red' | 'orange' | 'amber' | 'green'> = {
   overdue: 'red',
-  due_today: 'amber',
-  due_soon: 'teal',
+  due_today: 'orange',
+  due_soon: 'amber',
   ok: 'green',
 }
+
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 export function EquipmentListPage() {
   const { role } = useAuth()
@@ -59,18 +61,11 @@ export function EquipmentListPage() {
     return data.filter((eq) => {
       if (factoryFilter && eq.location !== factoryFilter) return false
       if (statusFilter && dueStatus(eq.next_due_date, today) !== statusFilter) return false
-      if (
-        term &&
-        !eq.tag_number.toLowerCase().includes(term) &&
-        !eq.name.toLowerCase().includes(term)
-      )
+      if (term && !eq.tag_number.toLowerCase().includes(term) && !eq.name.toLowerCase().includes(term))
         return false
       return true
     })
   }, [data, factoryFilter, statusFilter, search, today])
-
-  if (isPending) return <Spinner />
-  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
   function setParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams)
@@ -85,79 +80,98 @@ export function EquipmentListPage() {
     <div className="space-y-4">
       <PageHeader
         title={t.equipment.title}
+        subtitle={data ? `${data.length}` : undefined}
         action={
           canAdd ? (
             <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
+              <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
               {t.equipment.addEquipment}
             </button>
           ) : undefined
         }
       />
 
-      <div className="grid grid-cols-2 gap-2">
-        <select
-          className={inputCls}
-          value={factoryFilter}
-          onChange={(e) => setParam('factory', e.target.value)}
-        >
-          <option value="">
-            {t.equipment.factory}: {t.common.all}
-          </option>
-          {FACTORIES.map((f) => (
-            <option key={f} value={f}>
-              {f}
-            </option>
-          ))}
-        </select>
-        <select
-          className={inputCls}
-          value={statusFilter}
-          onChange={(e) => setParam('status', e.target.value)}
-        >
-          <option value="">
-            {t.equipment.filterStatus}: {t.common.all}
-          </option>
-          {(['overdue', 'due_today', 'due_soon', 'ok'] as const).map((s) => (
-            <option key={s} value={s}>
-              {t.dueStatus[s]}
-            </option>
-          ))}
-        </select>
-        <input
-          className={`${inputCls} col-span-2`}
-          placeholder={t.common.search}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      {/* sticky filter bar */}
+      <div className="sticky top-[58px] z-20 -mx-4 space-y-2.5 bg-slate-50/90 px-4 py-2 backdrop-blur">
+        <div className="relative">
+          <svg viewBox="0 0 24 24" {...s} className="pointer-events-none absolute inset-y-0 end-3.5 my-auto h-5 w-5 text-slate-400">
+            <path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
+          </svg>
+          <input
+            className={`${inputCls} pe-11`}
+            placeholder={t.common.search}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5">
+          <select className={inputCls} value={factoryFilter} onChange={(e) => setParam('factory', e.target.value)}>
+            <option value="">{t.equipment.factory}: {t.common.all}</option>
+            {FACTORIES.map((f) => (
+              <option key={f} value={f}>{f}</option>
+            ))}
+          </select>
+          <select className={inputCls} value={statusFilter} onChange={(e) => setParam('status', e.target.value)}>
+            <option value="">{t.equipment.filterStatus}: {t.common.all}</option>
+            {(['overdue', 'due_today', 'due_soon', 'ok'] as const).map((st) => (
+              <option key={st} value={st}>{t.dueStatus[st]}</option>
+            ))}
+          </select>
+        </div>
+        {(factoryFilter || statusFilter) && (
+          <div className="flex flex-wrap gap-2">
+            {factoryFilter && <Chip onRemove={() => setParam('factory', '')}>{factoryFilter}</Chip>}
+            {statusFilter && <Chip onRemove={() => setParam('status', '')}>{t.dueStatus[statusFilter as DueStatus]}</Chip>}
+          </div>
+        )}
       </div>
 
-      {filtered.length === 0 ? (
+      {isPending ? (
+        <SkeletonList rows={5} />
+      ) : error ? (
+        <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+      ) : filtered.length === 0 ? (
         <EmptyState />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3">
           {filtered.map((eq) => {
             const status = dueStatus(eq.next_due_date, today)
+            const overdue = status === 'overdue'
             return (
               <Link key={eq.id} to={`/equipment/${eq.id}`} className="block">
-                <Card className="transition hover:border-teal-300">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="font-mono text-sm font-extrabold text-teal-700" dir="ltr">
-                        {eq.tag_number}
-                      </p>
-                      <p className="font-bold text-slate-800">{eq.name}</p>
-                      <p className="text-sm text-slate-500">
-                        {t.equipment.factory}: {eq.location}
+                <div
+                  className={`rounded-2xl border bg-white p-4 shadow-soft transition active:scale-[0.99] ${
+                    overdue ? 'border-red-100 ring-1 ring-red-100' : 'border-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${overdue ? 'bg-red-50 text-red-600' : 'bg-teal-50 text-teal-700'}`}>
+                      <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+                        <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9 5 9-5M12 13 3 8m9 5v8" />
+                      </svg>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-bold text-slate-900">{eq.name}</p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-400" dir="ltr">
+                        {eq.tag_number} · {eq.location}
                       </p>
                     </div>
-                    <div className="text-left">
-                      <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {formatDateOnly(eq.next_due_date)}
-                      </p>
-                    </div>
+                    <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>
                   </div>
-                </Card>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-50 pt-2.5 text-xs">
+                    <span className="text-slate-500">
+                      {t.equipment.nextDue}: <b className="text-slate-700">{formatDateOnly(eq.next_due_date)}</b>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-500">
+                      <svg viewBox="0 0 24 24" {...s} className="h-4 w-4">
+                        <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                      </svg>
+                      {t.frequency[eq.frequency]}
+                    </span>
+                  </div>
+                </div>
               </Link>
             )
           })}

@@ -1,21 +1,40 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
-import {
-  Card,
-  Modal,
-  Field,
-  inputCls,
-  btnPrimary,
-  btnSecondary,
-  btnDanger,
-} from '../components/ui'
+import { Card, Modal, Field, inputCls, btnPrimary, btnSecondary } from '../components/ui'
 import { t } from '../i18n/ar'
+
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+const menuIcons: Record<string, ReactNode> = {
+  equipment: (
+    <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+      <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9 5 9-5M12 13 3 8m9 5v8" />
+    </svg>
+  ),
+  report: (
+    <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+      <path d="M4 19V5m0 14h16M8 15v-4m4 4V8m4 7v-2" />
+    </svg>
+  ),
+  users: (
+    <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+      <path d="M16 19a4 4 0 0 0-8 0M20 19a4 4 0 0 0-3-3.9M4 19a4 4 0 0 1 3-3.9M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-1a2.5 2.5 0 1 0 0-5M6 10a2.5 2.5 0 1 1 0-5" />
+    </svg>
+  ),
+}
 
 interface MoreLink {
   to: string
   label: string
+  icon: ReactNode
+}
+
+function initials(name?: string | null): string {
+  if (!name) return '؟'
+  const p = name.trim().split(/\s+/)
+  return (p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')
 }
 
 export function MorePage() {
@@ -24,39 +43,40 @@ export function MorePage() {
 
   const links: MoreLink[] = []
   if (role === 'inspector' || role === 'admin') {
-    links.push({ to: '/equipment', label: t.nav.equipment })
-    links.push({ to: '/report', label: t.nav.dailyReport })
+    links.push({ to: '/equipment', label: t.nav.equipment, icon: menuIcons.equipment })
+    links.push({ to: '/report', label: t.nav.dailyReport, icon: menuIcons.report })
   }
   if (role === 'admin') {
-    links.push({ to: '/admin/users', label: t.nav.users })
+    links.push({ to: '/admin/users', label: t.nav.users, icon: menuIcons.users })
   }
 
   return (
-    <div className="space-y-4">
-      <Card>
-        <p className="font-bold text-slate-800">{profile?.name}</p>
-        <p className="text-sm text-slate-500">{t.roles[role ?? ''] ?? ''}</p>
-      </Card>
+    <div className="space-y-5">
+      {/* profile header */}
+      <div className="flex items-center gap-4 rounded-3xl bg-gradient-to-l from-teal-800 to-teal-600 p-5 text-white shadow-card">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-xl font-extrabold ring-1 ring-white/20">
+          {initials(profile?.name)}
+        </div>
+        <div>
+          <p className="text-lg font-extrabold">{profile?.name}</p>
+          <p className="text-sm text-white/75">{t.roles[role ?? ''] ?? ''}</p>
+        </div>
+      </div>
 
       {links.length > 0 && (
-        <Card className="divide-y divide-slate-100 p-0">
+        <Card className="divide-y divide-slate-50 p-0">
           {links.map((l) => (
             <Link
               key={l.to}
               to={l.to}
-              className="flex items-center justify-between px-4 py-3.5 font-semibold text-slate-700 hover:bg-slate-50"
+              className="flex items-center gap-3 px-4 py-4 font-semibold text-slate-700 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50"
             >
-              {l.label}
-              <svg
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="h-5 w-5 rotate-180 text-slate-400"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M7.21 14.77a.75.75 0 0 1 .02-1.06L11.168 10 7.23 6.29a.75.75 0 1 1 1.04-1.08l4.5 4.25a.75.75 0 0 1 0 1.08l-4.5 4.25a.75.75 0 0 1-1.06-.02Z"
-                  clipRule="evenodd"
-                />
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                {l.icon}
+              </span>
+              <span className="flex-1">{l.label}</span>
+              <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 text-slate-300 rtl:rotate-180">
+                <path d="M9 6l6 6-6 6" />
               </svg>
             </Link>
           ))}
@@ -66,12 +86,27 @@ export function MorePage() {
       <button
         type="button"
         onClick={() => setShowPassword(true)}
-        className={`${btnSecondary} w-full`}
+        className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-4 font-semibold text-slate-700 shadow-soft transition hover:bg-slate-50"
       >
-        {t.account.changePassword}
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+          <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+            <path d="M15 7a4 4 0 1 1-3.9 5H7v3H4v-3H2.1A4 4 0 1 1 15 7Zm0 0v.01" />
+          </svg>
+        </span>
+        <span className="flex-1 text-start">{t.account.changePassword}</span>
+        <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 text-slate-300 rtl:rotate-180">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
       </button>
 
-      <button type="button" onClick={() => void signOut()} className={`${btnDanger} w-full`}>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 py-3.5 font-bold text-red-600 transition active:scale-[0.98]"
+      >
+        <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+          <path d="M15 12H3m0 0 4-4m-4 4 4 4M11 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" />
+        </svg>
         {t.common.logout}
       </button>
 
@@ -112,7 +147,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     <Modal title={t.account.changePassword} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+          <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
             {t.account.changed}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -143,9 +178,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
               onChange={(e) => setConfirm(e.target.value)}
             />
           </Field>
-          {err && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
-          )}
+          {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
               {busy ? t.common.saving : t.account.save}

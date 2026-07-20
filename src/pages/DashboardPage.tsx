@@ -10,9 +10,8 @@ import {
 } from '../lib/format'
 import type { Frequency } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
-import { Card, Spinner, ErrorBox } from '../components/ui'
-import { t } from '../i18n/ar'
-import { dbErrorMessage } from '../i18n/ar'
+import { Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../components/ui'
+import { t, dbErrorMessage } from '../i18n/ar'
 
 interface DashboardData {
   total: number
@@ -23,6 +22,41 @@ interface DashboardData {
   failToday: number
   last7: { date: string; count: number }[]
   byFreq: Record<Frequency, number>
+}
+
+const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+const ic = {
+  box: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9 5 9-5M12 13 3 8m9 5v8" />
+    </svg>
+  ),
+  alert: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M12 9v4m0 4h.01M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z" />
+    </svg>
+  ),
+  clock: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+    </svg>
+  ),
+  clipboard: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M9 5h6m-6 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4" />
+    </svg>
+  ),
+  check: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M9 12l2 2 4-4M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+    </svg>
+  ),
+  x: (
+    <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
+      <path d="M15 9l-6 6m0-6 6 6M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+    </svg>
+  ),
 }
 
 async function fetchDashboard(): Promise<DashboardData> {
@@ -63,7 +97,6 @@ async function fetchDashboard(): Promise<DashboardData> {
   const todayIns = todayInsRes.data ?? []
   const passToday = todayIns.filter((i) => i.overall_result === 'pass').length
 
-  // last 7 days buckets
   const buckets = new Map<string, number>()
   for (let d = 6; d >= 0; d--) buckets.set(datePlusDays(today, -d), 0)
   for (const ins of weekInsRes.data ?? []) {
@@ -89,39 +122,6 @@ async function fetchDashboard(): Promise<DashboardData> {
   }
 }
 
-function Tile({
-  value,
-  label,
-  tone = 'slate',
-  to,
-}: {
-  value: number
-  label: string
-  tone?: 'slate' | 'red' | 'amber' | 'emerald' | 'teal'
-  to?: string
-}) {
-  const toneCls: Record<string, string> = {
-    slate: 'text-slate-800',
-    red: 'text-red-700',
-    amber: 'text-amber-600',
-    emerald: 'text-emerald-600',
-    teal: 'text-teal-700',
-  }
-  const inner = (
-    <Card className="h-full">
-      <p className={`text-3xl font-extrabold ${toneCls[tone]}`}>{value}</p>
-      <p className="mt-1 text-sm font-semibold text-slate-600">{label}</p>
-    </Card>
-  )
-  return to ? (
-    <Link to={to} className="block">
-      {inner}
-    </Link>
-  ) : (
-    inner
-  )
-}
-
 export function DashboardPage() {
   const { profile, role } = useAuth()
   const { data, isPending, error, refetch } = useQuery({
@@ -129,96 +129,107 @@ export function DashboardPage() {
     queryFn: fetchDashboard,
   })
 
-  if (isPending) return <Spinner />
-  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
-
   const canScan = role === 'inspector' || role === 'admin'
-  const maxDay = Math.max(1, ...data.last7.map((d) => d.count))
-  const freqTotal = data.byFreq.daily + data.byFreq.weekly + data.byFreq.monthly
 
   return (
-    <div className="space-y-4">
-      <p className="text-lg font-bold text-slate-700">
-        {t.dashboard.welcome} {profile?.name}
-      </p>
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm text-slate-500">{t.dashboard.welcome}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{profile?.name}</h1>
+      </div>
 
       {canScan && (
         <Link
           to="/scan"
-          className="flex items-center justify-center gap-3 rounded-2xl bg-teal-700 py-5 text-lg font-extrabold text-white shadow-md transition active:scale-[0.98]"
+          className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-l from-teal-800 to-teal-600 p-5 text-white shadow-card transition active:scale-[0.99]"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-7 w-7">
-            <path
-              strokeLinecap="round"
-              d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M3 12h18"
-            />
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/20">
+            <svg viewBox="0 0 24 24" {...s} className="h-8 w-8">
+              <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M3 12h18" />
+            </svg>
+          </div>
+          <div className="flex-1">
+            <p className="text-lg font-extrabold">{t.dashboard.scanNow}</p>
+            <p className="text-sm text-white/75">{t.scan.hint}</p>
+          </div>
+          <svg viewBox="0 0 24 24" {...s} className="h-6 w-6 text-white/70 rtl:rotate-180">
+            <path d="M9 6l6 6-6 6" />
           </svg>
-          {t.dashboard.scanNow}
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Tile value={data.total} label={t.dashboard.totalItems} tone="teal" to="/equipment" />
-        <Tile value={data.overdue} label={t.dashboard.overdue} tone="red" to="/equipment?status=overdue" />
-        <Tile value={data.dueToday} label={t.dashboard.dueToday} tone="amber" to="/equipment?status=due_today" />
-        <Tile value={data.inspectedToday} label={t.dashboard.inspectedToday} tone="slate" to="/report" />
-        <Tile value={data.passToday} label={t.dashboard.passedToday} tone="emerald" to="/report" />
-        <Tile value={data.failToday} label={t.dashboard.failedToday} tone="red" to="/report" />
-      </div>
-
-      {/* last 7 days bar chart */}
-      <Card>
-        <p className="mb-3 text-sm font-bold text-slate-700">{t.dashboard.last7days}</p>
-        <div className="flex items-end justify-between gap-1.5" style={{ height: 96 }}>
-          {data.last7.map((d) => (
-            <div key={d.date} className="flex flex-1 flex-col items-center gap-1">
-              <span className="text-xs font-bold text-slate-500">{d.count || ''}</span>
-              <div
-                className="w-full rounded-t bg-teal-600"
-                style={{ height: `${Math.max(4, (d.count / maxDay) * 72)}px` }}
-                title={`${d.count}`}
-              />
-              <span className="text-[10px] text-slate-400">{shortDayLabel(d.date)}</span>
-            </div>
+      {error ? (
+        <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+      ) : isPending ? (
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
         </div>
-      </Card>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <KpiCard icon={ic.box} value={data.total} label={t.dashboard.totalItems} tone="navy" to="/equipment" />
+            <KpiCard icon={ic.alert} value={data.overdue} label={t.dashboard.overdue} tone="red" to="/equipment?status=overdue" />
+            <KpiCard icon={ic.clock} value={data.dueToday} label={t.dashboard.dueToday} tone="orange" to="/equipment?status=due_today" />
+            <KpiCard icon={ic.clipboard} value={data.inspectedToday} label={t.dashboard.inspectedToday} tone="navy" to="/report" />
+            <KpiCard icon={ic.check} value={data.passToday} label={t.dashboard.passedToday} tone="green" to="/report" />
+            <KpiCard icon={ic.x} value={data.failToday} label={t.dashboard.failedToday} tone="red" to="/report" />
+          </div>
 
-      {/* by frequency */}
-      <Card>
-        <p className="mb-3 text-sm font-bold text-slate-700">{t.dashboard.byFrequency}</p>
-        <div className="space-y-2">
-          {(['daily', 'weekly', 'monthly'] as Frequency[]).map((f) => {
-            const pct = freqTotal ? Math.round((data.byFreq[f] / freqTotal) * 100) : 0
-            return (
-              <div key={f}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span className="font-semibold text-slate-700">{t.frequency[f]}</span>
-                  <span className="text-slate-500">{data.byFreq[f]}</span>
-                </div>
-                <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
-                  <div className="h-full rounded-full bg-teal-600" style={{ width: `${pct}%` }} />
-                </div>
+          <section>
+            <SectionTitle>{t.dashboard.last7days}</SectionTitle>
+            <Card>
+              <div className="flex items-end justify-between gap-2" style={{ height: 120 }}>
+                {data.last7.map((d, i) => {
+                  const max = Math.max(1, ...data.last7.map((x) => x.count))
+                  const isToday = i === data.last7.length - 1
+                  return (
+                    <div key={d.date} className="flex flex-1 flex-col items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-500">{d.count || ''}</span>
+                      <div
+                        className={`w-full max-w-9 rounded-xl transition-all ${isToday ? 'bg-teal-700' : 'bg-teal-200'}`}
+                        style={{ height: `${Math.max(6, (d.count / max) * 84)}px` }}
+                      />
+                      <span className="text-[10px] font-semibold text-slate-400">{shortDayLabel(d.date)}</span>
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
-        </div>
-      </Card>
+            </Card>
+          </section>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Link
-          to="/report"
-          className="flex items-center justify-center gap-2 rounded-xl border border-teal-700 py-3 font-bold text-teal-700"
-        >
-          {t.dashboard.dailyReport}
-        </Link>
-        <Link
-          to="/equipment"
-          className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 py-3 font-bold text-slate-700"
-        >
-          {t.dashboard.totalItems}
-        </Link>
-      </div>
+          <section>
+            <SectionTitle>{t.dashboard.byFrequency}</SectionTitle>
+            <Card className="space-y-3.5">
+              {(['daily', 'weekly', 'monthly'] as Frequency[]).map((f) => {
+                const total = data.byFreq.daily + data.byFreq.weekly + data.byFreq.monthly
+                const pct = total ? Math.round((data.byFreq[f] / total) * 100) : 0
+                return (
+                  <div key={f}>
+                    <div className="mb-1.5 flex justify-between text-sm">
+                      <span className="font-semibold text-slate-700">{t.frequency[f]}</span>
+                      <span className="font-bold text-slate-500 tabular-nums">{data.byFreq[f]}</span>
+                    </div>
+                    <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                )
+              })}
+            </Card>
+          </section>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Link to="/report" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
+              {t.dashboard.dailyReport}
+            </Link>
+            <Link to="/equipment" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
+              {t.nav.equipment}
+            </Link>
+          </div>
+        </>
+      )}
     </div>
   )
 }

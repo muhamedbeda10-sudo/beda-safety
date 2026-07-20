@@ -28,11 +28,11 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-slate-100 p-4">
-      <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-6 flex flex-col items-center text-center">
+    <div className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 p-4">
+      <div className="w-full max-w-sm rounded-3xl border border-slate-100 bg-white p-7 shadow-card">
+        <div className="mb-7 flex flex-col items-center text-center">
           <Logo showTagline className="items-center text-4xl" />
-          <p className="mt-4 text-sm font-semibold text-slate-600">{t.appTagline}</p>
+          <p className="mt-4 text-sm font-semibold text-slate-500">{t.appTagline}</p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">

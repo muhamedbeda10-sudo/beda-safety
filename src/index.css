@@ -1,37 +1,98 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Cairo', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', system-ui, sans-serif;
 
   /*
-   * LinkMisr brand palette. The app was originally teal; we remap the whole
-   * `teal-*` scale to LinkMisr's corporate navy so every existing utility
-   * rebrands at once, and add the brand red as an accent (the "MISR" red).
+   * LinkMisr brand palette. The app was originally teal; the whole `teal-*`
+   * scale is remapped to LinkMisr's corporate navy (primary ≈ #153D7A) so every
+   * existing utility rebrands at once. Brand red is the danger/accent colour.
    */
-  --color-teal-50: #eef3fb;
-  --color-teal-100: #d7e2f4;
-  --color-teal-300: #8ba6d6;
-  --color-teal-600: #17408a;
-  --color-teal-700: #0e2e6b;
-  --color-teal-800: #0b2557;
-  --color-teal-900: #081c44;
+  --color-teal-50: #eef4fc;
+  --color-teal-100: #dbe7f7;
+  --color-teal-200: #bcd2ee;
+  --color-teal-300: #8fb2e0;
+  --color-teal-400: #5b88ca;
+  --color-teal-500: #2f61ac;
+  --color-teal-600: #1c4a8c;
+  --color-teal-700: #153d7a;
+  --color-teal-800: #103163;
+  --color-teal-900: #0d244a;
 
-  --color-brand-red: #e01423;
+  --color-brand-red: #e11423;
   --color-brand-red-dark: #b8111d;
+
+  /* soft enterprise elevation */
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -10px rgba(15, 23, 42, 0.12);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 30px -14px rgba(15, 23, 42, 0.14);
+  --shadow-pop: 0 10px 40px -12px rgba(15, 23, 42, 0.28);
 }
 
 html {
   font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 antialiased;
+  @apply bg-slate-50 text-slate-900 antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* consistent, calm motion */
+button,
+a,
+input,
+select,
+textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* number inputs: keep latin digits, no spinners on mobile */
 input[type='number'] {
   direction: ltr;
   text-align: end;
+}
+
+/* loading skeleton shimmer */
+@keyframes lm-shimmer {
+  100% {
+    transform: translateX(-100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-slate-200);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  animation: lm-shimmer 1.5s infinite;
+}
+
+/* bottom-sheet / dialog entrance */
+@keyframes lm-sheet {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.animate-sheet {
+  animation: lm-sheet 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media print {
