@@ -64,45 +64,59 @@ export function AppShell({ children }: { children: ReactNode }) {
   const fullScreen = location.pathname === '/scan'
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col">
+    <div className="flex min-h-dvh flex-col">
       {!fullScreen && (
         <header className="no-print sticky top-0 z-40 bg-gradient-to-l from-teal-800 to-teal-700 text-white shadow-soft">
-          <div className="flex items-center justify-between px-4 py-3">
-            <Logo onDark className="text-lg" />
-            <div className="flex items-center gap-2.5">
-              <div className="text-end leading-tight">
-                <p className="text-sm font-bold">{profile?.name}</p>
-                <p className="text-[11px] text-white/70">{t.roles[role ?? ''] ?? ''}</p>
+          <div className="mx-auto max-w-6xl">
+            <div className="flex items-center justify-between px-4 py-3 md:px-6">
+              <div className="flex items-center gap-8">
+                <Logo onDark className="text-lg" />
+                {/* Desktop / tablet: navigation lives beside the logo */}
+                <nav className="hidden md:block">
+                  <div className="flex gap-1">
+                    {items.map((item) => (
+                      <NavLink
+                        key={item.to}
+                        to={item.to}
+                        end={item.to === '/'}
+                        className={({ isActive }) =>
+                          `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+                            isActive
+                              ? 'bg-white/15 text-white'
+                              : 'text-white/70 hover:bg-white/10 hover:text-white'
+                          }`
+                        }
+                      >
+                        {item.icon}
+                        {item.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                </nav>
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold ring-1 ring-white/20">
-                {initials(profile?.name)}
+              <div className="flex items-center gap-2.5">
+                <div className="text-end leading-tight">
+                  <p className="text-sm font-bold">{profile?.name}</p>
+                  <p className="text-[11px] text-white/70">{t.roles[role ?? ''] ?? ''}</p>
+                </div>
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-sm font-extrabold ring-1 ring-white/20">
+                  {initials(profile?.name)}
+                </div>
               </div>
             </div>
           </div>
-          {/* Desktop / tablet: navigation lives in the top bar */}
-          <nav className="hidden px-2 pb-2 md:block">
-            <div className="flex gap-1">
-              {items.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
-                      isActive ? 'bg-white/15 text-white' : 'text-white/70 hover:bg-white/10 hover:text-white'
-                    }`
-                  }
-                >
-                  {item.icon}
-                  {item.label}
-                </NavLink>
-              ))}
-            </div>
-          </nav>
         </header>
       )}
 
-      <main className={fullScreen ? 'flex-1' : 'flex-1 px-4 py-5 pb-28 md:pb-8'}>{children}</main>
+      <main
+        className={
+          fullScreen
+            ? 'flex-1'
+            : 'mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-12'
+        }
+      >
+        {children}
+      </main>
 
       {/* Mobile: bottom tab bar */}
       <nav

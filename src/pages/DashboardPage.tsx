@@ -161,14 +161,14 @@ export function DashboardPage() {
       {error ? (
         <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
       ) : isPending ? (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-28 rounded-2xl" />
           ))}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <KpiCard icon={ic.box} value={data.total} label={t.dashboard.totalItems} tone="navy" to="/equipment" />
             <KpiCard icon={ic.alert} value={data.overdue} label={t.dashboard.overdue} tone="red" to="/equipment?status=overdue" />
             <KpiCard icon={ic.clock} value={data.dueToday} label={t.dashboard.dueToday} tone="orange" to="/equipment?status=due_today" />
@@ -177,6 +177,7 @@ export function DashboardPage() {
             <KpiCard icon={ic.x} value={data.failToday} label={t.dashboard.failedToday} tone="red" to="/report" />
           </div>
 
+          <div className="grid gap-6 md:grid-cols-2 md:items-start">
           <section>
             <SectionTitle>{t.dashboard.last7days}</SectionTitle>
             <Card>
@@ -219,8 +220,9 @@ export function DashboardPage() {
               })}
             </Card>
           </section>
+          </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 md:max-w-md">
             <Link to="/report" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
               {t.dashboard.dailyReport}
             </Link>
