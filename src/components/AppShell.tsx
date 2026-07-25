@@ -67,8 +67,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col">
       {!fullScreen && (
         <header className="no-print sticky top-0 z-40 bg-gradient-to-l from-teal-800 to-teal-700 text-white shadow-soft">
-          <div className="mx-auto max-w-6xl">
-            <div className="flex items-center justify-between px-4 py-3 md:px-6">
+          <div className="w-full">
+            <div className="flex items-center justify-between px-4 py-3 md:px-8">
               <div className="flex items-center gap-8">
                 <Logo onDark className="text-lg" />
                 {/* Desktop / tablet: navigation lives beside the logo */}
@@ -112,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={
           fullScreen
             ? 'flex-1'
-            : 'mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 md:px-6 md:py-8 md:pb-12'
+            : 'w-full flex-1 px-4 py-5 pb-28 md:px-8 md:py-8 md:pb-12'
         }
       >
         {children}

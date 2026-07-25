@@ -24,7 +24,7 @@ function Watermark() {
             fillOpacity="0.07"
             fontSize="34"
             fontWeight="800"
-            fontFamily="'IBM Plex Sans Arabic','Cairo',sans-serif"
+            fontFamily="'Montserrat','IBM Plex Sans Arabic',sans-serif"
             letterSpacing="1"
           >
             LINKMISR
@@ -47,7 +47,7 @@ function Watermark() {
             fillOpacity="0.07"
             fontSize="34"
             fontWeight="800"
-            fontFamily="'IBM Plex Sans Arabic','Cairo',sans-serif"
+            fontFamily="'Montserrat','IBM Plex Sans Arabic',sans-serif"
             letterSpacing="1"
           >
             LINKMISR
