@@ -602,6 +602,7 @@ export type Database = {
         Args: { p_inspection_id: string; p_note?: string; p_result?: string }
         Returns: undefined
       }
+      fn_update_my_name: { Args: { p_name: string }; Returns: undefined }
       fn_issue_ppe: {
         Args: { p_employee_id: string; p_lines: Json; p_note?: string }
         Returns: string

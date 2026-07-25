@@ -1,9 +1,9 @@
 /**
  * All timestamps are stored as UTC (timestamptz) and displayed
- * in Asia/Riyadh, per the spec. Latin digits for legibility.
+ * in Asia/Riyadh, per the spec.
  */
 const TIME_ZONE = 'Asia/Riyadh'
-const LOCALE = 'ar-EG-u-nu-latn'
+const LOCALE = 'en-GB'
 
 const dateFmt = new Intl.DateTimeFormat(LOCALE, {
   timeZone: TIME_ZONE,

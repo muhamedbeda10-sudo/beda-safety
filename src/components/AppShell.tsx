@@ -44,7 +44,7 @@ const icons = {
 }
 
 function initials(name?: string | null): string {
-  if (!name) return '؟'
+  if (!name) return '?'
   const parts = name.trim().split(/\s+/)
   return (parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')
 }

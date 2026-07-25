@@ -32,7 +32,7 @@ interface MoreLink {
 }
 
 function initials(name?: string | null): string {
-  if (!name) return '؟'
+  if (!name) return '?'
   const p = name.trim().split(/\s+/)
   return (p[0]?.[0] ?? '') + (p[1]?.[0] ?? '')
 }
@@ -40,6 +40,7 @@ function initials(name?: string | null): string {
 export function MorePage() {
   const { role, profile, signOut } = useAuth()
   const [showPassword, setShowPassword] = useState(false)
+  const [showName, setShowName] = useState(false)
 
   const links: MoreLink[] = []
   if (role === 'inspector' || role === 'admin') {
@@ -85,6 +86,22 @@ export function MorePage() {
 
       <button
         type="button"
+        onClick={() => setShowName(true)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-4 font-semibold text-slate-700 shadow-soft transition hover:bg-slate-50"
+      >
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+          <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+            <path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z" />
+          </svg>
+        </span>
+        <span className="flex-1 text-start">{t.account.editName}</span>
+        <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 text-slate-300 rtl:rotate-180">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
         onClick={() => setShowPassword(true)}
         className="flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-4 py-4 font-semibold text-slate-700 shadow-soft transition hover:bg-slate-50"
       >
@@ -111,7 +128,55 @@ export function MorePage() {
       </button>
 
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
+      {showName && (
+        <EditNameModal current={profile?.name ?? ''} onClose={() => setShowName(false)} />
+      )}
     </div>
+  )
+}
+
+function EditNameModal({ current, onClose }: { current: string; onClose: () => void }) {
+  const [name, setName] = useState(current)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    setBusy(true)
+    const { error } = await supabase.rpc('fn_update_my_name', { p_name: name.trim() })
+    setBusy(false)
+    if (error) {
+      setErr(error.message || t.errors.generic)
+      return
+    }
+    // the profile lives in AuthProvider state — a reload picks up the new name everywhere
+    window.location.reload()
+  }
+
+  return (
+    <Modal title={t.account.editName} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label={t.account.yourName}>
+          <input
+            required
+            minLength={2}
+            className={inputCls}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        <div className="flex gap-2">
+          <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
+            {busy ? t.common.saving : t.account.save}
+          </button>
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            {t.common.cancel}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
