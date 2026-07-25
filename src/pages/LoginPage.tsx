@@ -10,9 +10,11 @@ function Watermark() {
   return (
     <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full">
       <defs>
+        {/* Both lines are forced to the same 230px width so the wordmark and
+            its tagline align edge-to-edge, exactly like the official lockup. */}
         <pattern
           id="lm-watermark"
-          width="360"
+          width="380"
           height="150"
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(-16)"
@@ -25,41 +27,71 @@ function Watermark() {
             fontSize="34"
             fontWeight="800"
             fontFamily="'Montserrat','IBM Plex Sans Arabic',sans-serif"
-            letterSpacing="1"
+            textLength="230"
+            lengthAdjust="spacingAndGlyphs"
           >
             LINKMISR
           </text>
           <text
-            x="2"
+            x="0"
             y="60"
             fill="#ffffff"
             fillOpacity="0.05"
             fontSize="9"
             fontWeight="700"
-            letterSpacing="3.5"
+            textLength="230"
+            lengthAdjust="spacing"
           >
             ADVANCED STORAGE SOLUTIONS
           </text>
           <text
-            x="185"
+            x="195"
             y="117"
             fill="#ffffff"
             fillOpacity="0.07"
             fontSize="34"
             fontWeight="800"
             fontFamily="'Montserrat','IBM Plex Sans Arabic',sans-serif"
-            letterSpacing="1"
+            textLength="230"
+            lengthAdjust="spacingAndGlyphs"
           >
             LINKMISR
           </text>
           <text
-            x="187"
+            x="195"
             y="135"
             fill="#ffffff"
             fillOpacity="0.05"
             fontSize="9"
             fontWeight="700"
-            letterSpacing="3.5"
+            textLength="230"
+            lengthAdjust="spacing"
+          >
+            ADVANCED STORAGE SOLUTIONS
+          </text>
+          {/* wrap-around copy of the offset lockup so the tile edge never cuts it */}
+          <text
+            x="-185"
+            y="117"
+            fill="#ffffff"
+            fillOpacity="0.07"
+            fontSize="34"
+            fontWeight="800"
+            fontFamily="'Montserrat','IBM Plex Sans Arabic',sans-serif"
+            textLength="230"
+            lengthAdjust="spacingAndGlyphs"
+          >
+            LINKMISR
+          </text>
+          <text
+            x="-185"
+            y="135"
+            fill="#ffffff"
+            fillOpacity="0.05"
+            fontSize="9"
+            fontWeight="700"
+            textLength="230"
+            lengthAdjust="spacing"
           >
             ADVANCED STORAGE SOLUTIONS
           </text>
