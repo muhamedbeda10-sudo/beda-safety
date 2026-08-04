@@ -35,7 +35,7 @@ export default function App() {
                   <Route
                     path="/scan"
                     element={
-                      <RequireRole roles={['inspector', 'admin']}>
+                      <RequireRole roles={['inspector', 'supervisor', 'admin']}>
                         <Suspense fallback={<Spinner />}>
                           <ScanPage />
                         </Suspense>
@@ -45,19 +45,26 @@ export default function App() {
                   <Route
                     path="/inspect/:equipmentId"
                     element={
-                      <RequireRole roles={['inspector', 'admin']}>
+                      <RequireRole roles={['inspector', 'supervisor', 'admin']}>
                         <InspectionFormPage />
                       </RequireRole>
                     }
                   />
                   <Route path="/equipment" element={<EquipmentListPage />} />
                   <Route path="/equipment/:id" element={<EquipmentDetailPage />} />
-                  <Route path="/equipment/:id/label" element={<QrLabelPage />} />
+                  <Route
+                    path="/equipment/:id/label"
+                    element={
+                      <RequireRole roles={['supervisor', 'admin']}>
+                        <QrLabelPage />
+                      </RequireRole>
+                    }
+                  />
 
                   <Route
                     path="/report"
                     element={
-                      <RequireRole roles={['inspector', 'admin']}>
+                      <RequireRole roles={['supervisor', 'admin']}>
                         <DailyReportPage />
                       </RequireRole>
                     }

@@ -129,7 +129,9 @@ export function DashboardPage() {
     queryFn: fetchDashboard,
   })
 
-  const canScan = role === 'inspector' || role === 'admin'
+  const canScan = role === 'inspector' || role === 'supervisor' || role === 'admin'
+  const canViewReports = role === 'supervisor' || role === 'admin'
+  const reportTo = canViewReports ? '/report' : undefined
 
   return (
     <div className="space-y-6">
@@ -172,9 +174,9 @@ export function DashboardPage() {
             <KpiCard icon={ic.box} value={data.total} label={t.dashboard.totalItems} tone="navy" to="/equipment" />
             <KpiCard icon={ic.alert} value={data.overdue} label={t.dashboard.overdue} tone="red" to="/equipment?status=overdue" />
             <KpiCard icon={ic.clock} value={data.dueToday} label={t.dashboard.dueToday} tone="orange" to="/equipment?status=due_today" />
-            <KpiCard icon={ic.clipboard} value={data.inspectedToday} label={t.dashboard.inspectedToday} tone="navy" to="/report" />
-            <KpiCard icon={ic.check} value={data.passToday} label={t.dashboard.passedToday} tone="green" to="/report" />
-            <KpiCard icon={ic.x} value={data.failToday} label={t.dashboard.failedToday} tone="red" to="/report" />
+            <KpiCard icon={ic.clipboard} value={data.inspectedToday} label={t.dashboard.inspectedToday} tone="navy" to={reportTo} />
+            <KpiCard icon={ic.check} value={data.passToday} label={t.dashboard.passedToday} tone="green" to={reportTo} />
+            <KpiCard icon={ic.x} value={data.failToday} label={t.dashboard.failedToday} tone="red" to={reportTo} />
           </div>
 
           <div className="grid gap-6 md:grid-cols-2 md:items-start">
@@ -223,9 +225,11 @@ export function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-2 gap-3 md:max-w-md">
-            <Link to="/report" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
-              {t.dashboard.dailyReport}
-            </Link>
+            {canViewReports && (
+              <Link to="/report" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
+                {t.dashboard.dailyReport}
+              </Link>
+            )}
             <Link to="/equipment" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
               {t.nav.equipment}
             </Link>

@@ -43,8 +43,10 @@ export function MorePage() {
   const [showName, setShowName] = useState(false)
 
   const links: MoreLink[] = []
-  if (role === 'inspector' || role === 'admin') {
+  if (role === 'inspector' || role === 'supervisor' || role === 'admin') {
     links.push({ to: '/equipment', label: t.nav.equipment, icon: menuIcons.equipment })
+  }
+  if (role === 'supervisor' || role === 'admin') {
     links.push({ to: '/report', label: t.nav.dailyReport, icon: menuIcons.report })
   }
   if (role === 'admin') {
@@ -84,6 +86,7 @@ export function MorePage() {
         </Card>
       )}
 
+      {role === 'admin' && (
       <button
         type="button"
         onClick={() => setShowName(true)}
@@ -99,6 +102,7 @@ export function MorePage() {
           <path d="M9 6l6 6-6 6" />
         </svg>
       </button>
+      )}
 
       <button
         type="button"

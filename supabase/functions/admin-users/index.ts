@@ -13,7 +13,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
-const ROLES = ['inspector', 'storekeeper', 'admin']
+const ROLES = ['inspector', 'supervisor', 'storekeeper', 'admin']
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {

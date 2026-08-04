@@ -54,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   const items: NavItem[] = [{ to: '/', label: t.nav.home, icon: icons.home }]
-  if (role === 'inspector' || role === 'admin') {
+  if (role === 'inspector' || role === 'supervisor' || role === 'admin') {
     items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }

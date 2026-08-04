@@ -69,7 +69,9 @@ export function EquipmentDetailPage() {
 
   const { equipment, inspections } = data
   const status = dueStatus(equipment.next_due_date, todayRiyadh())
-  const canEdit = role === 'inspector' || role === 'admin'
+  // equipment/QR management and log curation belong to supervisor + admin;
+  // inspectors only inspect and never see the QR value
+  const canManage = role === 'supervisor' || role === 'admin'
 
   async function onDeactivate() {
     if (!window.confirm(t.equipment.deactivateConfirm)) return
@@ -135,27 +137,29 @@ export function EquipmentDetailPage() {
             {t.equipment.nextDue}:{' '}
             <b className="text-slate-700">{formatDateOnly(equipment.next_due_date)}</b>
           </p>
-          <p className="text-slate-500">
-            {t.equipment.qrCode}: <b className="font-mono text-slate-700">{equipment.qr_code}</b>
-          </p>
+          {canManage && (
+            <p className="text-slate-500">
+              {t.equipment.qrCode}: <b className="font-mono text-slate-700">{equipment.qr_code}</b>
+            </p>
+          )}
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
-          {t.equipment.printLabel}
-        </Link>
-        {canEdit && (
+      {canManage && (
+        <div className="grid grid-cols-2 gap-2">
+          <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
+            {t.equipment.printLabel}
+          </Link>
           <button type="button" className={btnSecondary} onClick={() => setShowEdit(true)}>
             {t.common.edit}
           </button>
-        )}
-        {role === 'admin' && equipment.is_active && (
-          <button type="button" className={btnDanger} onClick={() => void onDeactivate()}>
-            {t.common.deactivate}
-          </button>
-        )}
-      </div>
+          {role === 'admin' && equipment.is_active && (
+            <button type="button" className={btnDanger} onClick={() => void onDeactivate()}>
+              {t.common.deactivate}
+            </button>
+          )}
+        </div>
+      )}
 
       <h2 className="text-base font-bold text-slate-700">{t.equipment.history}</h2>
       {inspections.length === 0 ? (
@@ -187,7 +191,7 @@ export function EquipmentDetailPage() {
                   {ins.overall_result === 'pass' ? t.inspection.ok : t.inspection.notOk}
                 </Badge>
               </div>
-              {canEdit && (
+              {canManage && (
                 <div className="mt-2 flex justify-end gap-3 border-t border-slate-50 pt-2">
                   <button
                     type="button"

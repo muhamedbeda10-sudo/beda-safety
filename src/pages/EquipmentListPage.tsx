@@ -74,7 +74,7 @@ export function EquipmentListPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const canAdd = role === 'inspector' || role === 'admin'
+  const canAdd = role === 'supervisor' || role === 'admin'
 
   return (
     <div className="space-y-4">

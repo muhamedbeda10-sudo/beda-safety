@@ -18,7 +18,7 @@ import {
 import { t, dbErrorMessage } from '../../i18n/ar'
 import { callAdminUsers } from '../../lib/adminUsers'
 
-const roles: Role[] = ['inspector', 'storekeeper', 'admin']
+const roles: Role[] = ['inspector', 'supervisor', 'storekeeper', 'admin']
 
 export function UsersPage() {
   const queryClient = useQueryClient()

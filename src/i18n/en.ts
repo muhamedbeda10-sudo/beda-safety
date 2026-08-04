@@ -40,6 +40,7 @@ export const t = {
 
   roles: {
     inspector: 'Safety Inspector',
+    supervisor: 'Supervisor',
     storekeeper: 'Storekeeper',
     admin: 'Administrator',
   } as Record<string, string>,

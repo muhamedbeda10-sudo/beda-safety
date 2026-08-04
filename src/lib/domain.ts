@@ -1,6 +1,11 @@
 import type { Tables } from './database.types'
 
-export type Role = 'inspector' | 'storekeeper' | 'admin'
+export type Role = 'inspector' | 'supervisor' | 'storekeeper' | 'admin'
+
+/** Roles allowed to submit inspections. */
+export const INSPECT_ROLES: Role[] = ['inspector', 'supervisor', 'admin']
+/** Roles allowed to add/edit equipment, print QR labels and curate the log. */
+export const MANAGE_ROLES: Role[] = ['supervisor', 'admin']
 export type Frequency = 'daily' | 'weekly' | 'monthly'
 export type InspectionMode = 'simple' | 'checklist'
 export type AnswerResult = 'ok' | 'not_ok' | 'na'
