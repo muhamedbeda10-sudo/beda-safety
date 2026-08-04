@@ -149,6 +149,7 @@ export const t = {
     name: 'Equipment name',
     code: 'Equipment code',
     factory: 'Factory',
+    area: 'Area',
     tag: 'Tag number',
     type: 'Type',
     location: 'Location',

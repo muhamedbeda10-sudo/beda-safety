@@ -12,7 +12,7 @@ interface InspectionRow {
   overall_result: string
   note: string | null
   equipment_id: string
-  equipment: { name: string; tag_number: string; location: string } | null
+  equipment: { name: string; tag_number: string; location: string; area: string } | null
   profiles: { name: string } | null
 }
 
@@ -30,7 +30,7 @@ async function fetchDailyReport(from: string, to: string) {
     supabase
       .from('inspections')
       .select(
-        'id, inspected_at, overall_result, note, equipment_id, equipment(name, tag_number, location), profiles(name)',
+        'id, inspected_at, overall_result, note, equipment_id, equipment(name, tag_number, location, area), profiles(name)',
       )
       .gte('inspected_at', start)
       .lt('inspected_at', end)
@@ -271,7 +271,10 @@ function ReportBody({
                         </span>
                         {ins.note && <span className="block text-xs text-slate-500">{ins.note}</span>}
                       </td>
-                      <td className="px-3 py-2.5 text-slate-600">{ins.equipment?.location}</td>
+                      <td className="px-3 py-2.5 text-slate-600">
+                        {ins.equipment?.location}
+                        {ins.equipment?.area ? ` · ${ins.equipment.area}` : ''}
+                      </td>
                       <td className="px-3 py-2.5 text-center">
                         <Badge tone={ins.overall_result === 'pass' ? 'green' : 'red'}>
                           {ins.overall_result === 'pass' ? t.equipment.pass : t.equipment.fail}

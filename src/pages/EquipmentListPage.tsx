@@ -156,6 +156,7 @@ export function EquipmentListPage() {
                       <p className="truncate font-bold text-slate-900">{eq.name}</p>
                       <p className="mt-0.5 font-mono text-xs text-slate-400" dir="ltr">
                         {eq.tag_number} · {eq.location}
+                        {eq.area ? ` · ${eq.area}` : ''}
                       </p>
                     </div>
                     <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>

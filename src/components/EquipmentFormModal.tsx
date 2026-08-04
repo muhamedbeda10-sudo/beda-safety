@@ -66,6 +66,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const [tagNumber, setTagNumber] = useState(existing?.tag_number ?? '')
   const [name, setName] = useState(existing?.name ?? '')
   const [location, setLocation] = useState(existing?.location ?? FACTORIES[0])
+  const [area, setArea] = useState(existing?.area ?? '')
   const [frequency, setFrequency] = useState<Frequency>(
     (existing?.frequency as Frequency) ?? 'daily',
   )
@@ -154,7 +155,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     }
 
     setBusy(true)
-    const base = { tag_number: tagNumber.trim(), name: name.trim(), location }
+    const base = { tag_number: tagNumber.trim(), name: name.trim(), location, area: area.trim() }
 
     // when the item first appears for inspection: a chosen weekday (weekly),
     // a chosen date (monthly), or today (daily / unchanged on edit)
@@ -266,6 +267,15 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 </option>
               ))}
             </select>
+          </Field>
+
+          <Field label={t.equipment.area}>
+            <input
+              className={inputCls}
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              placeholder="Assembly line 2"
+            />
           </Field>
 
           <Field label={t.equipment.frequencyLabel}>

@@ -12,7 +12,7 @@ import { t, dbErrorMessage } from '../i18n/ar'
 async function fetchEquipment(equipmentId: string) {
   const { data, error } = await supabase
     .from('equipment')
-    .select('id, name, tag_number, location, frequency, inspection_mode')
+    .select('id, name, tag_number, location, area, frequency, inspection_mode')
     .eq('id', equipmentId)
     .eq('is_active', true)
     .maybeSingle()
@@ -202,7 +202,10 @@ export function InspectionFormPage() {
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <Badge tone="teal">{equipment.location}</Badge>
+            <Badge tone="teal">
+              {equipment.location}
+              {equipment.area ? ` · ${equipment.area}` : ''}
+            </Badge>
             <Badge tone="slate">{t.frequency[equipment.frequency]}</Badge>
           </div>
         </div>

@@ -111,6 +111,7 @@ export type Database = {
       }
       equipment: {
         Row: {
+          area: string
           created_at: string
           equipment_type_id: string
           frequency: string
@@ -124,6 +125,7 @@ export type Database = {
           tag_number: string
         }
         Insert: {
+          area?: string
           created_at?: string
           equipment_type_id: string
           frequency: string
@@ -137,6 +139,7 @@ export type Database = {
           tag_number: string
         }
         Update: {
+          area?: string
           created_at?: string
           equipment_type_id?: string
           frequency?: string

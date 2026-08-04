@@ -111,6 +111,7 @@ export function EquipmentDetailPage() {
             <p className="text-lg font-extrabold text-slate-800">{equipment.name}</p>
             <p className="text-sm text-slate-500">
               {t.equipment.factory}: {equipment.location}
+              {equipment.area ? ` — ${t.equipment.area}: ${equipment.area}` : ''}
             </p>
           </div>
           <div className="flex flex-col items-end gap-1">
