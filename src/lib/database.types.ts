@@ -127,11 +127,15 @@ export type Database = {
           name: string
           next_due_date: string
           qr_code: string
+          schedule_monthday: number | null
+          schedule_weekday: number | null
           serial_no: string
           tag_number: string
         }
         Insert: {
           area?: string
+          schedule_monthday?: number | null
+          schedule_weekday?: number | null
           capacity?: string
           category?: string
           ext_type?: string
@@ -152,6 +156,8 @@ export type Database = {
         }
         Update: {
           area?: string
+          schedule_monthday?: number | null
+          schedule_weekday?: number | null
           capacity?: string
           category?: string
           ext_type?: string
@@ -236,6 +242,33 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+        }
+        Relationships: []
+      }
+      holidays: {
+        Row: {
+          created_at: string
+          holiday_date: string | null
+          id: string
+          kind: string
+          name: string
+          weekday: number | null
+        }
+        Insert: {
+          created_at?: string
+          holiday_date?: string | null
+          id?: string
+          kind: string
+          name?: string
+          weekday?: number | null
+        }
+        Update: {
+          created_at?: string
+          holiday_date?: string | null
+          id?: string
+          kind?: string
+          name?: string
+          weekday?: number | null
         }
         Relationships: []
       }

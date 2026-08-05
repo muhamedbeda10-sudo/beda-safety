@@ -69,6 +69,7 @@ export const t = {
     reports: 'Reports',
     dailyReport: 'Reports',
     users: 'Users',
+    holidays: 'Holidays',
   },
 
   dashboard: {
@@ -183,9 +184,10 @@ export const t = {
     deleteEquipmentConfirm:
       'Permanently delete this equipment and ALL its inspection history? This cannot be undone.',
     frequencyLabel: 'Inspection frequency',
-    showOnWeekday: 'Appears on',
+    showOnWeekday: 'Inspected every',
     showOnDate: 'First appears on',
-    everyDayHint: 'This equipment appears for inspection every day.',
+    dayOfMonth: 'Inspected on day (each month)',
+    everyDayHint: 'This equipment appears for inspection every working day (holidays are skipped).',
     editInspection: 'Edit Inspection',
     deleteInspectionConfirm: 'Permanently delete this inspection from the log?',
     inspectionUpdated: 'Inspection updated',
@@ -381,6 +383,18 @@ export const t = {
     empty: 'No inspections in this period',
     reportFor: 'Report for',
     generatedAt: 'Generated at',
+  },
+
+  holidays: {
+    title: 'Holidays',
+    hint: 'Daily inspections skip these days, so nothing piles up over rest days. Weekly/monthly items are pushed to the next working day if they land on a holiday.',
+    weeklyTitle: 'Weekly rest days',
+    datesTitle: 'Specific holiday dates',
+    addDate: 'Add holiday',
+    dateLabel: 'Date',
+    nameLabel: 'Name',
+    namePlaceholder: 'Eid holiday',
+    noDates: 'No holiday dates added',
   },
 
   account: {

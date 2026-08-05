@@ -23,6 +23,11 @@ const menuIcons: Record<string, ReactNode> = {
       <path d="M16 19a4 4 0 0 0-8 0M20 19a4 4 0 0 0-3-3.9M4 19a4 4 0 0 1 3-3.9M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-1a2.5 2.5 0 1 0 0-5M6 10a2.5 2.5 0 1 1 0-5" />
     </svg>
   ),
+  holidays: (
+    <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+      <path d="M8 3v3m8-3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 8 2 2 4-4" />
+    </svg>
+  ),
 }
 
 interface MoreLink {
@@ -51,6 +56,7 @@ export function MorePage() {
   }
   if (role === 'admin') {
     links.push({ to: '/admin/users', label: t.nav.users, icon: menuIcons.users })
+    links.push({ to: '/admin/holidays', label: t.nav.holidays, icon: menuIcons.holidays })
   }
 
   return (

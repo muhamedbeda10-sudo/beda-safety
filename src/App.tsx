@@ -12,6 +12,7 @@ import { EquipmentDetailPage } from './pages/EquipmentDetailPage'
 import { QrLabelPage } from './pages/QrLabelPage'
 import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
+import { HolidaysPage } from './pages/admin/HolidaysPage'
 
 // the QR-scanner library is heavy — load it only when scanning
 const ScanPage = lazy(() =>
@@ -75,6 +76,14 @@ export default function App() {
                     element={
                       <RequireRole roles={['admin']}>
                         <UsersPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/admin/holidays"
+                    element={
+                      <RequireRole roles={['admin']}>
+                        <HolidaysPage />
                       </RequireRole>
                     }
                   />

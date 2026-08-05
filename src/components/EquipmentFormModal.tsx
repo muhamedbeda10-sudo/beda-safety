@@ -9,7 +9,7 @@ import type {
   InspectionMode,
 } from '../lib/domain'
 import { CATEGORY_CHECKLISTS, EXT_TYPES, FACTORIES, generateQrCode } from '../lib/domain'
-import { todayRiyadh, nextWeekdayOnOrAfter, weekdayOf } from '../lib/format'
+import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdayOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -88,8 +88,12 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     (existing?.inspection_mode as InspectionMode) ?? 'simple',
   )
   const initialDue = existing?.next_due_date ?? todayRiyadh()
-  const [weekday, setWeekday] = useState<number>(weekdayOf(initialDue))
-  const [dueDate, setDueDate] = useState<string>(initialDue)
+  const [weekday, setWeekday] = useState<number>(
+    existing?.schedule_weekday ?? weekdayOf(initialDue),
+  )
+  const [monthday, setMonthday] = useState<number>(
+    existing?.schedule_monthday ?? Number(initialDue.slice(8, 10)),
+  )
   const [checks, setChecks] = useState<CheckRow[]>([{ text: '' }])
   const [seeded, setSeeded] = useState(false)
 
@@ -204,15 +208,17 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       manufacture_year: category === 'extinguisher' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
       serial_no: category === 'other' ? '' : serialNo.trim(),
+      schedule_weekday: frequency === 'weekly' ? weekday : null,
+      schedule_monthday: frequency === 'monthly' ? monthday : null,
     }
 
-    // when the item first appears for inspection: a chosen weekday (weekly),
-    // a chosen date (monthly), or today (daily / unchanged on edit)
+    // next appearance follows the fixed anchor: the chosen weekday (weekly),
+    // the chosen day of month (monthly), or today (daily / unchanged on edit)
     const computedDue =
       frequency === 'weekly'
         ? nextWeekdayOnOrAfter(todayRiyadh(), weekday)
         : frequency === 'monthly'
-          ? dueDate
+          ? nextMonthdayOnOrAfter(todayRiyadh(), monthday)
           : (existing?.next_due_date ?? todayRiyadh())
 
     let equipmentId: string
@@ -453,14 +459,18 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           )}
 
           {frequency === 'monthly' && (
-            <Field label={t.equipment.showOnDate}>
-              <input
-                type="date"
-                dir="ltr"
+            <Field label={t.equipment.dayOfMonth}>
+              <select
                 className={inputCls}
-                value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-              />
+                value={monthday}
+                onChange={(e) => setMonthday(Number(e.target.value))}
+              >
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </Field>
           )}
 

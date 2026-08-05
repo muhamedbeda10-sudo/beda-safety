@@ -173,7 +173,15 @@ export function EquipmentDetailPage() {
           )}
           <p className="text-slate-500">
             {t.equipment.frequencyLabel}:{' '}
-            <b className="text-slate-700">{t.frequency[equipment.frequency]}</b>
+            <b className="text-slate-700">
+              {t.frequency[equipment.frequency]}
+              {equipment.frequency === 'weekly' && equipment.schedule_weekday != null
+                ? ` — ${t.weekdays[equipment.schedule_weekday]}`
+                : ''}
+              {equipment.frequency === 'monthly' && equipment.schedule_monthday != null
+                ? ` — day ${equipment.schedule_monthday}`
+                : ''}
+            </b>
           </p>
           <p className="text-slate-500">
             {t.equipment.inspectionMode}:{' '}

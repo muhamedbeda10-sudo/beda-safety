@@ -35,6 +35,7 @@ export type PpeVariant = Tables<'ppe_variants'>
 export type PpeIssue = Tables<'ppe_issues'>
 export type PpeIssueLine = Tables<'ppe_issue_lines'>
 export type StockMovement = Tables<'stock_movements'>
+export type Holiday = Tables<'holidays'>
 export type StockLevel = Tables<'v_stock_levels'>
 
 /** Answer payload sent to fn_submit_inspection */

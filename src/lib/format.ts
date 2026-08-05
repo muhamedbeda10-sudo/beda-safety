@@ -94,6 +94,22 @@ export function nextWeekdayOnOrAfter(dateStr: string, weekday: number): string {
   return base.toISOString().slice(0, 10)
 }
 
+/**
+ * The nearest date (YYYY-MM-DD) on or after `dateStr` whose day-of-month is
+ * `day` (clamped to short months, e.g. 31 → Feb 28).
+ */
+export function nextMonthdayOnOrAfter(dateStr: string, day: number): string {
+  const base = new Date(dateStr + 'T12:00:00Z')
+  for (let add = 0; add < 2; add++) {
+    const y = base.getUTCFullYear()
+    const m = base.getUTCMonth() + add
+    const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
+    const cand = new Date(Date.UTC(y, m, Math.min(day, dim), 12))
+    if (cand.toISOString().slice(0, 10) >= dateStr) return cand.toISOString().slice(0, 10)
+  }
+  return dateStr
+}
+
 /** Short Arabic weekday + day/month label for a YYYY-MM-DD date. */
 export function shortDayLabel(dateStr: string): string {
   return new Intl.DateTimeFormat(LOCALE, {
