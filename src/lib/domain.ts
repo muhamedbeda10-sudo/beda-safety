@@ -1,6 +1,17 @@
 import type { Tables } from './database.types'
 
 export type Role = 'inspector' | 'supervisor' | 'storekeeper' | 'admin'
+export type EquipmentCategory = 'extinguisher' | 'panel' | 'other'
+
+/** Extinguisher agent types, as written on the physical units. */
+export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى'] as const
+
+/** Default checklist per category (from the plant's inspection sheets). */
+export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
+  extinguisher: ['ضغط الطفاية', 'الضاغط', 'القاذف', 'البدن'],
+  panel: ['إنذار الحريق', 'حساسات غير نظيفة', 'كواسر إنذار', 'حالة البطارية جيدة'],
+  other: [],
+}
 
 /** Roles allowed to submit inspections. */
 export const INSPECT_ROLES: Role[] = ['inspector', 'supervisor', 'admin']

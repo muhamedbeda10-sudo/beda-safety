@@ -1,8 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
-import type { Equipment, EquipmentChecklistItem, Frequency, InspectionMode } from '../lib/domain'
-import { FACTORIES, generateQrCode } from '../lib/domain'
+import type {
+  Equipment,
+  EquipmentCategory,
+  EquipmentChecklistItem,
+  Frequency,
+  InspectionMode,
+} from '../lib/domain'
+import { CATEGORY_CHECKLISTS, EXT_TYPES, FACTORIES, generateQrCode } from '../lib/domain'
 import { todayRiyadh, nextWeekdayOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
@@ -67,6 +73,14 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const [name, setName] = useState(existing?.name ?? '')
   const [location, setLocation] = useState(existing?.location ?? FACTORIES[0])
   const [area, setArea] = useState(existing?.area ?? '')
+  const [category, setCategory] = useState<EquipmentCategory>(
+    (existing?.category as EquipmentCategory) ?? 'other',
+  )
+  const [extType, setExtType] = useState(existing?.ext_type || EXT_TYPES[0])
+  const [capacity, setCapacity] = useState(existing?.capacity ?? '')
+  const [manufactureYear, setManufactureYear] = useState(existing?.manufacture_year ?? '')
+  const [model, setModel] = useState(existing?.model ?? '')
+  const [serialNo, setSerialNo] = useState(existing?.serial_no ?? '')
   const [frequency, setFrequency] = useState<Frequency>(
     (existing?.frequency as Frequency) ?? 'daily',
   )
@@ -96,6 +110,27 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
 
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  /**
+   * Selecting a category on a NEW unit pre-fills that category's standard
+   * checklist (still editable). A checklist the user already customised is
+   * left alone.
+   */
+  function onCategoryChange(next: EquipmentCategory) {
+    setCategory(next)
+    if (existing) return
+    const current = checks.map((c) => c.text.trim()).filter(Boolean)
+    const untouched =
+      current.length === 0 ||
+      Object.values(CATEGORY_CHECKLISTS).some(
+        (list) => list.length > 0 && list.join('|') === current.join('|'),
+      )
+    const defaults = CATEGORY_CHECKLISTS[next]
+    if (defaults.length && untouched) {
+      setMode('checklist')
+      setChecks(defaults.map((text) => ({ text })))
+    }
+  }
 
   function setCheck(i: number, text: string) {
     setChecks((cur) => cur.map((c, idx) => (idx === i ? { ...c, text } : c)))
@@ -155,7 +190,21 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     }
 
     setBusy(true)
-    const base = { tag_number: tagNumber.trim(), name: name.trim(), location, area: area.trim() }
+    // extinguishers are named from their agent type + capacity
+    const finalName =
+      category === 'extinguisher' ? `طفاية ${extType} ${capacity.trim()}`.trim() : name.trim()
+    const base = {
+      tag_number: tagNumber.trim(),
+      name: finalName,
+      location,
+      area: area.trim(),
+      category,
+      ext_type: category === 'extinguisher' ? extType : '',
+      capacity: category === 'extinguisher' ? capacity.trim() : '',
+      manufacture_year: category === 'extinguisher' ? manufactureYear.trim() : '',
+      model: category === 'panel' ? model.trim() : '',
+      serial_no: category === 'other' ? '' : serialNo.trim(),
+    }
 
     // when the item first appears for inspection: a chosen weekday (weekly),
     // a chosen date (monthly), or today (daily / unchanged on edit)
@@ -242,18 +291,113 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               className={inputCls}
               value={tagNumber}
               onChange={(e) => setTagNumber(e.target.value)}
-              placeholder="M-001"
+              placeholder="FE-001"
             />
           </Field>
-          <Field label={t.equipment.name}>
-            <input
-              required
+
+          <Field label={t.equipment.category}>
+            <select
               className={inputCls}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="طفاية حريق — خط 1"
-            />
+              value={category}
+              onChange={(e) => onCategoryChange(e.target.value as EquipmentCategory)}
+            >
+              {(['extinguisher', 'panel', 'other'] as EquipmentCategory[]).map((c) => (
+                <option key={c} value={c}>
+                  {t.equipment.categories[c]}
+                </option>
+              ))}
+            </select>
           </Field>
+
+          {category === 'extinguisher' ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t.equipment.extType}>
+                  <select
+                    className={inputCls}
+                    value={extType}
+                    onChange={(e) => setExtType(e.target.value)}
+                  >
+                    {EXT_TYPES.map((x) => (
+                      <option key={x} value={x}>
+                        {x}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t.equipment.capacity}>
+                  <input
+                    required
+                    className={inputCls}
+                    value={capacity}
+                    onChange={(e) => setCapacity(e.target.value)}
+                    placeholder="6 ك"
+                  />
+                </Field>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t.equipment.manufactureYear}>
+                  <input
+                    dir="ltr"
+                    className={inputCls}
+                    value={manufactureYear}
+                    onChange={(e) => setManufactureYear(e.target.value)}
+                    placeholder="2022"
+                  />
+                </Field>
+                <Field label={t.equipment.serialNo}>
+                  <input
+                    dir="ltr"
+                    className={inputCls}
+                    value={serialNo}
+                    onChange={(e) => setSerialNo(e.target.value)}
+                    placeholder="170269"
+                  />
+                </Field>
+              </div>
+            </>
+          ) : category === 'panel' ? (
+            <>
+              <Field label={t.equipment.name}>
+                <input
+                  required
+                  className={inputCls}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Fire Alarm Control Panel"
+                />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t.equipment.model}>
+                  <input
+                    className={inputCls}
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    placeholder="Simplex 4010ES"
+                  />
+                </Field>
+                <Field label={t.equipment.serialNo}>
+                  <input
+                    dir="ltr"
+                    className={inputCls}
+                    value={serialNo}
+                    onChange={(e) => setSerialNo(e.target.value)}
+                    placeholder="N.A"
+                  />
+                </Field>
+              </div>
+            </>
+          ) : (
+            <Field label={t.equipment.name}>
+              <input
+                required
+                className={inputCls}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="First aid box"
+              />
+            </Field>
+          )}
           <Field label={t.equipment.factory}>
             <select
               required

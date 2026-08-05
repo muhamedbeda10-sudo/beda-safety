@@ -137,6 +137,41 @@ export function EquipmentDetailPage() {
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
           <p className="text-slate-500">
+            {t.equipment.category}:{' '}
+            <b className="text-slate-700">
+              {t.equipment.categories[equipment.category] ?? t.equipment.categories.other}
+            </b>
+          </p>
+          {equipment.category === 'extinguisher' && (
+            <>
+              <p className="text-slate-500">
+                {t.equipment.extType}:{' '}
+                <b className="text-slate-700">
+                  {equipment.ext_type} {equipment.capacity}
+                </b>
+              </p>
+              {equipment.manufacture_year && (
+                <p className="text-slate-500">
+                  {t.equipment.manufactureYear}:{' '}
+                  <b className="text-slate-700">{equipment.manufacture_year}</b>
+                </p>
+              )}
+            </>
+          )}
+          {equipment.category === 'panel' && equipment.model && (
+            <p className="text-slate-500">
+              {t.equipment.model}: <b className="text-slate-700">{equipment.model}</b>
+            </p>
+          )}
+          {equipment.serial_no && (
+            <p className="text-slate-500">
+              {t.equipment.serialNo}:{' '}
+              <b className="font-mono text-slate-700" dir="ltr">
+                {equipment.serial_no}
+              </b>
+            </p>
+          )}
+          <p className="text-slate-500">
             {t.equipment.frequencyLabel}:{' '}
             <b className="text-slate-700">{t.frequency[equipment.frequency]}</b>
           </p>

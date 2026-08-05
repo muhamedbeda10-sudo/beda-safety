@@ -112,20 +112,32 @@ export type Database = {
       equipment: {
         Row: {
           area: string
+          capacity: string
+          category: string
           created_at: string
           equipment_type_id: string
+          ext_type: string
           frequency: string
           id: string
           inspection_mode: string
           is_active: boolean
           location: string
+          manufacture_year: string
+          model: string
           name: string
           next_due_date: string
           qr_code: string
+          serial_no: string
           tag_number: string
         }
         Insert: {
           area?: string
+          capacity?: string
+          category?: string
+          ext_type?: string
+          manufacture_year?: string
+          model?: string
+          serial_no?: string
           created_at?: string
           equipment_type_id: string
           frequency: string
@@ -140,6 +152,12 @@ export type Database = {
         }
         Update: {
           area?: string
+          capacity?: string
+          category?: string
+          ext_type?: string
+          manufacture_year?: string
+          model?: string
+          serial_no?: string
           created_at?: string
           equipment_type_id?: string
           frequency?: string
