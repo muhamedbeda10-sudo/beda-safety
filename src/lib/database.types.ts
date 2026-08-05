@@ -600,6 +600,7 @@ export type Database = {
     }
     Functions: {
       fn_current_role: { Args: never; Returns: string }
+      fn_delete_equipment: { Args: { p_equipment_id: string }; Returns: undefined }
       fn_delete_inspection: { Args: { p_inspection_id: string }; Returns: undefined }
       fn_update_inspection: {
         Args: { p_inspection_id: string; p_note?: string; p_result?: string }

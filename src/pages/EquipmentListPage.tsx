@@ -20,10 +20,11 @@ import {
 import { t, dbErrorMessage } from '../i18n/ar'
 
 async function fetchEquipment(): Promise<Equipment[]> {
+  // inactive units are included (badged) so they can be reactivated or deleted
   const { data, error } = await supabase
     .from('equipment')
     .select('*')
-    .eq('is_active', true)
+    .order('is_active', { ascending: false })
     .order('next_due_date')
   if (error) throw error
   return (data ?? []) as Equipment[]
@@ -60,7 +61,8 @@ export function EquipmentListPage() {
     const term = search.trim().toLowerCase()
     return data.filter((eq) => {
       if (factoryFilter && eq.location !== factoryFilter) return false
-      if (statusFilter && dueStatus(eq.next_due_date, today) !== statusFilter) return false
+      if (statusFilter && (!eq.is_active || dueStatus(eq.next_due_date, today) !== statusFilter))
+        return false
       if (term && !eq.tag_number.toLowerCase().includes(term) && !eq.name.toLowerCase().includes(term))
         return false
       return true
@@ -159,7 +161,11 @@ export function EquipmentListPage() {
                         {eq.area ? ` · ${eq.area}` : ''}
                       </p>
                     </div>
-                    <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>
+                    {eq.is_active ? (
+                      <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>
+                    ) : (
+                      <Badge tone="slate">{t.common.inactive}</Badge>
+                    )}
                   </div>
                   <div className="mt-3 flex items-center justify-between border-t border-slate-50 pt-2.5 text-xs">
                     <span className="text-slate-500">

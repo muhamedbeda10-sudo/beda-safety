@@ -73,12 +73,26 @@ export function EquipmentDetailPage() {
   // inspectors only inspect and never see the QR value
   const canManage = role === 'supervisor' || role === 'admin'
 
-  async function onDeactivate() {
-    if (!window.confirm(t.equipment.deactivateConfirm)) return
+  async function onToggleActive(active: boolean) {
+    if (!active && !window.confirm(t.equipment.deactivateConfirm)) return
     const { error: err } = await supabase
       .from('equipment')
-      .update({ is_active: false })
+      .update({ is_active: active })
       .eq('id', equipment.id)
+    if (err) {
+      window.alert(dbErrorMessage(err))
+      return
+    }
+    await refetch()
+    await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
+    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+  }
+
+  async function onDeleteEquipment() {
+    if (!window.confirm(t.equipment.deleteEquipmentConfirm)) return
+    const { error: err } = await supabase.rpc('fn_delete_equipment', {
+      p_equipment_id: equipment.id,
+    })
     if (err) {
       window.alert(dbErrorMessage(err))
       return
@@ -154,11 +168,18 @@ export function EquipmentDetailPage() {
           <button type="button" className={btnSecondary} onClick={() => setShowEdit(true)}>
             {t.common.edit}
           </button>
-          {role === 'admin' && equipment.is_active && (
-            <button type="button" className={btnDanger} onClick={() => void onDeactivate()}>
+          {equipment.is_active ? (
+            <button type="button" className={btnSecondary} onClick={() => void onToggleActive(false)}>
               {t.common.deactivate}
             </button>
+          ) : (
+            <button type="button" className={btnSecondary} onClick={() => void onToggleActive(true)}>
+              {t.common.activate}
+            </button>
           )}
+          <button type="button" className={btnDanger} onClick={() => void onDeleteEquipment()}>
+            {t.common.delete}
+          </button>
         </div>
       )}
 

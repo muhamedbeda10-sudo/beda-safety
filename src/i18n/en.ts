@@ -169,6 +169,8 @@ export const t = {
     fail: 'Fail',
     qrCode: 'QR code',
     deactivateConfirm: 'Deactivate this equipment? It will no longer appear for inspection.',
+    deleteEquipmentConfirm:
+      'Permanently delete this equipment and ALL its inspection history? This cannot be undone.',
     frequencyLabel: 'Inspection frequency',
     showOnWeekday: 'Appears on',
     showOnDate: 'First appears on',
@@ -412,6 +414,11 @@ export function dbErrorMessage(err: unknown): string {
     typeof err === 'object' && err !== null && 'message' in err
       ? String((err as { message: unknown }).message)
       : String(err)
+  if (/duplicate key/i.test(msg)) {
+    if (msg.includes('tag_number'))
+      return 'This equipment code is already in use — possibly by a deactivated item shown in the equipment list.'
+    return 'This value is already in use'
+  }
   const idx = msg.indexOf(': ')
   if (idx > 0 && /^[A-Z_]+$/.test(msg.slice(0, idx))) {
     return dbErrorByCode[msg.slice(0, idx)] ?? t.errors.generic
