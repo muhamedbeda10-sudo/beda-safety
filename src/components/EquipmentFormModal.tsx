@@ -196,16 +196,21 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     setBusy(true)
     // extinguishers are named from their agent type + capacity
     const finalName =
-      category === 'extinguisher' ? `طفاية ${extType} ${capacity.trim()}`.trim() : name.trim()
+      category === 'extinguisher'
+        ? `طفاية ${extType} ${capacity.trim()}`.trim()
+        : category === 'hose'
+          ? `صندوق حريق ${extType} ${capacity.trim()}`.trim()
+          : name.trim()
     const base = {
       tag_number: tagNumber.trim(),
       name: finalName,
       location,
       area: area.trim(),
       category,
-      ext_type: category === 'extinguisher' ? extType : '',
-      capacity: category === 'extinguisher' ? capacity.trim() : '',
-      manufacture_year: category === 'extinguisher' ? manufactureYear.trim() : '',
+      ext_type: category === 'extinguisher' || category === 'hose' ? extType : '',
+      capacity: category === 'extinguisher' || category === 'hose' ? capacity.trim() : '',
+      manufacture_year:
+        category === 'extinguisher' || category === 'hose' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
       serial_no: category === 'other' ? '' : serialNo.trim(),
       schedule_weekday: frequency === 'weekly' ? weekday : null,
@@ -307,7 +312,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               value={category}
               onChange={(e) => onCategoryChange(e.target.value as EquipmentCategory)}
             >
-              {(['extinguisher', 'panel', 'other'] as EquipmentCategory[]).map((c) => (
+              {(['extinguisher', 'panel', 'hose', 'other'] as EquipmentCategory[]).map((c) => (
                 <option key={c} value={c}>
                   {t.equipment.categories[c]}
                 </option>
@@ -315,7 +320,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
             </select>
           </Field>
 
-          {category === 'extinguisher' ? (
+          {category === 'extinguisher' || category === 'hose' ? (
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t.equipment.extType}>

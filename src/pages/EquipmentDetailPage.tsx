@@ -142,7 +142,7 @@ export function EquipmentDetailPage() {
               {t.equipment.categories[equipment.category] ?? t.equipment.categories.other}
             </b>
           </p>
-          {equipment.category === 'extinguisher' && (
+          {(equipment.category === 'extinguisher' || equipment.category === 'hose') && (
             <>
               <p className="text-slate-500">
                 {t.equipment.extType}:{' '}

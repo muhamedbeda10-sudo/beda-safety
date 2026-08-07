@@ -155,6 +155,7 @@ export const t = {
     categories: {
       extinguisher: 'Fire Extinguisher',
       panel: 'Fire Alarm / Control Panel',
+      hose: 'Fire Hose Cabinet',
       other: 'Other',
     } as Record<string, string>,
     extType: 'Agent type',
