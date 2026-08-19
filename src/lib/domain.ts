@@ -4,11 +4,16 @@ export type Role = 'inspector' | 'supervisor' | 'storekeeper' | 'admin'
 export type EquipmentCategory = 'extinguisher' | 'panel' | 'hose' | 'other'
 
 /** Extinguisher agent types, as written on the physical units. */
-export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى'] as const
+export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى', 'مياه'] as const
 
 /** Default checklist per category (from the plant's inspection sheets). */
 export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
-  extinguisher: ['ضغط الطفاية', 'الضاغط', 'القاذف', 'البدن'],
+  extinguisher: [
+    'ضغط الطفاية — Pressure',
+    'الضاغط — Operating Lever',
+    'القاذف — Nozzle',
+    'البدن — Cylinder Body',
+  ],
   panel: [
     'إنذار الحريق — Fire Alarm',
     'حساسات غير نظيفة — Detector Dirty',
