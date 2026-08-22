@@ -1,6 +1,4 @@
--- PENDING — not applied yet (held at the user's request until every factory's
--- sheets are in, then all of them are imported together).
---
+-- APPLIED 2026-08-22 — imported into the project (verified counts below).
 -- F3 and F4 registers, prepared from the plant's inspection sheets:
 --   F3: 51 extinguishers (FE3-01..FE3-57 — 43 in service; FE3-50..FE3-57 are
 --       the sheet's "لا تعمل" block, renumbered off the duplicated 42/43 and
