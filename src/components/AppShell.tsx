@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from './Logo'
+import { UserMenu } from './UserMenu'
 import { t } from '../i18n/ar'
 
 interface NavItem {
@@ -39,21 +40,16 @@ const icons = {
       <path d="M4 19V5m0 14h16M8 15V9m4 6V6m4 9v-4" />
     </svg>
   ),
-  more: (
+  settings: (
     <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
-      <path d="M4 7h16M4 12h16M4 17h16" />
+      <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a2 2 0 0 1-4 0v-.1A1.7 1.7 0 0 0 7.7 19.4l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1A1.7 1.7 0 0 0 3.6 13.6H3.4a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.6 7.7l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.8.3H9.4a1.7 1.7 0 0 0 1-1.6V3.4a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.6 1h.2a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.6 1Z" />
     </svg>
   ),
 }
 
-function initials(name?: string | null): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase()
-}
-
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role, profile } = useAuth()
+  const { role } = useAuth()
   const location = useLocation()
 
   const canInspect = role === 'inspector' || role === 'supervisor' || role === 'admin'
@@ -65,7 +61,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
   if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
-  items.push({ to: '/more', label: t.nav.more, icon: icons.more })
+
+  // admin settings sit apart from the main tabs — a gear pinned to the far right
+  const isAdmin = role === 'admin'
+  const settingsItem: NavItem = { to: '/more', label: t.nav.settings, icon: icons.settings }
+  const mobileItems = isAdmin ? [...items, settingsItem] : items
 
   // full-screen pages (scanner) manage their own chrome
   const fullScreen = location.pathname === '/scan'
@@ -101,14 +101,24 @@ export function AppShell({ children }: { children: ReactNode }) {
             </nav>
             <span className="md:hidden" />
 
-            <div className="flex items-center gap-2.5 justify-self-end">
-              <div className="hidden text-end leading-tight sm:block">
-                <p className="text-sm font-bold">{profile?.name}</p>
-                <p className="text-[11px] text-white/70">{t.roles[role ?? ''] ?? ''}</p>
-              </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-xs font-extrabold ring-1 ring-white/25">
-                {initials(profile?.name)}
-              </div>
+            <div className="flex items-center gap-1.5 justify-self-end sm:gap-3">
+              {isAdmin && (
+                <NavLink
+                  to="/more"
+                  title={t.nav.settings}
+                  aria-label={t.nav.settings}
+                  className={({ isActive }) =>
+                    `hidden h-9 w-9 items-center justify-center rounded-full transition md:flex ${
+                      isActive
+                        ? 'bg-white text-teal-800'
+                        : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    }`
+                  }
+                >
+                  {icons.settings}
+                </NavLink>
+              )}
+              <UserMenu />
             </div>
           </div>
         </header>
@@ -128,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto flex max-w-lg items-stretch justify-center px-1 py-1.5">
-          {items.map((item) => (
+          {mobileItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

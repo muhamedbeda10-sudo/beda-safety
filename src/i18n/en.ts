@@ -61,6 +61,7 @@ export const t = {
     equipment: 'Equipment',
     stock: 'Store',
     more: 'More',
+    settings: 'Settings',
     issue: 'Issue PPE',
     returns: 'PPE Returns',
     employees: 'Employees',
@@ -405,6 +406,12 @@ export const t = {
     nameLabel: 'Name',
     namePlaceholder: 'Eid holiday',
     noDates: 'No holiday dates added',
+  },
+
+  settings: {
+    subtitle: 'Administrator settings',
+    usersHint: 'Add accounts, set roles and reset passwords',
+    holidaysHint: 'Weekly rest days and holiday dates',
   },
 
   account: {

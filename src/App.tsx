@@ -31,7 +31,14 @@ export default function App() {
               <AppShell>
                 <Routes>
                   <Route path="/" element={<DashboardPage />} />
-                  <Route path="/more" element={<MorePage />} />
+                  <Route
+                    path="/more"
+                    element={
+                      <RequireRole roles={['admin']}>
+                        <MorePage />
+                      </RequireRole>
+                    }
+                  />
 
                   <Route
                     path="/scan"
