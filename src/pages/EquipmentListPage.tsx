@@ -58,13 +58,27 @@ export function EquipmentListPage() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    const term = search.trim().toLowerCase()
+    // every word must appear somewhere in the unit, so "co2 f3" narrows down
+    const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return data.filter((eq) => {
       if (factoryFilter && eq.location !== factoryFilter) return false
       if (statusFilter && (!eq.is_active || dueStatus(eq.next_due_date, today) !== statusFilter))
         return false
-      if (term && !eq.tag_number.toLowerCase().includes(term) && !eq.name.toLowerCase().includes(term))
-        return false
+      if (terms.length) {
+        const haystack = [
+          eq.tag_number,
+          eq.name,
+          eq.area,
+          eq.location,
+          eq.serial_no,
+          eq.model,
+          eq.ext_type,
+          eq.capacity,
+        ]
+          .join(' ')
+          .toLowerCase()
+        if (!terms.every((w) => haystack.includes(w))) return false
+      }
       return true
     })
   }, [data, factoryFilter, statusFilter, search, today])
@@ -82,7 +96,13 @@ export function EquipmentListPage() {
     <div className="space-y-4">
       <PageHeader
         title={t.equipment.title}
-        subtitle={data ? `${data.length}` : undefined}
+        subtitle={
+          data
+            ? filtered.length === data.length
+              ? `${data.length} ${t.equipment.units}`
+              : `${filtered.length} ${t.common.of} ${data.length}`
+            : undefined
+        }
         action={
           canAdd ? (
             <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
@@ -96,17 +116,31 @@ export function EquipmentListPage() {
       />
 
       {/* sticky filter bar */}
-      <div className="sticky top-[58px] z-20 -mx-4 space-y-2.5 bg-slate-50/90 px-4 py-2 backdrop-blur">
+      <div className="sticky top-16 z-20 -mx-4 space-y-2.5 bg-slate-50/90 px-4 py-2 backdrop-blur">
         <div className="relative">
-          <svg viewBox="0 0 24 24" {...s} className="pointer-events-none absolute inset-y-0 end-3.5 my-auto h-5 w-5 text-slate-400">
+          <svg viewBox="0 0 24 24" {...s} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto h-5 w-5 text-slate-400">
             <path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
           </svg>
           <input
-            className={`${inputCls} pe-11`}
-            placeholder={t.common.search}
+            type="search"
+            className={`${inputCls} ps-11 pe-10`}
+            placeholder={t.equipment.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label={t.equipment.searchPlaceholder}
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label={t.common.close}
+              className="absolute inset-y-0 end-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            >
+              <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+                <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+              </svg>
+            </button>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-2.5">
           <select className={inputCls} value={factoryFilter} onChange={(e) => setParam('factory', e.target.value)}>
@@ -135,7 +169,7 @@ export function EquipmentListPage() {
       ) : error ? (
         <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
       ) : filtered.length === 0 ? (
-        <EmptyState />
+        <EmptyState message={search.trim() ? t.equipment.noMatches : undefined} />
       ) : (
         <div className="space-y-3">
           {filtered.map((eq) => {

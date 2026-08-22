@@ -49,6 +49,13 @@ textarea {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* search inputs carry their own clear button — hide the browser's duplicate */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 /* number inputs: keep latin digits, no spinners on mobile */
 input[type='number'] {
   direction: ltr;
