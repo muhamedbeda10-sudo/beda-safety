@@ -51,9 +51,6 @@ export function MorePage() {
   if (role === 'inspector' || role === 'supervisor' || role === 'admin') {
     links.push({ to: '/equipment', label: t.nav.equipment, icon: menuIcons.equipment })
   }
-  if (role === 'supervisor' || role === 'admin') {
-    links.push({ to: '/report', label: t.nav.dailyReport, icon: menuIcons.report })
-  }
   if (role === 'admin') {
     links.push({ to: '/admin/users', label: t.nav.users, icon: menuIcons.users })
     links.push({ to: '/admin/holidays', label: t.nav.holidays, icon: menuIcons.holidays })

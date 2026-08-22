@@ -56,7 +56,7 @@ export const t = {
   },
 
   nav: {
-    home: 'Home',
+    home: 'Dashboard',
     scan: 'Scan',
     equipment: 'Equipment',
     stock: 'Store',

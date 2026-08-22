@@ -150,7 +150,7 @@ export function KpiCard({
         {hint != null && <span className="text-xs font-bold text-slate-400">{hint}</span>}
       </div>
       <p className={`mt-3 text-3xl font-extrabold tabular-nums ${s.value}`}>{value}</p>
-      <p className="mt-0.5 text-sm font-semibold text-slate-500">{label}</p>
+      <p className="mt-0.5 min-h-[2.6em] text-sm font-semibold leading-tight text-slate-500">{label}</p>
     </div>
   )
   return to ? (

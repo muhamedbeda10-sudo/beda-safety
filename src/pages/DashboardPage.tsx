@@ -223,17 +223,6 @@ export function DashboardPage() {
             </Card>
           </section>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 md:max-w-md">
-            {canViewReports && (
-              <Link to="/report" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
-                {t.dashboard.dailyReport}
-              </Link>
-            )}
-            <Link to="/equipment" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white py-4 font-bold text-slate-700 shadow-soft active:scale-[0.98]">
-              {t.nav.equipment}
-            </Link>
-          </div>
         </>
       )}
     </div>
