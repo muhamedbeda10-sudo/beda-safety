@@ -73,7 +73,7 @@ export const t = {
   },
 
   dashboard: {
-    title: 'Home',
+    title: 'Dashboard',
     overdue: 'Overdue Inspections',
     dueToday: 'Due Today',
     belowMin: 'Items Below Minimum',
@@ -87,8 +87,17 @@ export const t = {
     byFrequency: 'By Frequency',
     addItem: 'Add Equipment',
     dailyReport: 'Reports',
-    viewAll: 'View All',
+    viewAll: 'View all',
     noInspectionsToday: 'No inspections yet today',
+    compliance: 'Compliance',
+    onSchedule: 'units on schedule',
+    statusSplit: 'Equipment status',
+    trend: 'Inspections — last 14 days',
+    byFactory: 'Equipment by factory',
+    topFailures: 'Most-failed checklist items (30 days)',
+    needsAttention: 'Needs attention',
+    allOnTrack: 'Nothing overdue — everything is on schedule',
+    daysLate: 'd late',
   },
 
   scan: {
