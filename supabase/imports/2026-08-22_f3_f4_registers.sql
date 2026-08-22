@@ -1,17 +1,19 @@
--- PENDING — not applied yet (held at the user's request until the remaining
--- factory's sheets arrive, then all factories are imported together).
+-- PENDING — not applied yet (held at the user's request until every factory's
+-- sheets are in, then all of them are imported together).
 --
 -- F3 and F4 registers, prepared from the plant's inspection sheets:
 --   F3: 51 extinguishers (FE3-01..FE3-57 — 43 in service; FE3-50..FE3-57 are
 --       the sheet's "لا تعمل" block, renumbered off the duplicated 42/43 and
 --       inserted inactive with no location), 23 hose cabinets (FH3-01..FH3-23),
 --       5 alarm/control panels (FP3-1..FP3-5)
---   F4: 65 extinguishers (FE4-01..FE4-65), 30 hose cabinets (FH4-01..FH4-30)
--- All monthly, due today, each with its category checklist.
+--   F4: 65 extinguishers (FE4-01..FE4-65), 30 hose cabinets (FH4-01..FH4-30),
+--       4 alarm/control panels (FP4-1..FP4-4)
+-- 178 units, 818 checklist items, all monthly and due today.
 --
 -- Sheet spellings normalised to the app's values: co2→CO2, بودره→بودرة,
 -- رغوي/فوم→رغوى, 6كجم/6ك→"6 ك", 2.5/بوصه→"2.5 بوصة"; N/A placeholders empty.
--- The pass/fail marks already filled in the sheets are NOT imported.
+-- The pass/fail marks and the notes column already filled in the sheets are
+-- NOT imported — the inspection log stays owned by the app.
 with ty as (select id from public.equipment_types order by created_at limit 1),
 e3_src (tag, ext_type, capacity, area, myear, serial, active) as (values
   ('FE3-01','بودرة','6 ك','مكتب الأمن','2023','455941',true),
@@ -131,9 +133,7 @@ p3 as (
 ),
 p3_items as (
   insert into public.equipment_checklist_items (equipment_id, item_text, sort_order)
-  select i.id, v.txt, v.ord from p3 i cross join (values
-    ('إنذار الحريق — Fire Alarm',0),('حساسات غير نظيفة — Detector Dirty',1),
-    ('كواسر إنذار — Alarm Call Points',2),('حالة البطارية جيدة — Battery Condition Good',3)) as v(txt,ord) returning id
+  select i.id, v.txt, v.ord from p3 i cross join (values ('إنذار الحريق — Fire Alarm',0),('حساسات غير نظيفة — Detector Dirty',1),('كواسر إنذار — Alarm Call Points',2),('حالة البطارية جيدة — Battery Condition Good',3)) as v(txt,ord) returning id
 ),
 e4_src (tag, ext_type, capacity, area, myear, serial, active) as (values
   ('FE4-01','بودرة','6 ك','امام مكتب السيفتي','2021','965979',true),
@@ -257,9 +257,25 @@ h4 as (
 h4_items as (
   insert into public.equipment_checklist_items (equipment_id, item_text, sort_order)
   select i.id, v.txt, v.ord from h4 i cross join (values ('الصندوق — Fire Hose Cabinet',0),('الحنفية — Hose Reel Valve',1),('الخرطوم — Fire Hose Reel',2),('اللاواكير — Couplings',3),('الكاوتشات — Rubber Gaskets',4),('القاذف — Nozzle',5)) as v(txt,ord) returning id
+),
+p4_src (tag, pname, model, area, serial) as (values
+  ('FP4-1','Fire Alarm control Panal','Simplex 4010es','غرفة الامن','0012064720'),
+  ('FP4-2','CO2 control Panal','Context Plus','غرفة كهرباء MDP',''),
+  ('FP4-3','CO2 control Panal','Context Plus','غرفة كهرباء عمومية',''),
+  ('FP4-4','FM200 control Panal','Context Plus','غرفة ال IT','')
+),
+p4 as (
+  insert into public.equipment (equipment_type_id, tag_number, name, location, area, frequency,
+    inspection_mode, next_due_date, qr_code, category, model, serial_no)
+  select ty.id, s.tag, s.pname, 'F4', s.area, 'monthly', 'checklist', current_date,
+         'EQ-' || upper(substring(md5(random()::text || s.tag) from 1 for 8)), 'panel', s.model, s.serial
+  from p4_src s, ty returning id
+),
+p4_items as (
+  insert into public.equipment_checklist_items (equipment_id, item_text, sort_order)
+  select i.id, v.txt, v.ord from p4 i cross join (values ('إنذار الحريق — Fire Alarm',0),('حساسات غير نظيفة — Detector Dirty',1),('كواسر إنذار — Alarm Call Points',2),('حالة البطارية جيدة — Battery Condition Good',3)) as v(txt,ord) returning id
 )
-select (select count(*) from e3) as f3_extinguishers, (select count(*) from h3) as f3_hoses,
-       (select count(*) from p3) as f3_panels, (select count(*) from e4) as f4_extinguishers,
-       (select count(*) from h4) as f4_hoses,
+select (select count(*) from e3) f3_ext, (select count(*) from h3) f3_hose, (select count(*) from p3) f3_pan,
+       (select count(*) from e4) f4_ext, (select count(*) from h4) f4_hose, (select count(*) from p4) f4_pan,
        (select count(*) from e3_items)+(select count(*) from h3_items)+(select count(*) from p3_items)
-       +(select count(*) from e4_items)+(select count(*) from h4_items) as checklist_items;
+       +(select count(*) from e4_items)+(select count(*) from h4_items)+(select count(*) from p4_items) items;
