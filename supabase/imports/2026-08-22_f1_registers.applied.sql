@@ -1,0 +1,12 @@
+-- APPLIED 2026-08-22 — F1 registers imported from the plant's inspection sheets.
+--   49 extinguishers  FE1-01..FE1-49
+--   15 hose cabinets  FH1-01..FH1-15
+--    3 alarm panels   FP1-1..FP1-3
+-- All location 'F1', monthly, due today, each with its category checklist
+-- (298 checklist items). Sheet spellings normalised as in the other imports;
+-- "N A" placeholders stored empty. The tick/cross marks already filled in the
+-- sheets were not imported — the inspection log stays owned by the app.
+--
+-- This completes the register: 418 units across F1, F2, F2 EXT, F3 and F4.
+-- The full statement is the same shape as
+-- 2026-08-22_f3_f4_registers.applied.sql; see the session log for the values.
