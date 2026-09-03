@@ -332,6 +332,7 @@ export type Database = {
       }
       inspections: {
         Row: {
+          inspector_name: string
           created_at: string
           equipment_id: string
           id: string
@@ -342,6 +343,7 @@ export type Database = {
           photo_url: string | null
         }
         Insert: {
+          inspector_name?: string
           created_at?: string
           equipment_id: string
           id?: string
@@ -352,6 +354,7 @@ export type Database = {
           photo_url?: string | null
         }
         Update: {
+          inspector_name?: string
           created_at?: string
           equipment_id?: string
           id?: string
@@ -544,6 +547,33 @@ export type Database = {
           },
         ]
       }
+      profile_members: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          profile_id: string
+          sort_order: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          profile_id: string
+          sort_order?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          profile_id?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -667,7 +697,7 @@ export type Database = {
         Returns: undefined
       }
       fn_submit_equipment_inspection: {
-        Args: {
+        Args: { p_inspector_name?: string;
           p_answers?: Json
           p_equipment_id: string
           p_note?: string

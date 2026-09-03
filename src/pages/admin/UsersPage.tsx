@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { Profile, Role } from '../../lib/domain'
+import type { Profile, ProfileMember, Role } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   Card,
@@ -25,6 +25,7 @@ export function UsersPage() {
   const { profile: me } = useAuth()
   const [showAdd, setShowAdd] = useState(false)
   const [resetFor, setResetFor] = useState<Profile | null>(null)
+  const [membersFor, setMembersFor] = useState<Profile | null>(null)
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['users-admin'],
@@ -83,6 +84,16 @@ export function UsersPage() {
                   </Badge>
                   {isSelf && <Badge tone="teal">{t.roles[user.role]}</Badge>}
                 </div>
+                <button
+                  type="button"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-teal-700"
+                  onClick={() => setMembersFor(user)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0 8 4 4 0 0 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+                  </svg>
+                  {t.users.manageMembers}
+                </button>
               </div>
               {!isSelf && (
                 <div className="flex flex-col items-end gap-2">
@@ -122,6 +133,7 @@ export function UsersPage() {
 
       {showAdd && <AddUserModal onClose={() => setShowAdd(false)} onCreated={reload} />}
       {resetFor && <ResetPasswordModal user={resetFor} onClose={() => setResetFor(null)} />}
+      {membersFor && <MembersModal user={membersFor} onClose={() => setMembersFor(null)} />}
     </div>
   )
 }
@@ -293,6 +305,112 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
           </div>
         </form>
       )}
+    </Modal>
+  )
+}
+
+/** Shared logins (e.g. hse1@) are used by several inspectors — list them here so
+ *  each person picks their name before inspecting and it lands on the record. */
+function MembersModal({ user, onClose }: { user: Profile; onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['profile-members-admin', user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profile_members')
+        .select('*')
+        .eq('profile_id', user.id)
+        .order('sort_order')
+      if (error) throw error
+      return (data ?? []) as ProfileMember[]
+    },
+  })
+  const members = data ?? []
+
+  function reload() {
+    return queryClient.invalidateQueries({ queryKey: ['profile-members-admin', user.id] })
+  }
+
+  async function add(e: FormEvent) {
+    e.preventDefault()
+    const value = name.trim()
+    if (!value) return
+    setErr(null)
+    setBusy(true)
+    const nextOrder = members.reduce((max, m) => Math.max(max, m.sort_order), 0) + 1
+    const { error: insErr } = await supabase
+      .from('profile_members')
+      .insert({ profile_id: user.id, name: value, sort_order: nextOrder })
+    if (insErr) setErr(dbErrorMessage(insErr))
+    else {
+      setName('')
+      await reload()
+    }
+    setBusy(false)
+  }
+
+  async function remove(member: ProfileMember) {
+    if (!window.confirm(`${t.common.delete} — ${member.name}?`)) return
+    setErr(null)
+    const { error: delErr } = await supabase.from('profile_members').delete().eq('id', member.id)
+    if (delErr) setErr(dbErrorMessage(delErr))
+    else await reload()
+  }
+
+  return (
+    <Modal title={`${t.users.members} — ${user.name}`} onClose={onClose}>
+      <div className="space-y-4">
+        <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{t.users.membersHint}</p>
+
+        {isPending ? (
+          <Spinner />
+        ) : error ? (
+          <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+        ) : members.length === 0 ? (
+          <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{t.users.noMembers}</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {members.map((m) => (
+              <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                <span className="font-semibold text-slate-800">{m.name}</span>
+                <button
+                  type="button"
+                  className="text-sm font-bold text-red-600"
+                  onClick={() => void remove(m)}
+                >
+                  {t.common.delete}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <form onSubmit={add} className="space-y-3">
+          <Field label={t.users.memberName}>
+            <input
+              type="text"
+              className={inputCls}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          {err && (
+            <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
+          )}
+          <div className="flex gap-2">
+            <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
+              {busy ? t.common.saving : t.users.addMember}
+            </button>
+            <button type="button" onClick={onClose} className={btnSecondary}>
+              {t.common.close}
+            </button>
+          </div>
+        </form>
+      </div>
     </Modal>
   )
 }

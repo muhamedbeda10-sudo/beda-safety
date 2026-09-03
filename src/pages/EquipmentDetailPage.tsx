@@ -26,6 +26,7 @@ interface InspectionRow {
   id: string
   inspected_at: string
   overall_result: string
+  inspector_name: string
   note: string | null
   photo_url: string | null
   profiles: { name: string } | null
@@ -36,7 +37,7 @@ async function fetchDetail(id: string) {
     supabase.from('equipment').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('inspections')
-      .select('id, inspected_at, overall_result, note, photo_url, profiles(name)')
+      .select('id, inspected_at, overall_result, inspector_name, note, photo_url, profiles(name)')
       .eq('equipment_id', id)
       .order('inspected_at', { ascending: false })
       .limit(50),
@@ -239,7 +240,7 @@ export function EquipmentDetailPage() {
                     {formatDateTime(ins.inspected_at)}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {t.equipment.inspector}: {ins.profiles?.name ?? '—'}
+                    {t.equipment.inspector}: {ins.inspector_name || ins.profiles?.name || '—'}
                   </p>
                   {ins.note && <p className="mt-1 text-sm text-slate-600">{ins.note}</p>}
                   {ins.photo_url && (

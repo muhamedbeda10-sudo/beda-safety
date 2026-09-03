@@ -139,6 +139,10 @@ export const t = {
     frequency: 'Frequency',
     location: 'Location',
     lastInspections: 'Recent inspections',
+    whoIsInspecting: 'Who is inspecting?',
+    inspectingAs: 'Inspecting as',
+    change: 'Change',
+    pickInspector: 'Choose your name before submitting',
   },
 
   frequency: {
@@ -368,6 +372,12 @@ export const t = {
     created: 'Account created successfully',
     resetPassword: 'Reset password',
     resetPasswordTitle: 'Reset User Password',
+    members: 'People sharing this account',
+    membersHint: 'For a shared login, list the people who use it. Each one picks their name before inspecting, and it is recorded on the inspection.',
+    manageMembers: 'People',
+    addMember: 'Add person',
+    memberName: 'Person name',
+    noMembers: 'No one added — this account is used by one person',
     passwordChanged: 'Password changed successfully',
   },
 
