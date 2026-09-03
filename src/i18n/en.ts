@@ -55,6 +55,8 @@ export const t = {
     failed: 'Incorrect email or password',
     inactive: 'This account is deactivated — contact your administrator',
     tooManyAttempts: 'Too many attempts — wait a minute and try again',
+    personalPasswordRequired:
+      'This account is shared — sign in with your own personal password, not the account password',
   },
 
   nav: {
@@ -140,10 +142,6 @@ export const t = {
     frequency: 'Frequency',
     location: 'Location',
     lastInspections: 'Recent inspections',
-    whoIsInspecting: 'Who is inspecting?',
-    inspectingAs: 'Inspecting as',
-    change: 'Change',
-    pickInspector: 'Choose your name before submitting',
     signedInAs: 'Signed in as',
   },
 
@@ -375,20 +373,18 @@ export const t = {
     resetPassword: 'Reset password',
     resetPasswordTitle: 'Reset User Password',
     members: 'People sharing this account',
-    membersHint: 'For a shared login, list the people who use it and give each one their own password. Signing in with that password records the inspection under their name. Without a password they pick their name before inspecting.',
+    membersHint: 'Listing people here makes this a shared login: the account password stops working and each person signs in with their own password, which is what puts their name on the inspection. Give everyone a password before you hand the account out.',
     manageMembers: 'People',
     addMember: 'Add person',
     memberName: 'Person name',
     noMembers: 'No one added — this account is used by one person',
     memberPassword: 'Personal password',
-    memberPasswordHint: 'At least 6 characters. Signing in with it means this person is inspecting. Leave empty to skip.',
+    memberPasswordHint: 'At least 6 characters. This is how the person signs in — without one they cannot use the account at all.',
     setPassword: 'Set password',
     changePassword: 'Change password',
-    clearPassword: 'Remove password',
     hasPassword: 'Has a password',
-    noPassword: 'No password yet',
+    noPassword: 'Cannot sign in — no password yet',
     passwordSaved: 'Password saved',
-    clearPasswordConfirm: 'Remove this person’s password? They will no longer be able to sign in with their own password.',
     passwordChanged: 'Password changed successfully',
   },
 
@@ -474,6 +470,8 @@ const dbErrorByCode: Record<string, string> = {
   NO_ANSWERS: 'Answer the checklist items first',
   INSUFFICIENT_STOCK: 'Insufficient stock',
   INVALID_INPUT: 'Invalid input',
+  INSPECTOR_REQUIRED:
+    'This account is shared — sign out and sign in again with your own password',
 }
 
 export function dbErrorMessage(err: unknown): string {

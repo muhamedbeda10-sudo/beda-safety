@@ -3,12 +3,7 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
-import type {
-  AnswerResult,
-  EquipmentAnswerInput,
-  EquipmentChecklistItem,
-  ProfileMember,
-} from '../lib/domain'
+import type { AnswerResult, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
 import { uploadInspectionPhoto } from '../lib/photos'
 import { formatDateOnly, formatDateTime } from '../lib/format'
@@ -45,23 +40,11 @@ interface SubmitOutcome {
   nextDue: string | null
 }
 
-/** People who share the signed-in login, if it is a shared account. */
-async function fetchMembers(profileId: string): Promise<ProfileMember[]> {
-  const { data, error } = await supabase
-    .from('profile_members')
-    .select('*')
-    .eq('profile_id', profileId)
-    .eq('is_active', true)
-    .order('sort_order')
-  if (error) throw error
-  return (data ?? []) as ProfileMember[]
-}
-
 export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const { profile, memberName, memberLocked, setMemberName } = useAuth()
+  const { memberName } = useAuth()
   // inspections may ONLY be opened from a real QR scan
   const viaScan = (location.state as { viaScan?: boolean } | null)?.viaScan === true
 
@@ -84,23 +67,8 @@ export function InspectionFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null)
 
-  // Shared logins: whoever signed in with their own password is already known
-  // and cannot be changed here. Otherwise the account password was used, so we
-  // ask which of the people on this login is inspecting.
-  const membersQuery = useQuery({
-    queryKey: ['profile-members', profile?.id],
-    queryFn: () => fetchMembers(profile!.id),
-    enabled: !!profile?.id && !memberLocked,
-  })
-  const members = membersQuery.data ?? []
-  const isShared = memberLocked || members.length > 0
+  // On a shared login the person is fixed by the password they signed in with.
   const who = memberName ?? ''
-  const [pickingWho, setPickingWho] = useState(false)
-
-  function chooseWho(name: string) {
-    setMemberName(name)
-    setPickingWho(false)
-  }
 
   const isChecklist = data?.equipment.inspection_mode === 'checklist'
 
@@ -229,50 +197,20 @@ export function InspectionFormPage() {
   }
 
   const submitDisabled =
-    submitting || uploading || (isShared && !who) || (isChecklist ? !allAnswered : !result)
+    submitting || uploading || (isChecklist ? !allAnswered : !result)
 
   return (
     <div className="space-y-4">
-      {isShared &&
-        (!memberLocked && (pickingWho || !who) ? (
-          <Card>
-            <p className="mb-3 text-sm font-bold text-slate-700">{t.inspection.whoIsInspecting}</p>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {members.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => chooseWho(m.name)}
-                  className={`rounded-xl border-2 px-4 py-3 text-start font-bold transition active:scale-[0.98] ${
-                    who === m.name
-                      ? 'border-teal-700 bg-teal-700 text-white'
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {m.name}
-                </button>
-              ))}
-            </div>
-          </Card>
-        ) : (
-          <div className="flex items-center gap-2 rounded-2xl border border-teal-100 bg-teal-50 px-4 py-2.5">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-teal-700">
-              <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-            </svg>
-            <p className="flex-1 text-sm text-teal-900">
-              {memberLocked ? t.inspection.signedInAs : t.inspection.inspectingAs}: <b>{who}</b>
-            </p>
-            {!memberLocked && (
-              <button
-                type="button"
-                onClick={() => setPickingWho(true)}
-                className="text-sm font-bold text-teal-700 underline underline-offset-2"
-              >
-                {t.inspection.change}
-              </button>
-            )}
-          </div>
-        ))}
+      {who && (
+        <div className="flex items-center gap-2 rounded-2xl border border-teal-100 bg-teal-50 px-4 py-2.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-teal-700">
+            <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+          </svg>
+          <p className="flex-1 text-sm text-teal-900">
+            {t.inspection.signedInAs}: <b>{who}</b>
+          </p>
+        </div>
+      )}
 
       <Card>
         <div className="flex items-start justify-between gap-2">

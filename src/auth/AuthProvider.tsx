@@ -13,11 +13,10 @@ import type { Profile, Role } from '../lib/domain'
 import { resolveMemberLogin } from '../lib/memberLogin'
 import { t } from '../i18n/ar'
 
-/** The person behind a shared login. `locked` means they proved it with their
- *  own password at sign-in, so the app must not let them claim another name. */
+/** The person behind a shared login, established by their own password at
+ *  sign-in. A shared account has no other way in, so this is never a guess. */
 interface Member {
   name: string
-  locked: boolean
 }
 
 const MEMBER_KEY = 'linkmisr.member'
@@ -27,7 +26,7 @@ function readMember(userId: string): Member | null {
     const raw = localStorage.getItem(`${MEMBER_KEY}.${userId}`)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<Member>
-    return parsed?.name ? { name: parsed.name, locked: parsed.locked === true } : null
+    return parsed?.name ? { name: parsed.name } : null
   } catch {
     return null
   }
@@ -47,12 +46,8 @@ interface AuthState {
   session: Session | null
   profile: Profile | null
   role: Role | null
-  /** Name of the person using a shared login, if known. */
+  /** Name of the person using a shared login; null on a personal account. */
   memberName: string | null
-  /** True when that name came from their own password and cannot be changed. */
-  memberLocked: boolean
-  /** Remembers the person picked from the list on a shared login. */
-  setMemberName: (name: string) => void
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
@@ -125,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       if (otpErr || !otp.user) return t.login.failed
       userId = otp.user.id
-      signedInMember = { name: resolved.login.name, locked: true }
+      signedInMember = { name: resolved.login.name }
     } else {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: address,
@@ -141,23 +136,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return t.login.inactive
     }
 
-    // Signing in with the account password clears any person this device had
-    // remembered, so the next inspection asks again instead of guessing.
+    // An account with people listed on it is shared, and the account password
+    // says nothing about who is holding the phone. Only a personal password
+    // gets in, so every inspection carries a real name.
+    if (!signedInMember) {
+      const { count } = await supabase
+        .from('profile_members')
+        .select('id', { count: 'exact', head: true })
+        .eq('profile_id', userId)
+        .eq('is_active', true)
+      if ((count ?? 0) > 0) {
+        await supabase.auth.signOut()
+        return t.login.personalPasswordRequired
+      }
+    }
+
     writeMember(userId, signedInMember)
     setMember(signedInMember)
     return null
   }, [])
-
-  const setMemberName = useCallback(
-    (name: string) => {
-      const uid = session?.user.id
-      if (!uid) return
-      const next: Member = { name, locked: false }
-      writeMember(uid, next)
-      setMember(next)
-    },
-    [session?.user.id],
-  )
 
   const signOut = useCallback(async () => {
     const uid = session?.user.id
@@ -174,12 +171,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile: active,
       role: (active?.role as Role | undefined) ?? null,
       memberName: member?.name ?? null,
-      memberLocked: member?.locked === true,
-      setMemberName,
       signIn,
       signOut,
     }
-  }, [loading, session, profile, member, setMemberName, signIn, signOut])
+  }, [loading, session, profile, member, signIn, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

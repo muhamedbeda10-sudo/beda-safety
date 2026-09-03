@@ -340,7 +340,8 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
   async function add(e: FormEvent) {
     e.preventDefault()
     const value = name.trim()
-    if (!value) return
+    // no password means no way in: a listed person must be able to sign in
+    if (!value || password.length < 6) return
     setErr(null)
     setBusy(true)
     const nextOrder = members.reduce((max, m) => Math.max(max, m.sort_order), 0) + 1
@@ -354,20 +355,18 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
       setBusy(false)
       return
     }
-    if (password) {
-      const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
-        p_member_id: created.id,
-        p_password: password,
-      })
-      if (pwErr) setErr(dbErrorMessage(pwErr))
-    }
+    const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
+      p_member_id: created.id,
+      p_password: password,
+    })
+    if (pwErr) setErr(dbErrorMessage(pwErr))
     setName('')
     setPassword('')
     await reload()
     setBusy(false)
   }
 
-  async function savePassword(member: ProfileMember, value: string | null) {
+  async function savePassword(member: ProfileMember, value: string) {
     const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
       p_member_id: member.id,
       p_password: value,
@@ -444,6 +443,8 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
           <Field label={t.users.memberPassword} hint={t.users.memberPasswordHint}>
             <input
               type="text"
+              required
+              minLength={6}
               dir="ltr"
               autoComplete="off"
               className={inputCls}
@@ -455,7 +456,11 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
             <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
           )}
           <div className="flex gap-2">
-            <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
+            <button
+              type="submit"
+              disabled={busy || !name.trim() || password.length < 6}
+              className={`${btnPrimary} flex-1`}
+            >
               {busy ? t.common.saving : t.users.addMember}
             </button>
             <button type="button" onClick={onClose} className={btnSecondary}>
@@ -484,7 +489,7 @@ function MemberPasswordModal({
 }: {
   member: ProfileMember
   onClose: () => void
-  onSave: (member: ProfileMember, value: string | null) => Promise<boolean>
+  onSave: (member: ProfileMember, value: string) => Promise<boolean>
 }) {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -498,14 +503,6 @@ function MemberPasswordModal({
     setBusy(false)
     if (ok) onClose()
     else setErr(t.errors.generic)
-  }
-
-  async function clear() {
-    if (!window.confirm(t.users.clearPasswordConfirm)) return
-    setBusy(true)
-    const ok = await onSave(member, null)
-    setBusy(false)
-    if (ok) onClose()
   }
 
   return (
@@ -532,16 +529,6 @@ function MemberPasswordModal({
             {t.common.cancel}
           </button>
         </div>
-        {member.has_password && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void clear()}
-            className="w-full text-sm font-bold text-red-600"
-          >
-            {t.users.clearPassword}
-          </button>
-        )}
       </form>
     </Modal>
   )

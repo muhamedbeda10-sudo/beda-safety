@@ -81,3 +81,25 @@ $$;
 
 revoke all on function public.fn_resolve_member_login(text, text) from public, anon, authenticated;
 grant execute on function public.fn_resolve_member_login(text, text) to service_role;
+
+-- On a shared account nobody may record an inspection anonymously: the name
+-- must be one of the people listed on that account, which only a personal
+-- password can produce. (Applied as migration `require_personal_inspector`;
+-- it re-creates fn_submit_equipment_inspection with this guard at the top:
+--
+--   v_who := nullif(trim(coalesce(p_inspector_name, '')), '');
+--   select exists (
+--     select 1 from public.profile_members
+--     where profile_id = auth.uid() and is_active
+--   ) into v_shared;
+--
+--   if v_shared then
+--     if v_who is null or not exists (
+--       select 1 from public.profile_members
+--       where profile_id = auth.uid() and is_active and name = v_who
+--     ) then
+--       raise exception 'INSPECTOR_REQUIRED: sign in with your own password';
+--     end if;
+--   elsif v_who is null then
+--     select name into v_who from public.profiles where id = auth.uid();
+--   end if;
