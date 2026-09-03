@@ -54,6 +54,7 @@ export const t = {
     submit: 'Sign in',
     failed: 'Incorrect email or password',
     inactive: 'This account is deactivated — contact your administrator',
+    tooManyAttempts: 'Too many attempts — wait a minute and try again',
   },
 
   nav: {
@@ -143,6 +144,7 @@ export const t = {
     inspectingAs: 'Inspecting as',
     change: 'Change',
     pickInspector: 'Choose your name before submitting',
+    signedInAs: 'Signed in as',
   },
 
   frequency: {
@@ -373,11 +375,20 @@ export const t = {
     resetPassword: 'Reset password',
     resetPasswordTitle: 'Reset User Password',
     members: 'People sharing this account',
-    membersHint: 'For a shared login, list the people who use it. Each one picks their name before inspecting, and it is recorded on the inspection.',
+    membersHint: 'For a shared login, list the people who use it and give each one their own password. Signing in with that password records the inspection under their name. Without a password they pick their name before inspecting.',
     manageMembers: 'People',
     addMember: 'Add person',
     memberName: 'Person name',
     noMembers: 'No one added — this account is used by one person',
+    memberPassword: 'Personal password',
+    memberPasswordHint: 'At least 6 characters. Signing in with it means this person is inspecting. Leave empty to skip.',
+    setPassword: 'Set password',
+    changePassword: 'Change password',
+    clearPassword: 'Remove password',
+    hasPassword: 'Has a password',
+    noPassword: 'No password yet',
+    passwordSaved: 'Password saved',
+    clearPasswordConfirm: 'Remove this person’s password? They will no longer be able to sign in with their own password.',
     passwordChanged: 'Password changed successfully',
   },
 

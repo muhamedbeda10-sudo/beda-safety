@@ -550,6 +550,7 @@ export type Database = {
       profile_members: {
         Row: {
           created_at: string
+          has_password: boolean
           id: string
           is_active: boolean
           name: string
@@ -558,6 +559,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          has_password?: boolean
           id?: string
           is_active?: boolean
           name: string
@@ -566,6 +568,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          has_password?: boolean
           id?: string
           is_active?: boolean
           name?: string
@@ -687,6 +690,10 @@ export type Database = {
         Args: { p_inspection_id: string; p_note?: string; p_result?: string }
         Returns: undefined
       }
+      fn_set_member_password: {
+        Args: { p_member_id: string; p_password: string | null }
+        Returns: undefined
+      }
       fn_update_my_name: { Args: { p_name: string }; Returns: undefined }
       fn_issue_ppe: {
         Args: { p_employee_id: string; p_lines: Json; p_note?: string }
@@ -697,9 +704,10 @@ export type Database = {
         Returns: undefined
       }
       fn_submit_equipment_inspection: {
-        Args: { p_inspector_name?: string;
+        Args: {
           p_answers?: Json
           p_equipment_id: string
+          p_inspector_name?: string
           p_note?: string
           p_photo_url?: string
           p_result?: string

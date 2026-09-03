@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
@@ -57,13 +57,11 @@ async function fetchMembers(profileId: string): Promise<ProfileMember[]> {
   return (data ?? []) as ProfileMember[]
 }
 
-const WHO_KEY = 'linkmisr.inspector'
-
 export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const { profile } = useAuth()
+  const { profile, memberName, memberLocked, setMemberName } = useAuth()
   // inspections may ONLY be opened from a real QR scan
   const viaScan = (location.state as { viaScan?: boolean } | null)?.viaScan === true
 
@@ -86,32 +84,22 @@ export function InspectionFormPage() {
   const [submitting, setSubmitting] = useState(false)
   const [outcome, setOutcome] = useState<SubmitOutcome | null>(null)
 
-  // shared logins: remember this device's person, but keep it visible/changeable
+  // Shared logins: whoever signed in with their own password is already known
+  // and cannot be changed here. Otherwise the account password was used, so we
+  // ask which of the people on this login is inspecting.
   const membersQuery = useQuery({
     queryKey: ['profile-members', profile?.id],
     queryFn: () => fetchMembers(profile!.id),
-    enabled: !!profile?.id,
+    enabled: !!profile?.id && !memberLocked,
   })
   const members = membersQuery.data ?? []
-  const isShared = members.length > 0
-  const [who, setWho] = useState<string>('')
+  const isShared = memberLocked || members.length > 0
+  const who = memberName ?? ''
   const [pickingWho, setPickingWho] = useState(false)
 
-  useEffect(() => {
-    if (!isShared) return
-    const saved = localStorage.getItem(`${WHO_KEY}.${profile?.id ?? ''}`) ?? ''
-    if (saved && members.some((m) => m.name === saved)) setWho(saved)
-    else setPickingWho(true)
-  }, [isShared, members, profile?.id])
-
   function chooseWho(name: string) {
-    setWho(name)
+    setMemberName(name)
     setPickingWho(false)
-    try {
-      localStorage.setItem(`${WHO_KEY}.${profile?.id ?? ''}`, name)
-    } catch {
-      /* private mode — the pick just won't persist */
-    }
   }
 
   const isChecklist = data?.equipment.inspection_mode === 'checklist'
@@ -246,7 +234,7 @@ export function InspectionFormPage() {
   return (
     <div className="space-y-4">
       {isShared &&
-        (pickingWho || !who ? (
+        (!memberLocked && (pickingWho || !who) ? (
           <Card>
             <p className="mb-3 text-sm font-bold text-slate-700">{t.inspection.whoIsInspecting}</p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -272,15 +260,17 @@ export function InspectionFormPage() {
               <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
             </svg>
             <p className="flex-1 text-sm text-teal-900">
-              {t.inspection.inspectingAs}: <b>{who}</b>
+              {memberLocked ? t.inspection.signedInAs : t.inspection.inspectingAs}: <b>{who}</b>
             </p>
-            <button
-              type="button"
-              onClick={() => setPickingWho(true)}
-              className="text-sm font-bold text-teal-700 underline underline-offset-2"
-            >
-              {t.inspection.change}
-            </button>
+            {!memberLocked && (
+              <button
+                type="button"
+                onClick={() => setPickingWho(true)}
+                className="text-sm font-bold text-teal-700 underline underline-offset-2"
+              >
+                {t.inspection.change}
+              </button>
+            )}
           </div>
         ))}
 

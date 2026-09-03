@@ -314,6 +314,8 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
 function MembersModal({ user, onClose }: { user: Profile; onClose: () => void }) {
   const queryClient = useQueryClient()
   const [name, setName] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordFor, setPasswordFor] = useState<ProfileMember | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -342,15 +344,40 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
     setErr(null)
     setBusy(true)
     const nextOrder = members.reduce((max, m) => Math.max(max, m.sort_order), 0) + 1
-    const { error: insErr } = await supabase
+    const { data: created, error: insErr } = await supabase
       .from('profile_members')
       .insert({ profile_id: user.id, name: value, sort_order: nextOrder })
-    if (insErr) setErr(dbErrorMessage(insErr))
-    else {
-      setName('')
-      await reload()
+      .select('id')
+      .single()
+    if (insErr) {
+      setErr(dbErrorMessage(insErr))
+      setBusy(false)
+      return
     }
+    if (password) {
+      const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
+        p_member_id: created.id,
+        p_password: password,
+      })
+      if (pwErr) setErr(dbErrorMessage(pwErr))
+    }
+    setName('')
+    setPassword('')
+    await reload()
     setBusy(false)
+  }
+
+  async function savePassword(member: ProfileMember, value: string | null) {
+    const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
+      p_member_id: member.id,
+      p_password: value,
+    })
+    if (pwErr) {
+      setErr(dbErrorMessage(pwErr))
+      return false
+    }
+    await reload()
+    return true
   }
 
   async function remove(member: ProfileMember) {
@@ -375,15 +402,31 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
         ) : (
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
             {members.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 px-3 py-2.5">
-                <span className="font-semibold text-slate-800">{m.name}</span>
-                <button
-                  type="button"
-                  className="text-sm font-bold text-red-600"
-                  onClick={() => void remove(m)}
-                >
-                  {t.common.delete}
-                </button>
+              <li key={m.id} className="px-3 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 flex-1 truncate font-semibold text-slate-800">{m.name}</p>
+                  <button
+                    type="button"
+                    className="shrink-0 text-sm font-bold text-red-600"
+                    onClick={() => void remove(m)}
+                  >
+                    {t.common.delete}
+                  </button>
+                </div>
+                <div className="mt-0.5 flex items-center justify-between gap-3">
+                  <span
+                    className={`text-xs font-semibold ${m.has_password ? 'text-emerald-700' : 'text-slate-400'}`}
+                  >
+                    {m.has_password ? t.users.hasPassword : t.users.noPassword}
+                  </span>
+                  <button
+                    type="button"
+                    className="shrink-0 text-sm font-bold text-teal-700"
+                    onClick={() => setPasswordFor(m)}
+                  >
+                    {m.has_password ? t.users.changePassword : t.users.setPassword}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -396,6 +439,16 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
               className={inputCls}
               value={name}
               onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label={t.users.memberPassword} hint={t.users.memberPasswordHint}>
+            <input
+              type="text"
+              dir="ltr"
+              autoComplete="off"
+              className={inputCls}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
           {err && (
@@ -411,6 +464,85 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
           </div>
         </form>
       </div>
+
+      {passwordFor && (
+        <MemberPasswordModal
+          member={passwordFor}
+          onClose={() => setPasswordFor(null)}
+          onSave={savePassword}
+        />
+      )}
+    </Modal>
+  )
+}
+
+/** Sets or removes one person's own sign-in password. */
+function MemberPasswordModal({
+  member,
+  onClose,
+  onSave,
+}: {
+  member: ProfileMember
+  onClose: () => void
+  onSave: (member: ProfileMember, value: string | null) => Promise<boolean>
+}) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    setBusy(true)
+    const ok = await onSave(member, password)
+    setBusy(false)
+    if (ok) onClose()
+    else setErr(t.errors.generic)
+  }
+
+  async function clear() {
+    if (!window.confirm(t.users.clearPasswordConfirm)) return
+    setBusy(true)
+    const ok = await onSave(member, null)
+    setBusy(false)
+    if (ok) onClose()
+  }
+
+  return (
+    <Modal title={`${t.users.memberPassword} — ${member.name}`} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label={t.users.memberPassword} hint={t.users.memberPasswordHint}>
+          <input
+            type="text"
+            required
+            minLength={6}
+            dir="ltr"
+            autoComplete="off"
+            className={inputCls}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </Field>
+        {err && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        <div className="flex gap-2">
+          <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
+            {busy ? t.common.saving : t.common.save}
+          </button>
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            {t.common.cancel}
+          </button>
+        </div>
+        {member.has_password && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void clear()}
+            className="w-full text-sm font-bold text-red-600"
+          >
+            {t.users.clearPassword}
+          </button>
+        )}
+      </form>
     </Modal>
   )
 }
