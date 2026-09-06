@@ -10,6 +10,7 @@ import { t } from '../i18n/ar'
 export type AdminAction =
   | { action: 'create_user'; email: string; name: string; password: string; role: string }
   | { action: 'set_password'; user_id: string; password: string }
+  | { action: 'delete_user'; user_id: string }
 
 function mapError(code: string): string {
   switch (code) {
@@ -20,6 +21,10 @@ function mapError(code: string): string {
       return t.errors.invalidEmail
     case 'weak_password':
       return t.errors.weakPassword
+    case 'has_history':
+      return t.users.deleteBlocked
+    case 'cannot_delete_self':
+      return t.users.deleteSelf
     default:
       if (/already.*regist|already exists|duplicate|exists/i.test(code)) return t.errors.emailExists
       if (!code) return t.errors.generic

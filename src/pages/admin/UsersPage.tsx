@@ -26,6 +26,7 @@ export function UsersPage() {
   const [showAdd, setShowAdd] = useState(false)
   const [resetFor, setResetFor] = useState<Profile | null>(null)
   const [membersFor, setMembersFor] = useState<Profile | null>(null)
+  const [renameFor, setRenameFor] = useState<Profile | null>(null)
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['users-admin'],
@@ -44,6 +45,16 @@ export function UsersPage() {
     const { error: err } = await supabase.from('profiles').update({ role }).eq('id', user.id)
     if (err) window.alert(dbErrorMessage(err))
     await reload()
+  }
+
+  async function removeUser(user: Profile) {
+    if (!window.confirm(`${t.users.deleteUserConfirm}\n\n${user.name}`)) return
+    try {
+      await callAdminUsers({ action: 'delete_user', user_id: user.id })
+      await reload()
+    } catch (e) {
+      window.alert((e as Error).message)
+    }
   }
 
   async function toggleActive(user: Profile) {
@@ -75,10 +86,19 @@ export function UsersPage() {
         const isSelf = user.id === me?.id
         return (
           <Card key={user.id}>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="font-bold text-slate-800">{user.name}</p>
-                <div className="mt-1 flex items-center gap-2">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="font-bold text-slate-800">{user.name}</p>
+                  <button
+                    type="button"
+                    className="text-sm font-bold text-teal-700"
+                    onClick={() => setRenameFor(user)}
+                  >
+                    {t.users.editName}
+                  </button>
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <Badge tone={user.is_active ? 'green' : 'slate'}>
                     {user.is_active ? t.common.active : t.common.inactive}
                   </Badge>
@@ -95,10 +115,11 @@ export function UsersPage() {
                   {t.users.manageMembers}
                 </button>
               </div>
+
               {!isSelf && (
-                <div className="flex flex-col items-end gap-2">
+                <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                   <select
-                    className={`${inputCls} w-36 py-1.5 text-sm`}
+                    className={`${inputCls} w-full py-1.5 text-sm sm:w-44`}
                     value={user.role}
                     onChange={(e) => void setRole(user, e.target.value)}
                   >
@@ -108,7 +129,7 @@ export function UsersPage() {
                       </option>
                     ))}
                   </select>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
                     <button
                       type="button"
                       className="text-sm font-bold text-teal-700"
@@ -118,10 +139,17 @@ export function UsersPage() {
                     </button>
                     <button
                       type="button"
-                      className={`text-sm font-bold ${user.is_active ? 'text-red-600' : 'text-emerald-600'}`}
+                      className={`text-sm font-bold ${user.is_active ? 'text-amber-700' : 'text-emerald-600'}`}
                       onClick={() => void toggleActive(user)}
                     >
                       {user.is_active ? t.common.deactivate : t.common.activate}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-sm font-bold text-red-600"
+                      onClick={() => void removeUser(user)}
+                    >
+                      {t.users.deleteUser}
                     </button>
                   </div>
                 </div>
@@ -134,6 +162,9 @@ export function UsersPage() {
       {showAdd && <AddUserModal onClose={() => setShowAdd(false)} onCreated={reload} />}
       {resetFor && <ResetPasswordModal user={resetFor} onClose={() => setResetFor(null)} />}
       {membersFor && <MembersModal user={membersFor} onClose={() => setMembersFor(null)} />}
+      {renameFor && (
+        <RenameUserModal user={renameFor} onClose={() => setRenameFor(null)} onSaved={reload} />
+      )}
     </div>
   )
 }
@@ -316,6 +347,7 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [passwordFor, setPasswordFor] = useState<ProfileMember | null>(null)
+  const [renameMember, setRenameMember] = useState<ProfileMember | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -366,6 +398,19 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
     setBusy(false)
   }
 
+  async function saveMemberName(member: ProfileMember, value: string) {
+    const { error: nameErr } = await supabase
+      .from('profile_members')
+      .update({ name: value })
+      .eq('id', member.id)
+    if (nameErr) {
+      setErr(dbErrorMessage(nameErr))
+      return false
+    }
+    await reload()
+    return true
+  }
+
   async function savePassword(member: ProfileMember, value: string) {
     const { error: pwErr } = await supabase.rpc('fn_set_member_password', {
       p_member_id: member.id,
@@ -380,7 +425,7 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
   }
 
   async function remove(member: ProfileMember) {
-    if (!window.confirm(`${t.common.delete} — ${member.name}?`)) return
+    if (!window.confirm(`${t.users.memberDeleteConfirm}\n\n${member.name}`)) return
     setErr(null)
     const { error: delErr } = await supabase.from('profile_members').delete().eq('id', member.id)
     if (delErr) setErr(dbErrorMessage(delErr))
@@ -418,13 +463,22 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
                   >
                     {m.has_password ? t.users.hasPassword : t.users.noPassword}
                   </span>
-                  <button
-                    type="button"
-                    className="shrink-0 text-sm font-bold text-teal-700"
-                    onClick={() => setPasswordFor(m)}
-                  >
-                    {m.has_password ? t.users.changePassword : t.users.setPassword}
-                  </button>
+                  <div className="flex shrink-0 items-center gap-3">
+                    <button
+                      type="button"
+                      className="text-sm font-bold text-teal-700"
+                      onClick={() => setRenameMember(m)}
+                    >
+                      {t.users.renameMember}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-sm font-bold text-teal-700"
+                      onClick={() => setPasswordFor(m)}
+                    >
+                      {m.has_password ? t.users.changePassword : t.users.setPassword}
+                    </button>
+                  </div>
                 </div>
               </li>
             ))}
@@ -477,6 +531,13 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
           onSave={savePassword}
         />
       )}
+      {renameMember && (
+        <RenameMemberModal
+          member={renameMember}
+          onClose={() => setRenameMember(null)}
+          onSave={saveMemberName}
+        />
+      )}
     </Modal>
   )
 }
@@ -523,6 +584,110 @@ function MemberPasswordModal({
         {err && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
+            {busy ? t.common.saving : t.common.save}
+          </button>
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            {t.common.cancel}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Admins may correct anyone's display name, their own included. */
+function RenameUserModal({
+  user,
+  onClose,
+  onSaved,
+}: {
+  user: Profile
+  onClose: () => void
+  onSaved: () => Promise<unknown>
+}) {
+  const [name, setName] = useState(user.name)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const value = name.trim()
+    if (!value) return
+    setErr(null)
+    setBusy(true)
+    const { error } = await supabase.from('profiles').update({ name: value }).eq('id', user.id)
+    setBusy(false)
+    if (error) setErr(dbErrorMessage(error))
+    else {
+      await onSaved()
+      onClose()
+    }
+  }
+
+  return (
+    <Modal title={t.users.editNameTitle} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label={t.users.userName}>
+          <input
+            type="text"
+            required
+            className={inputCls}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        {err && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        <div className="flex gap-2">
+          <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
+            {busy ? t.common.saving : t.common.save}
+          </button>
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            {t.common.cancel}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Corrects a person's name. Past inspections keep the name they were signed
+ *  with — that is the record of who did the work at the time. */
+function RenameMemberModal({
+  member,
+  onClose,
+  onSave,
+}: {
+  member: ProfileMember
+  onClose: () => void
+  onSave: (member: ProfileMember, value: string) => Promise<boolean>
+}) {
+  const [name, setName] = useState(member.name)
+  const [busy, setBusy] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    const value = name.trim()
+    if (!value) return
+    setBusy(true)
+    const ok = await onSave(member, value)
+    setBusy(false)
+    if (ok) onClose()
+  }
+
+  return (
+    <Modal title={t.users.renameMemberTitle} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-4">
+        <Field label={t.users.memberName}>
+          <input
+            type="text"
+            required
+            className={inputCls}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </Field>
+        <div className="flex gap-2">
+          <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}
           </button>
           <button type="button" onClick={onClose} className={btnSecondary}>

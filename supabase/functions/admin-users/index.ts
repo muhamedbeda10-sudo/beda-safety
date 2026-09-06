@@ -97,5 +97,30 @@ Deno.serve(async (req) => {
     return json({ ok: true })
   }
 
+  if (action === 'delete_user') {
+    const userId = String(body.user_id ?? '')
+    if (!userId) return json({ error: 'invalid_input' }, 400)
+    if (userId === caller.user.id) return json({ error: 'cannot_delete_self' }, 400)
+
+    // Anything this account signed stays signed. Deleting the account would
+    // take the inspection log, the PPE issues and the stock movements with it,
+    // so an account with history can only be deactivated, never removed.
+    const counted = await Promise.all(
+      [
+        ['inspections', 'inspector_id'],
+        ['ppe_issues', 'issued_by'],
+        ['stock_movements', 'done_by'],
+      ].map(([table, column]) =>
+        admin.from(table).select('id', { count: 'exact', head: true }).eq(column, userId),
+      ),
+    )
+    const history = counted.reduce((sum, r) => sum + (r.count ?? 0), 0)
+    if (history > 0) return json({ error: 'has_history', count: history }, 409)
+
+    const { error: dErr } = await admin.auth.admin.deleteUser(userId)
+    if (dErr) return json({ error: dErr.message }, 400)
+    return json({ ok: true })
+  }
+
   return json({ error: 'unknown_action' }, 400)
 })
