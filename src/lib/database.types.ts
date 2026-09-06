@@ -127,14 +127,16 @@ export type Database = {
           name: string
           next_due_date: string
           qr_code: string
-          schedule_monthday: number | null
+          schedule_monthdays: number[] | null
+          interval_days: number | null
           schedule_weekday: number | null
           serial_no: string
           tag_number: string
         }
         Insert: {
           area?: string
-          schedule_monthday?: number | null
+          schedule_monthdays?: number[] | null
+          interval_days?: number | null
           schedule_weekday?: number | null
           capacity?: string
           category?: string
@@ -156,7 +158,8 @@ export type Database = {
         }
         Update: {
           area?: string
-          schedule_monthday?: number | null
+          schedule_monthdays?: number[] | null
+          interval_days?: number | null
           schedule_weekday?: number | null
           capacity?: string
           category?: string

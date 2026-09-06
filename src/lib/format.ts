@@ -110,6 +110,18 @@ export function nextMonthdayOnOrAfter(dateStr: string, day: number): string {
   return dateStr
 }
 
+/**
+ * The nearest date (YYYY-MM-DD) on or after `dateStr` whose day-of-month is one
+ * of `days` (each clamped to short months, e.g. 31 → Feb 28).
+ */
+export function nextMonthdaysOnOrAfter(dateStr: string, days: number[]): string {
+  const candidates = days
+    .map((d) => nextMonthdayOnOrAfter(dateStr, d))
+    .filter((d) => d >= dateStr)
+    .sort()
+  return candidates[0] ?? dateStr
+}
+
 /** Short Arabic weekday + day/month label for a YYYY-MM-DD date. */
 export function shortDayLabel(dateStr: string): string {
   return new Intl.DateTimeFormat(LOCALE, {

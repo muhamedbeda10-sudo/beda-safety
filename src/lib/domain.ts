@@ -35,7 +35,8 @@ export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
 export const INSPECT_ROLES: Role[] = ['inspector', 'supervisor', 'admin']
 /** Roles allowed to add/edit equipment, print QR labels and curate the log. */
 export const MANAGE_ROLES: Role[] = ['supervisor', 'admin']
-export type Frequency = 'daily' | 'weekly' | 'monthly'
+export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'every_n_days'
+export const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days']
 export type InspectionMode = 'simple' | 'checklist'
 export type AnswerResult = 'ok' | 'not_ok' | 'na'
 export type LineStatus = 'issued' | 'returned' | 'damaged' | 'lost'
@@ -90,6 +91,28 @@ export function dueStatus(nextDueDate: string, today: string): DueStatus {
   const now = new Date(today + 'T00:00:00Z').getTime()
   const days = Math.round((due - now) / 86_400_000)
   return days <= 3 ? 'due_soon' : 'ok'
+}
+
+/**
+ * How a unit's schedule reads in one line: the frequency plus whatever anchor
+ * it hangs on — the weekday, the days of the month, or the interval.
+ */
+export function scheduleSummary(
+  eq: Pick<Equipment, 'frequency' | 'schedule_weekday' | 'schedule_monthdays' | 'interval_days'>,
+  labels: { frequency: Record<string, string>; weekdays: readonly string[] },
+): string {
+  const base = labels.frequency[eq.frequency] ?? eq.frequency
+  if (eq.frequency === 'every_n_days') {
+    return eq.interval_days ? `Every ${eq.interval_days} days` : base
+  }
+  if (eq.frequency === 'weekly' || eq.frequency === 'biweekly') {
+    return eq.schedule_weekday != null ? `${base} — ${labels.weekdays[eq.schedule_weekday]}` : base
+  }
+  if (eq.frequency === 'monthly' && eq.schedule_monthdays?.length) {
+    const days = [...eq.schedule_monthdays].sort((a, b) => a - b)
+    return `${base} — ${days.length > 1 ? 'days' : 'day'} ${days.join(', ')}`
+  }
+  return base
 }
 
 /** The five factories — equipment location is always one of these. */

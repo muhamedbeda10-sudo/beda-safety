@@ -17,6 +17,7 @@ interface EquipmentLite {
   id: string
   equipment_type_id: string
   frequency: string
+  interval_days: number | null
   equipment_types: { name: string } | null
 }
 
@@ -29,6 +30,7 @@ interface DeptIssueRow {
 const expectedPerFrequency: Record<string, number> = {
   daily: 30,
   weekly: 4,
+  biweekly: 2,
   monthly: 1,
 }
 
@@ -45,7 +47,7 @@ async function fetchReports() {
       .order('next_due_date'),
     supabase
       .from('equipment')
-      .select('id, equipment_type_id, frequency, equipment_types(name)')
+      .select('id, equipment_type_id, frequency, interval_days, equipment_types(name)')
       .eq('is_active', true),
     supabase.from('inspections').select('id, equipment_id').gte('inspected_at', since),
     supabase
@@ -97,7 +99,10 @@ export function ReportsPage() {
       due: 0,
       done: 0,
     }
-    entry.due += expectedPerFrequency[eq.frequency] ?? 1
+    entry.due +=
+      eq.frequency === 'every_n_days'
+        ? Math.max(1, Math.round(30 / Math.max(eq.interval_days ?? 30, 1)))
+        : (expectedPerFrequency[eq.frequency] ?? 1)
     entry.done += doneByEquipment.get(eq.id) ?? 0
     complianceByType.set(eq.equipment_type_id, entry)
   }

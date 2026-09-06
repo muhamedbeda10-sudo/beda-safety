@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment } from '../lib/domain'
-import { dueStatus } from '../lib/domain'
+import { dueStatus, scheduleSummary } from '../lib/domain'
 import { todayRiyadh, formatDateOnly, formatDateTime } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
 import { EquipmentFormModal } from '../components/EquipmentFormModal'
@@ -175,13 +175,7 @@ export function EquipmentDetailPage() {
           <p className="text-slate-500">
             {t.equipment.frequencyLabel}:{' '}
             <b className="text-slate-700">
-              {t.frequency[equipment.frequency]}
-              {equipment.frequency === 'weekly' && equipment.schedule_weekday != null
-                ? ` — ${t.weekdays[equipment.schedule_weekday]}`
-                : ''}
-              {equipment.frequency === 'monthly' && equipment.schedule_monthday != null
-                ? ` — day ${equipment.schedule_monthday}`
-                : ''}
+              {scheduleSummary(equipment, { frequency: t.frequency, weekdays: t.weekdays })}
             </b>
           </p>
           <p className="text-slate-500">

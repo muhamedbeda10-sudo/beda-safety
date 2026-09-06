@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { ChecklistItem, EquipmentType, Frequency } from '../../lib/domain'
+import type { ChecklistItem, EquipmentType } from '../../lib/domain'
+import { FREQUENCIES } from '../../lib/domain'
 import {
   Card,
   Spinner,
@@ -16,7 +17,6 @@ import {
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
-const frequencies: Frequency[] = ['daily', 'weekly', 'monthly']
 
 async function fetchTypesAndItems() {
   const [tyRes, itRes] = await Promise.all([
@@ -70,7 +70,7 @@ function TypeFormModal({
         </Field>
         <Field label={t.types.defaultFrequency}>
           <select className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
-            {frequencies.map((f) => (
+            {FREQUENCIES.map((f) => (
               <option key={f} value={f}>
                 {t.frequency[f]}
               </option>

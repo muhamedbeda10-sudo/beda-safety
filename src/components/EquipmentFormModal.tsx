@@ -8,8 +8,8 @@ import type {
   Frequency,
   InspectionMode,
 } from '../lib/domain'
-import { CATEGORY_CHECKLISTS, EXT_TYPES, FACTORIES, generateQrCode } from '../lib/domain'
-import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdayOnOrAfter, weekdayOf } from '../lib/format'
+import { CATEGORY_CHECKLISTS, EXT_TYPES, FACTORIES, FREQUENCIES, generateQrCode } from '../lib/domain'
+import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdaysOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -18,8 +18,6 @@ interface Props {
   onClose: () => void
   onSaved?: (id: string) => void
 }
-
-const frequencies: Frequency[] = ['daily', 'weekly', 'monthly']
 
 interface CheckRow {
   id?: string
@@ -91,9 +89,10 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const [weekday, setWeekday] = useState<number>(
     existing?.schedule_weekday ?? weekdayOf(initialDue),
   )
-  const [monthday, setMonthday] = useState<number>(
-    existing?.schedule_monthday ?? Number(initialDue.slice(8, 10)),
+  const [monthdays, setMonthdays] = useState<number[]>(
+    existing?.schedule_monthdays ?? [Number(initialDue.slice(8, 10))],
   )
+  const [intervalDays, setIntervalDays] = useState<number>(existing?.interval_days ?? 14)
   const [checks, setChecks] = useState<CheckRow[]>([{ text: '' }])
   const [seeded, setSeeded] = useState(false)
 
@@ -193,6 +192,12 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       return
     }
 
+    const sortedMonthdays = [...monthdays].sort((a, b) => a - b)
+    if (frequency === 'monthly' && sortedMonthdays.length === 0) {
+      setError(t.equipment.pickAtLeastOneDay)
+      return
+    }
+
     setBusy(true)
     // extinguishers are named from their agent type + capacity
     const finalName =
@@ -213,17 +218,18 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
         category === 'extinguisher' || category === 'hose' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
       serial_no: category === 'other' ? '' : serialNo.trim(),
-      schedule_weekday: frequency === 'weekly' ? weekday : null,
-      schedule_monthday: frequency === 'monthly' ? monthday : null,
+      schedule_weekday: frequency === 'weekly' || frequency === 'biweekly' ? weekday : null,
+      schedule_monthdays: frequency === 'monthly' ? sortedMonthdays : null,
+      interval_days: frequency === 'every_n_days' ? intervalDays : null,
     }
 
-    // next appearance follows the fixed anchor: the chosen weekday (weekly),
-    // the chosen day of month (monthly), or today (daily / unchanged on edit)
+    // the first appearance follows the anchor the user chose; from then on
+    // fn_next_due_after moves it along after each inspection
     const computedDue =
-      frequency === 'weekly'
+      frequency === 'weekly' || frequency === 'biweekly'
         ? nextWeekdayOnOrAfter(todayRiyadh(), weekday)
         : frequency === 'monthly'
-          ? nextMonthdayOnOrAfter(todayRiyadh(), monthday)
+          ? nextMonthdaysOnOrAfter(todayRiyadh(), sortedMonthdays)
           : (existing?.next_due_date ?? todayRiyadh())
 
     let equipmentId: string
@@ -439,7 +445,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as Frequency)}
             >
-              {frequencies.map((f) => (
+              {FREQUENCIES.map((f) => (
                 <option key={f} value={f}>
                   {t.frequency[f]}
                 </option>
@@ -447,8 +453,11 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
             </select>
           </Field>
 
-          {frequency === 'weekly' && (
-            <Field label={t.equipment.showOnWeekday}>
+          {(frequency === 'weekly' || frequency === 'biweekly') && (
+            <Field
+              label={t.equipment.showOnWeekday}
+              hint={frequency === 'biweekly' ? t.equipment.biweeklyHint : undefined}
+            >
               <select
                 className={inputCls}
                 value={weekday}
@@ -464,18 +473,47 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           )}
 
           {frequency === 'monthly' && (
-            <Field label={t.equipment.dayOfMonth}>
-              <select
+            <Field label={t.equipment.dayOfMonth} hint={t.equipment.dayOfMonthHint}>
+              <div className="grid grid-cols-7 gap-1.5">
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => {
+                  const on = monthdays.includes(d)
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        setMonthdays((prev) =>
+                          prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d],
+                        )
+                      }
+                      className={`h-9 rounded-lg border-2 text-sm font-bold transition active:scale-95 ${
+                        on
+                          ? 'border-teal-700 bg-teal-700 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {d}
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
+          )}
+
+          {frequency === 'every_n_days' && (
+            <Field label={t.equipment.everyNDays} hint={t.equipment.everyNDaysHint}>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
                 className={inputCls}
-                value={monthday}
-                onChange={(e) => setMonthday(Number(e.target.value))}
-              >
-                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
+                value={intervalDays}
+                onChange={(e) =>
+                  setIntervalDays(Math.min(365, Math.max(1, Number(e.target.value) || 1)))
+                }
+              />
             </Field>
           )}
 

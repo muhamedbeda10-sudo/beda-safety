@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment, DueStatus } from '../lib/domain'
-import { FACTORIES, dueStatus } from '../lib/domain'
+import { FACTORIES, dueStatus, scheduleSummary } from '../lib/domain'
 import { todayRiyadh, formatDateOnly } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
 import { EquipmentFormModal } from '../components/EquipmentFormModal'
@@ -209,7 +209,7 @@ export function EquipmentListPage() {
                       <svg viewBox="0 0 24 24" {...s} className="h-4 w-4">
                         <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                       </svg>
-                      {t.frequency[eq.frequency]}
+                      {scheduleSummary(eq, { frequency: t.frequency, weekdays: t.weekdays })}
                     </span>
                   </div>
                 </div>

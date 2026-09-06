@@ -146,9 +146,11 @@ export const t = {
   },
 
   frequency: {
-    daily: 'Daily',
-    weekly: 'Weekly',
-    monthly: 'Monthly',
+    daily: 'Every day',
+    weekly: 'Every week',
+    biweekly: 'Every 2 weeks',
+    monthly: 'Every month',
+    every_n_days: 'Every N days',
   } as Record<string, string>,
 
   weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
@@ -205,7 +207,12 @@ export const t = {
     frequencyLabel: 'Inspection frequency',
     showOnWeekday: 'Inspected every',
     showOnDate: 'First appears on',
-    dayOfMonth: 'Inspected on day (each month)',
+    dayOfMonth: 'Inspected on these days each month',
+    dayOfMonthHint: 'Pick one or more days. A day past the end of a short month falls on its last day.',
+    pickAtLeastOneDay: 'Pick at least one day of the month',
+    everyNDays: 'Inspected every … days',
+    everyNDaysHint: 'Counted from each inspection — inspect it today and it comes round again this many days later.',
+    biweeklyHint: 'Comes round every second week on the chosen day.',
     everyDayHint: 'This equipment appears for inspection every working day (holidays are skipped).',
     editInspection: 'Edit Inspection',
     deleteInspectionConfirm: 'Permanently delete this inspection from the log?',
