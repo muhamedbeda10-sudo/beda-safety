@@ -111,7 +111,8 @@ export function ReturnsPage() {
             <option value="">{t.returns.pickEmployee}</option>
             {employeesQuery.data.map((emp) => (
               <option key={emp.id} value={emp.id}>
-                {emp.emp_code} — {emp.name} ({emp.department})
+                {emp.name}
+                {emp.factory ? ` — ${emp.factory}` : ''} ({emp.department})
               </option>
             ))}
           </select>

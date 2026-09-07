@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { todayRiyadh, riyadhDayRangeUtc, formatTime, formatDateOnly } from '../lib/format'
@@ -18,9 +18,29 @@ interface InspectionRow {
 }
 
 interface FailedAnswer {
+  inspection_id: string
   item_text_snapshot: string
   note: string | null
   inspections: { equipment: { name: string; tag_number: string } | null } | null
+}
+
+interface ReportData {
+  inspections: InspectionRow[]
+  failed: FailedAnswer[]
+  totalActive: number
+}
+
+const ALL = '__all__'
+
+/** Active units per factory — the coverage denominator, and the filter's options. */
+async function fetchFactoryCounts() {
+  const { data, error } = await supabase.from('equipment').select('location').eq('is_active', true)
+  if (error) throw error
+  const counts: Record<string, number> = {}
+  for (const row of data ?? []) {
+    if (row.location) counts[row.location] = (counts[row.location] ?? 0) + 1
+  }
+  return counts
 }
 
 async function fetchDailyReport(from: string, to: string) {
@@ -38,7 +58,9 @@ async function fetchDailyReport(from: string, to: string) {
       .order('inspected_at', { ascending: true }),
     supabase
       .from('inspection_answers')
-      .select('item_text_snapshot, note, inspections!inner(inspected_at, equipment(name, tag_number))')
+      .select(
+        'inspection_id, item_text_snapshot, note, inspections!inner(inspected_at, equipment(name, tag_number))',
+      )
       .eq('result', 'not_ok')
       .gte('inspections.inspected_at', start)
       .lt('inspections.inspected_at', end),
@@ -52,12 +74,13 @@ async function fetchDailyReport(from: string, to: string) {
     inspections: (insRes.data ?? []) as unknown as InspectionRow[],
     failed: (failedRes.data ?? []) as unknown as FailedAnswer[],
     totalActive: totalRes.count ?? 0,
-  }
+  } satisfies ReportData
 }
 
 export function DailyReportPage() {
   const [from, setFrom] = useState(todayRiyadh())
   const [to, setTo] = useState(todayRiyadh())
+  const [factory, setFactory] = useState(ALL)
   // guard against an inverted range
   const start = from <= to ? from : to
   const end = from <= to ? to : from
@@ -66,6 +89,25 @@ export function DailyReportPage() {
     queryKey: ['daily-report', start, end],
     queryFn: () => fetchDailyReport(start, end),
   })
+
+  const factoriesQuery = useQuery({
+    queryKey: ['report-factory-counts'],
+    queryFn: fetchFactoryCounts,
+  })
+
+  // narrowing to one factory narrows the coverage denominator with it, so the
+  // percentage keeps answering "of that factory's units"
+  const view = useMemo<ReportData | undefined>(() => {
+    if (!data) return undefined
+    if (factory === ALL) return data
+    const inspections = data.inspections.filter((i) => i.equipment?.location === factory)
+    const keep = new Set(inspections.map((i) => i.id))
+    return {
+      inspections,
+      failed: data.failed.filter((f) => keep.has(f.inspection_id)),
+      totalActive: factoriesQuery.data?.[factory] ?? 0,
+    }
+  }, [data, factory, factoriesQuery.data])
 
   return (
     <div className="space-y-4">
@@ -80,7 +122,7 @@ export function DailyReportPage() {
             {t.dailyReport.print}
           </button>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.from}</span>
             <input type="date" dir="ltr" className={inputCls} value={from} max={todayRiyadh()} onChange={(e) => setFrom(e.target.value)} />
@@ -88,6 +130,17 @@ export function DailyReportPage() {
           <label className="block">
             <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.to}</span>
             <input type="date" dir="ltr" className={inputCls} value={to} max={todayRiyadh()} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <label className="col-span-2 block md:col-span-1">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.factory}</span>
+            <select className={inputCls} value={factory} onChange={(e) => setFactory(e.target.value)}>
+              <option value={ALL}>{t.dailyReport.allFactories}</option>
+              {Object.keys(factoriesQuery.data ?? {}).sort().map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
       </div>
@@ -97,7 +150,12 @@ export function DailyReportPage() {
       ) : error ? (
         <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
       ) : (
-        <ReportBody from={start} to={end} data={data} />
+        <ReportBody
+          from={start}
+          to={end}
+          factory={factory === ALL ? null : factory}
+          data={view ?? data}
+        />
       )}
     </div>
   )
@@ -106,11 +164,13 @@ export function DailyReportPage() {
 function ReportBody({
   from,
   to,
+  factory,
   data,
 }: {
   from: string
   to: string
-  data: { inspections: InspectionRow[]; failed: FailedAnswer[]; totalActive: number }
+  factory: string | null
+  data: ReportData
 }) {
   const single = from === to
   const { inspections, failed, totalActive } = data
@@ -143,6 +203,9 @@ function ReportBody({
           </p>
           <p className="text-sm text-slate-600" dir="ltr">
             {single ? formatDateOnly(from) : `${formatDateOnly(from)} — ${formatDateOnly(to)}`}
+          </p>
+          <p className="text-sm font-bold text-slate-700">
+            {t.dailyReport.factory}: {factory ?? t.dailyReport.allFactories}
           </p>
         </div>
       </div>
@@ -191,7 +254,7 @@ function ReportBody({
               </div>
             </Card>
 
-            <Card>
+            <Card className={factory ? 'hidden' : undefined}>
               <p className="mb-3 text-sm font-bold text-slate-700">{t.dailyReport.byFactory}</p>
               <div className="space-y-2">
                 {factoryRows.map(([loc, row]) => {

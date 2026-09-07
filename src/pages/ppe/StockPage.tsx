@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { StockLevel, StockMovement } from '../../lib/domain'
@@ -13,6 +12,7 @@ import {
   Badge,
   Modal,
   Field,
+  EmptyState,
   inputCls,
   btnPrimary,
   btnSecondary,
@@ -137,16 +137,43 @@ function MovementModal({
   )
 }
 
+const ALL = '__all__'
+
 export function StockPage() {
+  const { role } = useAuth()
+  const canWrite = role === 'storekeeper' || role === 'admin'
   const [modal, setModal] = useState<'in' | 'adjust' | null>(null)
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState(ALL)
+  const [lowOnly, setLowOnly] = useState(false)
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['ppe-stock'],
     queryFn: fetchStock,
   })
 
+  const categories = useMemo(
+    () => [...new Set((data?.levels ?? []).map((l) => l.category || '—'))].sort(),
+    [data],
+  )
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return (data?.levels ?? []).filter(
+      (l) =>
+        (category === ALL || (l.category || '—') === category) &&
+        (!lowOnly || l.below_min) &&
+        (!q ||
+          (l.item_name ?? '').toLowerCase().includes(q) ||
+          (l.sku ?? '').toLowerCase().includes(q)),
+    )
+  }, [data, search, category, lowOnly])
+
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+
+  const totalPieces = data.levels.reduce((sum, l) => sum + (l.current_qty ?? 0), 0)
+  const lowCount = data.levels.filter((l) => l.below_min).length
 
   const variantName = (id: string) => {
     const l = data.levels.find((x) => x.variant_id === id)
@@ -157,19 +184,43 @@ export function StockPage() {
     <div className="space-y-4">
       <PageHeader
         title={t.stock.title}
-        action={
-          <Link to="/ppe/items" className="text-sm font-bold text-teal-700">
-            {t.stock.manageItems}
-          </Link>
-        }
+        subtitle={`${data.levels.length} ${t.stock.linesSuffix} · ${totalPieces} ${t.stock.piecesSuffix}`}
       />
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
-          {t.stock.stockIn}
-        </button>
-        <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
-          {t.stock.adjust}
+      {canWrite && (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
+            {t.stock.stockIn}
+          </button>
+          <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
+            {t.stock.adjust}
+          </button>
+        </div>
+      )}
+
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+        <input
+          className={inputCls}
+          placeholder={t.stock.searchPlaceholder}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value={ALL}>{t.common.all}</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          onClick={() => setLowOnly((v) => !v)}
+          className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+            lowOnly ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
+          }`}
+        >
+          {t.stock.belowMin} ({lowCount})
         </button>
       </div>
 
@@ -184,7 +235,7 @@ export function StockPage() {
             </tr>
           </thead>
           <tbody>
-            {data.levels.map((l) => (
+            {shown.map((l) => (
               <tr
                 key={l.variant_id}
                 className={`border-b border-slate-100 last:border-0 ${
@@ -212,6 +263,7 @@ export function StockPage() {
             ))}
           </tbody>
         </table>
+        {shown.length === 0 && <EmptyState message={t.common.noData} />}
       </Card>
 
       <h2 className="text-base font-bold text-slate-700">{t.stock.movements}</h2>

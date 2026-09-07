@@ -86,26 +86,47 @@ export type Database = {
         Row: {
           created_at: string
           department: string
-          emp_code: string
+          emp_code: string | null
+          factory: string
           id: string
           is_active: boolean
+          job_title: string
           name: string
+          note: string
+          size_jeans: string
+          size_shirt: string
+          size_shoe: string
+          size_trouser: string
         }
         Insert: {
           created_at?: string
           department: string
-          emp_code: string
+          emp_code?: string | null
+          factory?: string
           id?: string
           is_active?: boolean
+          job_title?: string
           name: string
+          note?: string
+          size_jeans?: string
+          size_shirt?: string
+          size_shoe?: string
+          size_trouser?: string
         }
         Update: {
           created_at?: string
           department?: string
-          emp_code?: string
+          emp_code?: string | null
+          factory?: string
           id?: string
           is_active?: boolean
+          job_title?: string
           name?: string
+          note?: string
+          size_jeans?: string
+          size_shirt?: string
+          size_shoe?: string
+          size_trouser?: string
         }
         Relationships: []
       }
@@ -439,7 +460,9 @@ export type Database = {
       ppe_issues: {
         Row: {
           created_at: string
+          department: string
           employee_id: string
+          factory: string
           id: string
           issued_at: string
           issued_by: string
@@ -447,7 +470,9 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          department?: string
           employee_id: string
+          factory?: string
           id?: string
           issued_at?: string
           issued_by: string
@@ -455,7 +480,9 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          department?: string
           employee_id?: string
+          factory?: string
           id?: string
           issued_at?: string
           issued_by?: string
@@ -667,6 +694,28 @@ export type Database = {
       }
     }
     Views: {
+      v_ppe_issue_log: {
+        Row: {
+          category: string | null
+          department: string | null
+          emp_code: string | null
+          employee_id: string | null
+          employee_name: string | null
+          factory: string | null
+          is_returnable: boolean | null
+          issue_id: string | null
+          issued_at: string | null
+          issued_by_name: string | null
+          item_id: string | null
+          item_name: string | null
+          line_id: string | null
+          qty: number | null
+          size_label: string | null
+          status: string | null
+          variant_id: string | null
+        }
+        Relationships: []
+      }
       v_stock_levels: {
         Row: {
           below_min: boolean | null

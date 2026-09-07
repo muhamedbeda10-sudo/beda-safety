@@ -13,6 +13,14 @@ import { QrLabelPage } from './pages/QrLabelPage'
 import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { HolidaysPage } from './pages/admin/HolidaysPage'
+import { StoreShell } from './pages/ppe/StoreShell'
+import { StockPage } from './pages/ppe/StockPage'
+import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
+import { IssuePage } from './pages/ppe/IssuePage'
+import { IssueSlipPage } from './pages/ppe/IssueSlipPage'
+import { ReturnsPage } from './pages/ppe/ReturnsPage'
+import { EmployeesPage } from './pages/ppe/EmployeesPage'
+import { StoreReportPage } from './pages/ppe/StoreReportPage'
 
 // the QR-scanner library is heavy — load it only when scanning
 const ScanPage = lazy(() =>
@@ -74,6 +82,76 @@ export default function App() {
                     element={
                       <RequireRole roles={['supervisor', 'admin']}>
                         <DailyReportPage />
+                      </RequireRole>
+                    }
+                  />
+
+                  {/* the store: read for supervisors, write for the storekeeper */}
+                  <Route
+                    path="/store"
+                    element={
+                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                        <StoreShell>
+                          <StockPage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/items"
+                    element={
+                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                        <StoreShell>
+                          <PpeItemsPage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/employees"
+                    element={
+                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                        <StoreShell>
+                          <EmployeesPage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/report"
+                    element={
+                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                        <StoreShell>
+                          <StoreReportPage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/issue"
+                    element={
+                      <RequireRole roles={['storekeeper', 'admin']}>
+                        <StoreShell>
+                          <IssuePage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/returns"
+                    element={
+                      <RequireRole roles={['storekeeper', 'admin']}>
+                        <StoreShell>
+                          <ReturnsPage />
+                        </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/issues/:id/slip"
+                    element={
+                      <RequireRole roles={['storekeeper', 'admin']}>
+                        <IssueSlipPage />
                       </RequireRole>
                     }
                   />

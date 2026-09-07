@@ -52,25 +52,49 @@ export function IssuePage() {
   })
 
   const [employeeId, setEmployeeId] = useState('')
+  const [empSearch, setEmpSearch] = useState('')
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<DraftLine[]>([])
   const [nextKey, setNextKey] = useState(1)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const items = useMemo(() => {
-    if (!data) return []
-    const seen = new Map<string, string>()
-    for (const l of data.levels) {
-      if (l.item_id && l.item_name && !seen.has(l.item_id)) seen.set(l.item_id, l.item_name)
+  // items grouped by category, so the 45-line catalogue reads as
+  // "PPE" and "Uniform" rather than one long alphabetical run
+  const groups = useMemo(() => {
+    const seen = new Map<string, { id: string; name: string; category: string }>()
+    for (const l of data?.levels ?? []) {
+      if (l.item_id && l.item_name && !seen.has(l.item_id)) {
+        seen.set(l.item_id, { id: l.item_id, name: l.item_name, category: l.category || '—' })
+      }
     }
-    return [...seen.entries()].map(([id, name]) => ({ id, name }))
+    const byCategory = new Map<string, { id: string; name: string }[]>()
+    for (const it of seen.values()) {
+      const list = byCategory.get(it.category) ?? []
+      list.push({ id: it.id, name: it.name })
+      byCategory.set(it.category, list)
+    }
+    return [...byCategory.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [data])
+
+  const matches = useMemo(() => {
+    const term = empSearch.trim().toLowerCase()
+    if (!term) return []
+    return (data?.employees ?? [])
+      .filter(
+        (e) =>
+          e.name.toLowerCase().includes(term) ||
+          (e.emp_code ?? '').toLowerCase().includes(term) ||
+          e.department.toLowerCase().includes(term),
+      )
+      .slice(0, 12)
+  }, [data, empSearch])
 
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
   const levelByVariant = new Map(data.levels.map((l) => [l.variant_id, l]))
+  const employee = data.employees.find((e) => e.id === employeeId)
 
   function addLine() {
     setLines((prev) => [...prev, { key: nextKey, itemId: '', variantId: '', qty: '1' }])
@@ -116,7 +140,7 @@ export function IssuePage() {
     await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
     await queryClient.invalidateQueries({ queryKey: ['ppe-issue-data'] })
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
-    navigate(`/ppe/issues/${issueId}/slip`)
+    navigate(`/store/issues/${issueId}/slip`)
   }
 
   return (
@@ -124,21 +148,84 @@ export function IssuePage() {
       <PageHeader title={t.issue.title} />
 
       <Card>
-        <Field label={t.issue.employee}>
-          <select
-            required
-            className={inputCls}
-            value={employeeId}
-            onChange={(e) => setEmployeeId(e.target.value)}
-          >
-            <option value="">{t.issue.pickEmployee}</option>
-            {data.employees.map((emp) => (
-              <option key={emp.id} value={emp.id}>
-                {emp.emp_code} — {emp.name} ({emp.department})
-              </option>
-            ))}
-          </select>
-        </Field>
+        {employee ? (
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-bold text-slate-800">
+                {employee.name}
+                {employee.emp_code && (
+                  <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                    {employee.emp_code}
+                  </span>
+                )}
+              </p>
+              <p className="text-sm text-slate-500">
+                {employee.factory && (
+                  <span className="font-semibold text-teal-700">{employee.factory}</span>
+                )}
+                {employee.factory && ' · '}
+                {employee.department}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {(
+                  [
+                    [t.employees.sizeShirt, employee.size_shirt],
+                    [t.employees.sizeTrouser, employee.size_trouser],
+                    [t.employees.sizeJeans, employee.size_jeans],
+                    [t.employees.sizeShoe, employee.size_shoe],
+                  ] as const
+                )
+                  .filter(([, v]) => v)
+                  .map(([label, v]) => (
+                    <span
+                      key={label}
+                      className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600"
+                    >
+                      {label} <span className="font-extrabold text-slate-800">{v}</span>
+                    </span>
+                  ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="shrink-0 text-sm font-bold text-teal-700"
+              onClick={() => {
+                setEmployeeId('')
+                setEmpSearch('')
+              }}
+            >
+              {t.issue.changeEmployee}
+            </button>
+          </div>
+        ) : (
+          <Field label={t.issue.employee} hint={t.issue.searchHint}>
+            <input
+              className={inputCls}
+              placeholder={t.issue.pickEmployee}
+              value={empSearch}
+              onChange={(e) => setEmpSearch(e.target.value)}
+            />
+            {matches.length > 0 && (
+              <ul className="mt-2 max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
+                {matches.map((emp) => (
+                  <li key={emp.id}>
+                    <button
+                      type="button"
+                      className="w-full px-3 py-2 text-start hover:bg-slate-50"
+                      onClick={() => setEmployeeId(emp.id)}
+                    >
+                      <span className="block font-semibold text-slate-800">{emp.name}</span>
+                      <span className="block text-xs text-slate-500">
+                        {emp.factory && `${emp.factory} · `}
+                        {emp.department}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Field>
+        )}
       </Card>
 
       {lines.length === 0 ? (
@@ -161,10 +248,14 @@ export function IssuePage() {
                     }
                   >
                     <option value="">—</option>
-                    {items.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name}
-                      </option>
+                    {groups.map(([category, list]) => (
+                      <optgroup key={category} label={category}>
+                        {list.map((it) => (
+                          <option key={it.id} value={it.id}>
+                            {it.name}
+                          </option>
+                        ))}
+                      </optgroup>
                     ))}
                   </select>
                 </Field>

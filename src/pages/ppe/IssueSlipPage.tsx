@@ -19,7 +19,7 @@ async function fetchSlip(issueId: string) {
   const [issueRes, linesRes] = await Promise.all([
     supabase
       .from('ppe_issues')
-      .select('id, issued_at, note, employees(emp_code, name, department), profiles(name)')
+      .select('id, issued_at, note, factory, employees(emp_code, name, department, factory), profiles(name)')
       .eq('id', issueId)
       .maybeSingle(),
     supabase
@@ -51,7 +51,12 @@ export function IssueSlipPage() {
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
   const { issue, lines } = data
-  const employee = issue.employees as { emp_code: string; name: string; department: string } | null
+  const employee = issue.employees as {
+    emp_code: string | null
+    name: string
+    department: string
+    factory: string
+  } | null
   const issuer = issue.profiles as { name: string } | null
 
   return (
@@ -59,7 +64,7 @@ export function IssueSlipPage() {
       <div className="no-print flex items-center justify-between">
         <p className="font-bold text-emerald-700">{t.issue.success}</p>
         <div className="flex gap-2">
-          <Link to="/ppe/issue" className={btnSecondary}>
+          <Link to="/store/issue" className={btnSecondary}>
             {t.issue.title}
           </Link>
           <button type="button" className={btnPrimary} onClick={() => window.print()}>
@@ -85,12 +90,17 @@ export function IssueSlipPage() {
           <p>
             <span className="text-slate-500">{t.issue.slip.employee}:</span>{' '}
             <b>
-              {employee?.name} ({employee?.emp_code})
+              {employee?.name}
+              {employee?.emp_code ? ` (${employee.emp_code})` : ''}
             </b>
           </p>
           <p>
             <span className="text-slate-500">{t.issue.slip.department}:</span>{' '}
             <b>{employee?.department}</b>
+          </p>
+          <p>
+            <span className="text-slate-500">{t.issue.slip.factory}:</span>{' '}
+            <b>{issue.factory || employee?.factory || '—'}</b>
           </p>
           <p className="col-span-2">
             <span className="text-slate-500">{t.issue.slip.issuedBy}:</span> <b>{issuer?.name}</b>

@@ -40,6 +40,11 @@ const icons = {
       <path d="M4 19V5m0 14h16M8 15V9m4 6V6m4 9v-4" />
     </svg>
   ),
+  store: (
+    <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
+      <path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3M3 9h18M3 9l1.2 10a1 1 0 0 0 1 .9h13.6a1 1 0 0 0 1-.9L21 9M9 13h6" />
+    </svg>
+  ),
   settings: (
     <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -54,12 +59,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const canInspect = role === 'inspector' || role === 'supervisor' || role === 'admin'
   const canReport = role === 'supervisor' || role === 'admin'
+  const canStore = role === 'supervisor' || role === 'storekeeper' || role === 'admin'
 
   const items: NavItem[] = [{ to: '/', label: t.nav.home, icon: icons.dashboard }]
   if (canInspect) {
     items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
+  if (canStore) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
   if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
 
   // admin settings sit apart from the main tabs — a gear pinned to the far right
