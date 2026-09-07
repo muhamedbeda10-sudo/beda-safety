@@ -2,7 +2,6 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { Employee } from '../../lib/domain'
-import { useAuth } from '../../auth/AuthProvider'
 import {
   Card,
   Spinner,
@@ -173,8 +172,6 @@ function SizeChip({ label, value }: { label: string; value: string }) {
 }
 
 export function EmployeesPage() {
-  const { role } = useAuth()
-  const canWrite = role === 'storekeeper' || role === 'admin'
   const [showAdd, setShowAdd] = useState(false)
   const [editTarget, setEditTarget] = useState<Employee | null>(null)
   const [search, setSearch] = useState('')
@@ -224,11 +221,9 @@ export function EmployeesPage() {
         title={t.employees.title}
         subtitle={`${filtered.length} ${t.employees.countSuffix}`}
         action={
-          canWrite ? (
-            <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
-              {t.employees.addEmployee}
-            </button>
-          ) : undefined
+          <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
+            {t.employees.addEmployee}
+          </button>
         }
       />
 
@@ -283,7 +278,7 @@ export function EmployeesPage() {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 {!emp.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
-                {canWrite && (
+                {(
                   <button
                     type="button"
                     className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"

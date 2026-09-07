@@ -86,11 +86,11 @@ export default function App() {
                     }
                   />
 
-                  {/* the store: read for supervisors, write for the storekeeper */}
+                  {/* the store — administrators only */}
                   <Route
                     path="/store"
                     element={
-                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <StockPage />
                         </StoreShell>
@@ -100,7 +100,7 @@ export default function App() {
                   <Route
                     path="/store/items"
                     element={
-                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <PpeItemsPage />
                         </StoreShell>
@@ -110,7 +110,7 @@ export default function App() {
                   <Route
                     path="/store/employees"
                     element={
-                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <EmployeesPage />
                         </StoreShell>
@@ -120,7 +120,7 @@ export default function App() {
                   <Route
                     path="/store/report"
                     element={
-                      <RequireRole roles={['supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <StoreReportPage />
                         </StoreShell>
@@ -130,7 +130,7 @@ export default function App() {
                   <Route
                     path="/store/issue"
                     element={
-                      <RequireRole roles={['storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <IssuePage />
                         </StoreShell>
@@ -140,7 +140,7 @@ export default function App() {
                   <Route
                     path="/store/returns"
                     element={
-                      <RequireRole roles={['storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <StoreShell>
                           <ReturnsPage />
                         </StoreShell>
@@ -150,7 +150,7 @@ export default function App() {
                   <Route
                     path="/store/issues/:id/slip"
                     element={
-                      <RequireRole roles={['storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <IssueSlipPage />
                       </RequireRole>
                     }

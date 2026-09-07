@@ -140,8 +140,6 @@ function MovementModal({
 const ALL = '__all__'
 
 export function StockPage() {
-  const { role } = useAuth()
-  const canWrite = role === 'storekeeper' || role === 'admin'
   const [modal, setModal] = useState<'in' | 'adjust' | null>(null)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(ALL)
@@ -187,16 +185,14 @@ export function StockPage() {
         subtitle={`${data.levels.length} ${t.stock.linesSuffix} · ${totalPieces} ${t.stock.piecesSuffix}`}
       />
 
-      {canWrite && (
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
-            {t.stock.stockIn}
-          </button>
-          <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
-            {t.stock.adjust}
-          </button>
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
+          {t.stock.stockIn}
+        </button>
+        <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
+          {t.stock.adjust}
+        </button>
+      </div>
 
       <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <input

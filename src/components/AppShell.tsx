@@ -59,18 +59,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const canInspect = role === 'inspector' || role === 'supervisor' || role === 'admin'
   const canReport = role === 'supervisor' || role === 'admin'
-  const canStore = role === 'supervisor' || role === 'storekeeper' || role === 'admin'
 
   const items: NavItem[] = [{ to: '/', label: t.nav.home, icon: icons.dashboard }]
   if (canInspect) {
     items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
-  if (canStore) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
   if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
 
   // admin settings sit apart from the main tabs — a gear pinned to the far right
   const isAdmin = role === 'admin'
+  if (isAdmin) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
   const settingsItem: NavItem = { to: '/more', label: t.nav.settings, icon: icons.settings }
   const mobileItems = isAdmin ? [...items, settingsItem] : items
 

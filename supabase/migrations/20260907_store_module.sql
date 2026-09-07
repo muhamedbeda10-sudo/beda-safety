@@ -147,13 +147,16 @@ left join public.profiles p on p.id = i.issued_by;
 
 grant select on public.v_ppe_issue_log to authenticated;
 
--- Supervisors run the store report but never write to it.
+-- Reading the issue log stays where writing to it is: the storekeeper role
+-- and administrators. (Supervisors were briefly included here so they could
+-- run the store report; the store is an administrator's section, so they are
+-- not — applied as migration `store_admin_only_reads`.)
 drop policy if exists ppe_issues_select_sk on public.ppe_issues;
 create policy ppe_issues_select_sk on public.ppe_issues
   for select to authenticated
-  using (public.fn_current_role() = any (array['supervisor', 'storekeeper', 'admin']));
+  using (public.fn_current_role() = any (array['storekeeper', 'admin']));
 
 drop policy if exists ppe_issue_lines_select_sk on public.ppe_issue_lines;
 create policy ppe_issue_lines_select_sk on public.ppe_issue_lines
   for select to authenticated
-  using (public.fn_current_role() = any (array['supervisor', 'storekeeper', 'admin']));
+  using (public.fn_current_role() = any (array['storekeeper', 'admin']));
