@@ -16,7 +16,7 @@ import { HolidaysPage } from './pages/admin/HolidaysPage'
 import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
-import { IssuePage } from './pages/ppe/IssuePage'
+import { RequestsPage } from './pages/ppe/RequestsPage'
 import { IssueSlipPage } from './pages/ppe/IssueSlipPage'
 import { ReturnsPage } from './pages/ppe/ReturnsPage'
 import { EmployeesPage } from './pages/ppe/EmployeesPage'
@@ -128,11 +128,11 @@ export default function App() {
                     }
                   />
                   <Route
-                    path="/store/issue"
+                    path="/store/requests"
                     element={
                       <RequireRole roles={['admin']}>
                         <StoreShell>
-                          <IssuePage />
+                          <RequestsPage />
                         </StoreShell>
                       </RequireRole>
                     }

@@ -115,9 +115,11 @@ function VariantFormModal({
   onClose: () => void
 }) {
   const queryClient = useQueryClient()
+  const [typeName, setTypeName] = useState(existing?.type_name ?? '')
   const [sizeLabel, setSizeLabel] = useState(existing?.size_label ?? '')
   const [sku, setSku] = useState(existing?.sku ?? '')
   const [minStock, setMinStock] = useState(String(existing?.min_stock ?? 0))
+  const [price, setPrice] = useState(String(existing?.unit_price ?? 0))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -127,9 +129,11 @@ function VariantFormModal({
     setBusy(true)
     const payload = {
       ppe_item_id: item.id,
+      type_name: typeName.trim(),
       size_label: sizeLabel.trim(),
       sku: sku.trim(),
       min_stock: Math.max(0, Number(minStock) || 0),
+      unit_price: Math.max(0, Number(price) || 0),
     }
     const result = existing
       ? await supabase.from('ppe_variants').update(payload).eq('id', existing.id)
@@ -150,12 +154,31 @@ function VariantFormModal({
       onClose={onClose}
     >
       <form onSubmit={onSubmit} className="space-y-4">
+        <Field label={t.requests.type} hint={t.ppeItems.typeHint}>
+          <input
+            className={inputCls}
+            value={typeName}
+            onChange={(e) => setTypeName(e.target.value)}
+          />
+        </Field>
         <Field label={t.ppeItems.sizeLabel}>
           <input
             required
             className={inputCls}
             value={sizeLabel}
             onChange={(e) => setSizeLabel(e.target.value)}
+          />
+        </Field>
+        <Field label={t.requests.price}>
+          <input
+            required
+            type="number"
+            min="0"
+            step="0.01"
+            dir="ltr"
+            className={inputCls}
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
           />
         </Field>
         <Field label={t.stock.sku} hint={t.ppeItems.skuHint}>
@@ -184,6 +207,65 @@ function VariantFormModal({
         </button>
       </form>
     </Modal>
+  )
+}
+
+/**
+ * One price for a whole type. Sizes of the same make almost always cost the
+ * same, so this is the field you actually reach for; a size that differs can
+ * still be edited on its own row.
+ */
+function TypePrice({
+  item,
+  type,
+  variants,
+}: {
+  item: PpeItem
+  type: string
+  variants: PpeVariant[]
+}) {
+  const queryClient = useQueryClient()
+  const prices = [...new Set(variants.map((v) => Number(v.unit_price)))]
+  const shared = prices.length === 1 ? prices[0] : null
+  const [value, setValue] = useState(shared === null ? '' : String(shared))
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    const next = Math.max(0, Number(value) || 0)
+    if (shared !== null && next === shared) return
+    if (value.trim() === '') return
+    setBusy(true)
+    const { error } = await supabase
+      .from('ppe_variants')
+      .update({ unit_price: next })
+      .eq('ppe_item_id', item.id)
+      .eq('type_name', type)
+    setBusy(false)
+    if (error) {
+      window.alert(dbErrorMessage(error))
+      return
+    }
+    await queryClient.invalidateQueries({ queryKey: ['ppe-items-admin'] })
+    await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
+  }
+
+  return (
+    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+      {t.requests.price}
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        dir="ltr"
+        disabled={busy}
+        placeholder={shared === null ? t.ppeItems.mixedPrice : ''}
+        className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => void save()}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      />
+    </label>
   )
 }
 
@@ -237,31 +319,49 @@ export function PpeItemsPage() {
               </button>
             </div>
 
-            <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
-              <p className="text-xs font-bold text-slate-500">{t.ppeItems.variants}</p>
-              {variants.map((v) => (
-                <div
-                  key={v.id}
-                  className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
-                >
-                  <span className="font-semibold text-slate-700">
-                    {v.size_label}
-                    <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
-                      {v.sku}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-3">
-                    <span className="text-xs text-slate-500">
-                      {t.ppeItems.minStock}: {v.min_stock}
-                    </span>
-                    <button
-                      type="button"
-                      className="text-xs font-bold text-teal-700"
-                      onClick={() => setVariantTarget({ item, variant: v })}
-                    >
-                      {t.common.edit}
-                    </button>
-                  </span>
+            <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+              {[...new Set(variants.map((v) => v.type_name))].map((type) => (
+                <div key={type} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-slate-500">
+                      {type || t.ppeItems.noType}
+                    </p>
+                    <TypePrice
+                      item={item}
+                      type={type}
+                      variants={variants.filter((v) => v.type_name === type)}
+                    />
+                  </div>
+                  {variants
+                    .filter((v) => v.type_name === type)
+                    .map((v) => (
+                      <div
+                        key={v.id}
+                        className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
+                      >
+                        <span className="font-semibold text-slate-700">
+                          {v.size_label}
+                          <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                            {v.sku}
+                          </span>
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <span className="text-xs text-slate-500" dir="ltr">
+                            {Number(v.unit_price) > 0 ? Number(v.unit_price).toFixed(2) : '—'}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {t.ppeItems.minStock}: {v.min_stock}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-xs font-bold text-teal-700"
+                            onClick={() => setVariantTarget({ item, variant: v })}
+                          >
+                            {t.common.edit}
+                          </button>
+                        </span>
+                      </div>
+                    ))}
                 </div>
               ))}
               <button

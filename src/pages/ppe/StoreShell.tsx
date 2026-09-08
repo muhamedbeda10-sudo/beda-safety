@@ -4,7 +4,7 @@ import { t } from '../../i18n/ar'
 
 const TABS = [
   { to: '/store', label: t.storeNav.stock },
-  { to: '/store/issue', label: t.storeNav.issue },
+  { to: '/store/requests', label: t.storeNav.requests },
   { to: '/store/returns', label: t.storeNav.returns },
   { to: '/store/employees', label: t.storeNav.employees },
   { to: '/store/items', label: t.storeNav.items },

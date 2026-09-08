@@ -58,6 +58,11 @@ export type Holiday = Tables<'holidays'>
 export type ProfileMember = Tables<'profile_members'>
 export type StockLevel = Tables<'v_stock_levels'>
 export type PpeIssueLogRow = Tables<'v_ppe_issue_log'>
+export type PpeRequest = Tables<'ppe_requests'>
+export type PpeRequestLineRow = Tables<'v_ppe_request_lines'>
+
+/** Where an issue request has got to. Approved holds stock; done releases it. */
+export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'
 
 /** Answer payload sent to fn_submit_inspection */
 export interface AnswerInput {
@@ -76,7 +81,7 @@ export interface EquipmentAnswerInput {
   photo_url?: string
 }
 
-/** Line payload sent to fn_issue_ppe */
+/** Line payload sent to fn_create_ppe_request */
 export interface IssueLineInput {
   ppe_variant_id: string
   qty: number

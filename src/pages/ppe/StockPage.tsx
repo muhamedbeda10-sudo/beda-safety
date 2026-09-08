@@ -10,14 +10,16 @@ import {
   ErrorBox,
   PageHeader,
   Badge,
+  EmptyState,
   Modal,
   Field,
-  EmptyState,
   inputCls,
   btnPrimary,
   btnSecondary,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
+
+const ALL = '__all__'
 
 async function fetchStock() {
   const [levelsRes, movesRes] = await Promise.all([
@@ -26,6 +28,7 @@ async function fetchStock() {
       .select('*')
       .eq('item_active', true)
       .order('item_name')
+      .order('type_name')
       .order('size_label'),
     supabase
       .from('stock_movements')
@@ -39,6 +42,13 @@ async function fetchStock() {
     levels: (levelsRes.data ?? []) as StockLevel[],
     movements: (movesRes.data ?? []) as StockMovement[],
   }
+}
+
+/** "item — type — size", leaving out the placeholder levels. */
+function label(l: Pick<StockLevel, 'item_name' | 'type_name' | 'size_label'>) {
+  return [l.item_name, l.type_name || null, l.size_label === 'One size' ? null : l.size_label]
+    .filter(Boolean)
+    .join(' — ')
 }
 
 function MovementModal({
@@ -107,15 +117,12 @@ function MovementModal({
           >
             {levels.map((l) => (
               <option key={l.variant_id} value={l.variant_id!}>
-                {l.item_name} — {l.size_label} ({t.stock.current}: {l.current_qty})
+                {label(l)} ({t.stock.current}: {l.current_qty})
               </option>
             ))}
           </select>
         </Field>
-        <Field
-          label={t.common.quantity}
-          hint={mode === 'adjust' ? t.stock.adjustHint : undefined}
-        >
+        <Field label={t.common.quantity} hint={mode === 'adjust' ? t.stock.adjustHint : undefined}>
           <input
             required
             type="number"
@@ -137,7 +144,48 @@ function MovementModal({
   )
 }
 
-const ALL = '__all__'
+/** The minimum is set here, because this is the screen where you notice it. */
+function MinCell({ level }: { level: StockLevel }) {
+  const queryClient = useQueryClient()
+  const [value, setValue] = useState(String(level.min_stock ?? 0))
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    const next = Math.max(0, Number(value) || 0)
+    if (next === (level.min_stock ?? 0)) {
+      setValue(String(level.min_stock ?? 0))
+      return
+    }
+    setBusy(true)
+    const { error } = await supabase
+      .from('ppe_variants')
+      .update({ min_stock: next })
+      .eq('id', level.variant_id!)
+    setBusy(false)
+    if (error) {
+      window.alert(dbErrorMessage(error))
+      setValue(String(level.min_stock ?? 0))
+      return
+    }
+    await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
+    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+  }
+
+  return (
+    <input
+      type="number"
+      min="0"
+      step="1"
+      dir="ltr"
+      disabled={busy}
+      className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={() => void save()}
+      onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+    />
+  )
+}
 
 export function StockPage() {
   const [modal, setModal] = useState<'in' | 'adjust' | null>(null)
@@ -163,6 +211,7 @@ export function StockPage() {
         (!lowOnly || l.below_min) &&
         (!q ||
           (l.item_name ?? '').toLowerCase().includes(q) ||
+          (l.type_name ?? '').toLowerCase().includes(q) ||
           (l.sku ?? '').toLowerCase().includes(q)),
     )
   }, [data, search, category, lowOnly])
@@ -170,20 +219,42 @@ export function StockPage() {
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
-  const totalPieces = data.levels.reduce((sum, l) => sum + (l.current_qty ?? 0), 0)
-  const lowCount = data.levels.filter((l) => l.below_min).length
+  const onHand = data.levels.reduce((s, l) => s + (l.current_qty ?? 0), 0)
+  const reserved = data.levels.reduce((s, l) => s + (l.reserved_qty ?? 0), 0)
+  const value = data.levels.reduce(
+    (s, l) => s + (l.current_qty ?? 0) * Number(l.unit_price ?? 0),
+    0,
+  )
+  const low = data.levels.filter((l) => l.below_min)
 
   const variantName = (id: string) => {
     const l = data.levels.find((x) => x.variant_id === id)
-    return l ? `${l.item_name} — ${l.size_label}` : id.slice(0, 8)
+    return l ? label(l) : id.slice(0, 8)
   }
 
   return (
     <div className="space-y-4">
       <PageHeader
         title={t.stock.title}
-        subtitle={`${data.levels.length} ${t.stock.linesSuffix} · ${totalPieces} ${t.stock.piecesSuffix}`}
+        subtitle={`${data.levels.length} ${t.stock.linesSuffix} · ${onHand} ${t.stock.piecesSuffix}${
+          value > 0 ? ` · ${value.toFixed(2)}` : ''
+        }`}
       />
+
+      {low.length > 0 && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
+          <p className="font-bold text-amber-900">
+            ⚠ {t.stock.lowAlarm.replace('{n}', String(low.length))}
+          </p>
+          <p className="mt-1 text-sm text-amber-800">
+            {low
+              .slice(0, 4)
+              .map((l) => `${label(l)} (${l.available_qty}/${l.min_stock})`)
+              .join(' · ')}
+            {low.length > 4 && ` … +${low.length - 4}`}
+          </p>
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
@@ -216,7 +287,7 @@ export function StockPage() {
             lowOnly ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
           }`}
         >
-          {t.stock.belowMin} ({lowCount})
+          {t.stock.belowMin} ({low.length})
         </button>
       </div>
 
@@ -225,20 +296,22 @@ export function StockPage() {
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-start text-slate-600">
               <th className="px-3 py-2.5 text-start font-bold">{t.stock.item}</th>
+              <th className="px-3 py-2.5 text-start font-bold">{t.requests.type}</th>
               <th className="px-3 py-2.5 text-start font-bold">{t.stock.size}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.stock.current}</th>
+              <th className="px-3 py-2.5 text-center font-bold">{t.stock.onHand}</th>
+              <th className="px-3 py-2.5 text-center font-bold">{t.stock.reserved}</th>
+              <th className="px-3 py-2.5 text-center font-bold">{t.stock.available}</th>
               <th className="px-3 py-2.5 text-center font-bold">{t.stock.minStock}</th>
+              <th className="px-3 py-2.5 text-center font-bold">{t.requests.price}</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((l) => (
               <tr
                 key={l.variant_id}
-                className={`border-b border-slate-100 last:border-0 ${
-                  l.below_min ? 'bg-amber-50' : ''
-                }`}
+                className={`border-b border-slate-100 last:border-0 ${l.below_min ? 'bg-amber-50' : ''}`}
               >
-                <td className="px-3 py-2.5 font-semibold text-slate-800">
+                <td className="px-3 py-2 font-semibold text-slate-800">
                   {l.item_name}
                   {l.below_min && (
                     <span className="ms-2">
@@ -246,21 +319,41 @@ export function StockPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2.5 text-slate-600">{l.size_label}</td>
-                <td
-                  className={`px-3 py-2.5 text-center font-extrabold ${
-                    l.below_min ? 'text-amber-700' : 'text-slate-800'
-                  }`}
-                >
+                <td className="px-3 py-2 text-slate-600">{l.type_name || '—'}</td>
+                <td className="px-3 py-2 text-slate-500">
+                  {l.size_label === 'One size' ? '—' : l.size_label}
+                </td>
+                <td className="px-3 py-2 text-center font-extrabold text-slate-800">
                   {l.current_qty}
                 </td>
-                <td className="px-3 py-2.5 text-center text-slate-500">{l.min_stock}</td>
+                <td className="px-3 py-2 text-center text-slate-500">
+                  {l.reserved_qty ? l.reserved_qty : '—'}
+                </td>
+                <td
+                  className={`px-3 py-2 text-center font-extrabold ${
+                    l.below_min ? 'text-amber-700' : 'text-teal-700'
+                  }`}
+                >
+                  {l.available_qty}
+                </td>
+                <td className="px-3 py-2 text-center">
+                  <MinCell level={l} />
+                </td>
+                <td className="px-3 py-2 text-center text-slate-600" dir="ltr">
+                  {Number(l.unit_price ?? 0) > 0 ? Number(l.unit_price).toFixed(2) : '—'}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
         {shown.length === 0 && <EmptyState message={t.common.noData} />}
       </Card>
+
+      {reserved > 0 && (
+        <p className="text-xs text-slate-500">
+          {t.stock.reservedNote.replace('{n}', String(reserved))}
+        </p>
+      )}
 
       <h2 className="text-base font-bold text-slate-700">{t.stock.movements}</h2>
       <Card className="divide-y divide-slate-100 p-0">

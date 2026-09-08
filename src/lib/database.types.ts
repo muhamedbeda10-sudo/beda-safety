@@ -414,6 +414,7 @@ export type Database = {
           qty: number
           returned_at: string | null
           status: string
+          unit_price: number | null
         }
         Insert: {
           created_at?: string
@@ -423,6 +424,7 @@ export type Database = {
           qty: number
           returned_at?: string | null
           status?: string
+          unit_price?: number | null
         }
         Update: {
           created_at?: string
@@ -456,6 +458,42 @@ export type Database = {
             referencedColumns: ["variant_id"]
           },
         ]
+      }
+      ppe_requests: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          department: string
+          doc_no: number
+          done_at: string | null
+          done_by: string | null
+          employee_id: string | null
+          factory: string
+          id: string
+          issue_id: string | null
+          note: string | null
+          reject_reason: string | null
+          requested_at: string
+          requested_by: string
+          status: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
+      }
+      ppe_request_lines: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          ppe_variant_id: string
+          qty: number
+          request_id: string
+        }
+        Insert: never
+        Update: never
+        Relationships: []
       }
       ppe_issues: {
         Row: {
@@ -543,6 +581,8 @@ export type Database = {
           ppe_item_id: string
           size_label: string
           sku: string
+          type_name: string
+          unit_price: number
         }
         Insert: {
           created_at?: string
@@ -551,6 +591,8 @@ export type Database = {
           ppe_item_id: string
           size_label: string
           sku: string
+          type_name?: string
+          unit_price?: number
         }
         Update: {
           created_at?: string
@@ -559,6 +601,8 @@ export type Database = {
           ppe_item_id?: string
           size_label?: string
           sku?: string
+          type_name?: string
+          unit_price?: number
         }
         Relationships: [
           {
@@ -710,14 +754,19 @@ export type Database = {
           item_name: string | null
           line_id: string | null
           qty: number | null
+          line_cost: number | null
+          price_is_current: boolean | null
           size_label: string | null
           status: string | null
+          type_name: string | null
+          unit_price: number | null
           variant_id: string | null
         }
         Relationships: []
       }
       v_stock_levels: {
         Row: {
+          available_qty: number | null
           below_min: boolean | null
           category: string | null
           current_qty: number | null
@@ -726,9 +775,40 @@ export type Database = {
           item_id: string | null
           item_name: string | null
           min_stock: number | null
+          reserved_qty: number | null
           size_label: string | null
           sku: string | null
+          type_name: string | null
           unit: string | null
+          unit_price: number | null
+          variant_id: string | null
+        }
+        Relationships: []
+      }
+      v_ppe_request_lines: {
+        Row: {
+          approved_at: string | null
+          category: string | null
+          department: string | null
+          doc_no: number | null
+          done_at: string | null
+          employee_id: string | null
+          employee_name: string | null
+          factory: string | null
+          item_id: string | null
+          item_name: string | null
+          line_cost: number | null
+          line_id: string | null
+          qty: number | null
+          reject_reason: string | null
+          request_id: string | null
+          request_note: string | null
+          requested_at: string | null
+          requested_by_name: string | null
+          size_label: string | null
+          status: string | null
+          type_name: string | null
+          unit_price: number | null
           variant_id: string | null
         }
         Relationships: []
@@ -747,6 +827,16 @@ export type Database = {
         Returns: undefined
       }
       fn_update_my_name: { Args: { p_name: string }; Returns: undefined }
+      fn_create_ppe_request: {
+        Args: { p_employee_id: string; p_lines: Json; p_department?: string; p_note?: string }
+        Returns: string
+      }
+      fn_approve_ppe_request: { Args: { p_request_id: string }; Returns: undefined }
+      fn_complete_ppe_request: { Args: { p_request_id: string }; Returns: string }
+      fn_close_ppe_request: {
+        Args: { p_request_id: string; p_reason?: string }
+        Returns: undefined
+      }
       fn_issue_ppe: {
         Args: { p_employee_id: string; p_lines: Json; p_note?: string }
         Returns: string
