@@ -19,14 +19,14 @@ export function Logo({
   return (
     <span dir="ltr" className={`inline-flex flex-col leading-none ${className}`} style={{ fontFamily: LOGO_FONT }}>
       <span className="font-extrabold tracking-tight">
-        <span className={onDark ? 'text-white' : 'text-teal-700'}>LINK</span>
+        <span className={onDark ? 'text-white' : 'text-accent'}>LINK</span>
         <span className="text-brand-red">MISR</span>
       </span>
       {showTagline && (
         <span
           dir="ltr"
           className={`mt-1 flex w-full justify-between text-[0.24em] font-bold uppercase leading-none ${
-            onDark ? 'text-white/75' : 'text-teal-700'
+            onDark ? 'text-white/75' : 'text-accent'
           }`}
         >
           {/* each character spaced evenly so the line spans exactly the logo width */}

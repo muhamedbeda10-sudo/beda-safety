@@ -57,21 +57,21 @@ export function MorePage() {
     <div className="space-y-5">
       <PageHeader title={t.nav.settings} subtitle={t.settings.subtitle} />
 
-      <Card className="divide-y divide-slate-100 p-0">
+      <Card className="divide-y divide-hair p-0">
         {links.map((l) => (
           <Link
             key={l.to}
             to={l.to}
-            className="flex items-center gap-3.5 px-4 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50"
+            className="flex items-center gap-3.5 px-4 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
               {l.icon}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-bold text-slate-800">{l.label}</span>
-              <span className="block text-sm text-slate-500">{l.hint}</span>
+              <span className="block font-bold text-ink">{l.label}</span>
+              <span className="block text-sm text-mute">{l.hint}</span>
             </span>
-            <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 shrink-0 text-slate-300 rtl:rotate-180">
+            <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 shrink-0 text-faint rtl:rotate-180">
               <path d="M9 6l6 6-6 6" />
             </svg>
           </Link>

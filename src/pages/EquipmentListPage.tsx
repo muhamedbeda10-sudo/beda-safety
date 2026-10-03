@@ -116,9 +116,9 @@ export function EquipmentListPage() {
       />
 
       {/* sticky filter bar */}
-      <div className="sticky top-16 z-20 -mx-4 space-y-2.5 bg-slate-50/90 px-4 py-2 backdrop-blur">
+      <div className="sticky top-16 z-20 -mx-4 space-y-2.5 bg-sunken/90 px-4 py-2 backdrop-blur">
         <div className="relative">
-          <svg viewBox="0 0 24 24" {...s} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto h-5 w-5 text-slate-400">
+          <svg viewBox="0 0 24 24" {...s} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto h-5 w-5 text-faint">
             <path d="m21 21-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" />
           </svg>
           <input
@@ -134,7 +134,7 @@ export function EquipmentListPage() {
               type="button"
               onClick={() => setSearch('')}
               aria-label={t.common.close}
-              className="absolute inset-y-0 end-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="absolute inset-y-0 end-2 my-auto flex h-7 w-7 items-center justify-center rounded-full text-faint transition hover:bg-raised hover:text-body"
             >
               <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
                 <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -178,19 +178,19 @@ export function EquipmentListPage() {
             return (
               <Link key={eq.id} to={`/equipment/${eq.id}`} className="block">
                 <div
-                  className={`rounded-2xl border bg-white p-4 shadow-soft transition active:scale-[0.99] ${
-                    overdue ? 'border-red-100 ring-1 ring-red-100' : 'border-slate-100'
+                  className={`rounded-2xl border bg-surface p-4 shadow-soft transition active:scale-[0.99] ${
+                    overdue ? 'border-danger/20 ring-1 ring-danger/20' : 'border-hair'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${overdue ? 'bg-red-50 text-red-600' : 'bg-teal-50 text-teal-700'}`}>
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${overdue ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent'}`}>
                       <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
                         <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9 5 9-5M12 13 3 8m9 5v8" />
                       </svg>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-bold text-slate-900">{eq.name}</p>
-                      <p className="mt-0.5 font-mono text-xs text-slate-400" dir="ltr">
+                      <p className="truncate font-bold text-ink">{eq.name}</p>
+                      <p className="mt-0.5 font-mono text-xs text-faint" dir="ltr">
                         {eq.tag_number} · {eq.location}
                         {eq.area ? ` · ${eq.area}` : ''}
                       </p>
@@ -201,11 +201,11 @@ export function EquipmentListPage() {
                       <Badge tone="slate">{t.common.inactive}</Badge>
                     )}
                   </div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-50 pt-2.5 text-xs">
-                    <span className="text-slate-500">
-                      {t.equipment.nextDue}: <b className="text-slate-700">{formatDateOnly(eq.next_due_date)}</b>
+                  <div className="mt-3 flex items-center justify-between border-t border-hair pt-2.5 text-xs">
+                    <span className="text-mute">
+                      {t.equipment.nextDue}: <b className="text-body">{formatDateOnly(eq.next_due_date)}</b>
                     </span>
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-500">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-mute">
                       <svg viewBox="0 0 24 24" {...s} className="h-4 w-4">
                         <path d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                       </svg>

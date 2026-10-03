@@ -120,11 +120,11 @@ export function EquipmentDetailPage() {
       <Card>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="font-mono text-sm font-extrabold text-teal-700" dir="ltr">
+            <p className="font-mono text-sm font-extrabold text-accent" dir="ltr">
               {equipment.tag_number}
             </p>
-            <p className="text-lg font-extrabold text-slate-800">{equipment.name}</p>
-            <p className="text-sm text-slate-500">
+            <p className="text-lg font-extrabold text-ink">{equipment.name}</p>
+            <p className="text-sm text-mute">
               {t.equipment.factory}: {equipment.location}
               {equipment.area ? ` — ${t.equipment.area}: ${equipment.area}` : ''}
             </p>
@@ -136,63 +136,63 @@ export function EquipmentDetailPage() {
             </Badge>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
-          <p className="text-slate-500">
+        <div className="mt-3 grid grid-cols-2 gap-2 border-t border-hair pt-3 text-sm">
+          <p className="text-mute">
             {t.equipment.category}:{' '}
-            <b className="text-slate-700">
+            <b className="text-body">
               {t.equipment.categories[equipment.category] ?? t.equipment.categories.other}
             </b>
           </p>
           {(equipment.category === 'extinguisher' || equipment.category === 'hose') && (
             <>
-              <p className="text-slate-500">
+              <p className="text-mute">
                 {t.equipment.extType}:{' '}
-                <b className="text-slate-700">
+                <b className="text-body">
                   {equipment.ext_type} {equipment.capacity}
                 </b>
               </p>
               {equipment.manufacture_year && (
-                <p className="text-slate-500">
+                <p className="text-mute">
                   {t.equipment.manufactureYear}:{' '}
-                  <b className="text-slate-700">{equipment.manufacture_year}</b>
+                  <b className="text-body">{equipment.manufacture_year}</b>
                 </p>
               )}
             </>
           )}
           {equipment.category === 'panel' && equipment.model && (
-            <p className="text-slate-500">
-              {t.equipment.model}: <b className="text-slate-700">{equipment.model}</b>
+            <p className="text-mute">
+              {t.equipment.model}: <b className="text-body">{equipment.model}</b>
             </p>
           )}
           {equipment.serial_no && (
-            <p className="text-slate-500">
+            <p className="text-mute">
               {t.equipment.serialNo}:{' '}
-              <b className="font-mono text-slate-700" dir="ltr">
+              <b className="font-mono text-body" dir="ltr">
                 {equipment.serial_no}
               </b>
             </p>
           )}
-          <p className="text-slate-500">
+          <p className="text-mute">
             {t.equipment.frequencyLabel}:{' '}
-            <b className="text-slate-700">
+            <b className="text-body">
               {scheduleSummary(equipment, { frequency: t.frequency, weekdays: t.weekdays })}
             </b>
           </p>
-          <p className="text-slate-500">
+          <p className="text-mute">
             {t.equipment.inspectionMode}:{' '}
-            <b className="text-slate-700">
+            <b className="text-body">
               {equipment.inspection_mode === 'checklist'
                 ? t.equipment.modeChecklist
                 : t.equipment.modeSimple}
             </b>
           </p>
-          <p className="text-slate-500">
+          <p className="text-mute">
             {t.equipment.nextDue}:{' '}
-            <b className="text-slate-700">{formatDateOnly(equipment.next_due_date)}</b>
+            <b className="text-body">{formatDateOnly(equipment.next_due_date)}</b>
           </p>
           {canManage && (
-            <p className="text-slate-500">
-              {t.equipment.qrCode}: <b className="font-mono text-slate-700">{equipment.qr_code}</b>
+            <p className="text-mute">
+              {t.equipment.qrCode}: <b className="font-mono text-body">{equipment.qr_code}</b>
             </p>
           )}
         </div>
@@ -221,7 +221,7 @@ export function EquipmentDetailPage() {
         </div>
       )}
 
-      <h2 className="text-base font-bold text-slate-700">{t.equipment.history}</h2>
+      <h2 className="text-base font-bold text-body">{t.equipment.history}</h2>
       {inspections.length === 0 ? (
         <EmptyState message={t.equipment.noHistory} />
       ) : (
@@ -230,19 +230,19 @@ export function EquipmentDetailPage() {
             <Card key={ins.id}>
               <div className="flex items-start justify-between gap-2">
                 <div className="flex-1">
-                  <p className="text-sm font-bold text-slate-700">
+                  <p className="text-sm font-bold text-body">
                     {formatDateTime(ins.inspected_at)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-mute">
                     {t.equipment.inspector}: {ins.inspector_name || ins.profiles?.name || '—'}
                   </p>
-                  {ins.note && <p className="mt-1 text-sm text-slate-600">{ins.note}</p>}
+                  {ins.note && <p className="mt-1 text-sm text-body">{ins.note}</p>}
                   {ins.photo_url && (
                     <a href={ins.photo_url} target="_blank" rel="noreferrer">
                       <img
                         src={ins.photo_url}
                         alt=""
-                        className="mt-2 h-16 w-16 rounded-lg border border-slate-200 object-cover"
+                        className="mt-2 h-16 w-16 rounded-lg border border-edge object-cover"
                       />
                     </a>
                   )}
@@ -252,17 +252,17 @@ export function EquipmentDetailPage() {
                 </Badge>
               </div>
               {canManage && (
-                <div className="mt-2 flex justify-end gap-3 border-t border-slate-50 pt-2">
+                <div className="mt-2 flex justify-end gap-3 border-t border-hair pt-2">
                   <button
                     type="button"
-                    className="text-sm font-bold text-teal-700"
+                    className="text-sm font-bold text-accent"
                     onClick={() => setEditIns(ins)}
                   >
                     {t.common.edit}
                   </button>
                   <button
                     type="button"
-                    className="text-sm font-bold text-red-600"
+                    className="text-sm font-bold text-danger"
                     onClick={() => void onDeleteInspection(ins.id)}
                   >
                     {t.common.delete}
@@ -343,7 +343,7 @@ function EditInspectionModal({
               className={`rounded-xl border-2 py-3 font-bold transition ${
                 result === 'ok'
                   ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  : 'border-edge bg-surface text-body'
               }`}
             >
               {t.inspection.ok}
@@ -354,7 +354,7 @@ function EditInspectionModal({
               className={`rounded-xl border-2 py-3 font-bold transition ${
                 result === 'not_ok'
                   ? 'border-red-600 bg-red-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  : 'border-edge bg-surface text-body'
               }`}
             >
               {t.inspection.notOk}
@@ -369,7 +369,7 @@ function EditInspectionModal({
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={() => void submit()} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}

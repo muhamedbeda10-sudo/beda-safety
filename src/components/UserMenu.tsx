@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary } from './ui'
+import { ThemeToggle } from './ThemeToggle'
 import { t } from '../i18n/ar'
 
 const s = {
@@ -46,7 +47,7 @@ export function UserMenu() {
   }, [open])
 
   const itemCls =
-    'flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50'
+    'flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-body transition hover:bg-sunken'
 
   return (
     <div className="relative" ref={boxRef}>
@@ -69,11 +70,11 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="animate-sheet absolute end-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-pop"
+          className="animate-sheet absolute end-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-hair bg-surface shadow-pop"
         >
-          <div className="border-b border-slate-100 px-3 py-3">
-            <p className="truncate text-sm font-extrabold text-slate-900">{profile?.name}</p>
-            <p className="text-xs text-slate-500">{t.roles[role ?? ''] ?? ''}</p>
+          <div className="border-b border-hair px-3 py-3">
+            <p className="truncate text-sm font-extrabold text-ink">{profile?.name}</p>
+            <p className="text-xs text-mute">{t.roles[role ?? ''] ?? ''}</p>
           </div>
 
           {role === 'admin' && (
@@ -85,12 +86,14 @@ export function UserMenu() {
                 setShowName(true)
               }}
             >
-              <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5 text-slate-400">
+              <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5 text-faint">
                 <path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z" />
               </svg>
               {t.account.editName}
             </button>
           )}
+
+          <ThemeToggle className={itemCls} />
 
           <button
             type="button"
@@ -100,7 +103,7 @@ export function UserMenu() {
               setShowPassword(true)
             }}
           >
-            <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5 text-slate-400">
+            <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5 text-faint">
               <path d="M15 7a4 4 0 1 1-3.9 5H7v3H4v-3H2.1A4 4 0 1 1 15 7Zm0 0v.01" />
             </svg>
             {t.account.changePassword}
@@ -109,7 +112,7 @@ export function UserMenu() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex w-full items-center gap-2.5 border-t border-slate-100 px-3 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
+            className="flex w-full items-center gap-2.5 border-t border-hair px-3 py-2.5 text-sm font-bold text-danger transition hover:bg-danger/10"
           >
             <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5">
               <path d="M15 12H3m0 0 4-4m-4 4 4 4M11 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" />
@@ -156,7 +159,7 @@ function EditNameModal({ current, onClose }: { current: string; onClose: () => v
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.account.save}
@@ -202,7 +205,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     <Modal title={t.account.changePassword} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+          <p className="rounded-xl bg-good/10 p-3 text-sm font-semibold text-good">
             {t.account.changed}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -233,7 +236,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
               onChange={(e) => setConfirm(e.target.value)}
             />
           </Field>
-          {err && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+          {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
               {busy ? t.common.saving : t.account.save}

@@ -82,13 +82,13 @@ export function WhatsNewDialog() {
     <Modal title={t.whatsNew.title} onClose={close}>
       <div className="space-y-4">
         {unseen.map((u) => (
-          <article key={u.id} className="rounded-xl bg-slate-50 p-4" dir="auto">
-            <p className="font-bold text-slate-800">{u.title}</p>
-            <p className="mt-0.5 text-xs font-semibold text-teal-700" dir="ltr">
+          <article key={u.id} className="rounded-xl bg-sunken p-4" dir="auto">
+            <p className="font-bold text-ink">{u.title}</p>
+            <p className="mt-0.5 text-xs font-semibold text-accent" dir="ltr">
               {formatDateOnly(u.released_on)}
             </p>
             {u.body && (
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-slate-600">
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-body">
                 {u.body}
               </p>
             )}

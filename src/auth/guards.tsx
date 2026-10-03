@@ -25,7 +25,7 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
   const { role } = useAuth()
   if (!role || !roles.includes(role)) {
     return (
-      <div className="p-6 text-center font-bold text-red-700">{t.errors.forbidden}</div>
+      <div className="p-6 text-center font-bold text-danger">{t.errors.forbidden}</div>
     )
   }
   return <>{children}</>

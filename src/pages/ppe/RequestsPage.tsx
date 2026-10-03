@@ -323,7 +323,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
               className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold transition ${
                 targetKind === k
                   ? 'bg-teal-700 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200'
+                  : 'bg-surface text-body ring-1 ring-edge'
               }`}
             >
               {t.requests.target[k]}
@@ -333,17 +333,17 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
 
         {targetKind === 'employee' &&
           (employee ? (
-            <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 p-3">
+            <div className="flex items-start justify-between gap-3 rounded-xl bg-sunken p-3">
               <div className="min-w-0">
-                <p className="font-bold text-slate-800">{employee.name}</p>
-                <p className="text-sm text-slate-500">
+                <p className="font-bold text-ink">{employee.name}</p>
+                <p className="text-sm text-mute">
                   {employee.factory && `${employee.factory} · `}
                   {employee.department}
                 </p>
               </div>
               <button
                 type="button"
-                className="shrink-0 text-sm font-bold text-teal-700"
+                className="shrink-0 text-sm font-bold text-accent"
                 onClick={() => {
                   setEmployeeId('')
                   setEmpSearch('')
@@ -361,20 +361,20 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
                 onChange={(e) => setEmpSearch(e.target.value)}
               />
               {matches.length > 0 && (
-                <ul className="mt-2 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
+                <ul className="mt-2 max-h-56 divide-y divide-hair overflow-y-auto rounded-xl ring-1 ring-edge">
                   {matches.map((emp) => (
                     <li key={emp.id}>
                       <button
                         type="button"
-                        className="w-full px-3 py-2 text-start hover:bg-slate-50"
+                        className="w-full px-3 py-2 text-start hover:bg-sunken"
                         onClick={() => {
                           setEmployeeId(emp.id)
                           setDepartment(emp.department)
                           setFactory(emp.factory)
                         }}
                       >
-                        <span className="block font-semibold text-slate-800">{emp.name}</span>
-                        <span className="block text-xs text-slate-500">
+                        <span className="block font-semibold text-ink">{emp.name}</span>
+                        <span className="block text-xs text-mute">
                           {emp.factory && `${emp.factory} · `}
                           {emp.department}
                         </span>
@@ -433,7 +433,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
               className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
                 category === c
                   ? 'bg-slate-800 text-white'
-                  : 'bg-white text-slate-600 ring-1 ring-slate-200'
+                  : 'bg-surface text-body ring-1 ring-edge'
               }`}
             >
               {c === ALL ? t.common.all : c}
@@ -448,7 +448,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
             const lvl = line.variantId ? levelBy.get(line.variantId) : undefined
             const short = !!lvl && Number(line.qty) > (lvl.available_qty ?? 0)
             return (
-              <div key={line.key} className="rounded-xl bg-slate-50 p-3">
+              <div key={line.key} className="rounded-xl bg-sunken p-3">
                 <div className="grid grid-cols-2 gap-2">
                   <Field label={t.issue.item}>
                     <select
@@ -516,14 +516,14 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
                   </Field>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs">
-                  <span className={short ? 'font-bold text-amber-700' : 'text-slate-500'}>
+                  <span className={short ? 'font-bold text-warn' : 'text-mute'}>
                     {lvl
                       ? `${t.requests.available}: ${lvl.available_qty} · ${t.requests.price}: ${Number(lvl.unit_price ?? 0).toFixed(2)}`
                       : ''}
                   </span>
                   <button
                     type="button"
-                    className="font-bold text-red-600"
+                    className="font-bold text-danger"
                     onClick={() => setLines((prev) => prev.filter((l) => l.key !== line.key))}
                   >
                     {t.common.delete}
@@ -553,7 +553,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
         </Field>
 
         {total > 0 && (
-          <p className="rounded-xl bg-teal-50 p-3 text-sm font-bold text-teal-800">
+          <p className="rounded-xl bg-accent/10 p-3 text-sm font-bold text-accent">
             {t.requests.estimatedCost}: {total.toFixed(2)}
           </p>
         )}
@@ -649,7 +649,7 @@ export function RequestsPage() {
             type="button"
             onClick={() => setStatus(s)}
             className={`rounded-xl px-3 py-1.5 text-sm font-bold transition ${
-              status === s ? 'bg-teal-700 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
+              status === s ? 'bg-teal-700 text-white' : 'bg-surface text-body ring-1 ring-edge'
             }`}
           >
             {s === ALL ? t.common.all : t.requests.status[s]}
@@ -670,8 +670,8 @@ export function RequestsPage() {
               onClick={() => setOpen(open === r.id ? null : r.id)}
             >
               <div className="min-w-0">
-                <p className="font-bold text-slate-800">
-                  <span className="font-mono text-teal-700" dir="ltr">
+                <p className="font-bold text-ink">
+                  <span className="font-mono text-accent" dir="ltr">
                     #{r.docNo}
                   </span>{' '}
                   {r.target}
@@ -681,11 +681,11 @@ export function RequestsPage() {
                     </span>
                   )}
                 </p>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-mute">
                   {r.factory && `${r.factory} · `}
                   {r.department} · {formatDateTime(r.requestedAt)}
                 </p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-faint">
                   {r.lines.length} {t.requests.linesSuffix} · {r.qty} {t.stock.piecesSuffix}
                   {r.cost > 0 && ` · ${r.cost.toFixed(2)}`}
                   {r.productionOrder && ` · ${t.requests.productionOrder} ${r.productionOrder}`}
@@ -695,38 +695,38 @@ export function RequestsPage() {
             </button>
 
             {open === r.id && (
-              <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+              <div className="mt-3 space-y-2 border-t border-hair pt-3">
                 {r.lines.map((l) => (
                   <div key={l.line_id} className="flex justify-between gap-2 text-sm">
-                    <span className="text-slate-700">
+                    <span className="text-body">
                       {l.item_name}
                       {l.type_name ? ` — ${l.type_name}` : ''}
                       {l.size_label && l.size_label !== 'One size' ? ` — ${l.size_label}` : ''}
                       {l.operation_no && (
-                        <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                        <span className="ms-2 font-mono text-xs text-faint" dir="ltr">
                           {l.operation_no}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 font-bold text-slate-800">
+                    <span className="shrink-0 font-bold text-ink">
                       {l.qty}
                       {Number(l.line_cost ?? 0) > 0 && (
-                        <span className="ms-2 font-normal text-slate-500">
+                        <span className="ms-2 font-normal text-mute">
                           {Number(l.line_cost).toFixed(2)}
                         </span>
                       )}
                     </span>
                   </div>
                 ))}
-                {r.note && <p className="text-xs text-slate-500">{r.note}</p>}
+                {r.note && <p className="text-xs text-mute">{r.note}</p>}
                 {r.rejectReason && (
-                  <p className="text-xs font-semibold text-red-600">{r.rejectReason}</p>
+                  <p className="text-xs font-semibold text-danger">{r.rejectReason}</p>
                 )}
 
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <Link
                     to={`/store/requests/${r.id}/form`}
-                    className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 ring-1 ring-slate-200"
+                    className="rounded-xl px-4 py-2.5 text-sm font-bold text-body ring-1 ring-edge"
                   >
                     {t.requests.printForm}
                   </Link>
@@ -734,7 +734,7 @@ export function RequestsPage() {
                     <>
                       <button
                         type="button"
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-teal-700 ring-1 ring-teal-200"
+                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-accent ring-1 ring-accent/30"
                         onClick={() => setModal({ existing: r })}
                       >
                         {t.common.edit}
@@ -750,7 +750,7 @@ export function RequestsPage() {
                       <button
                         type="button"
                         disabled={busyId === r.id}
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-red-600 ring-1 ring-red-200"
+                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger ring-1 ring-danger/30"
                         onClick={() => {
                           const why = window.prompt(t.requests.rejectReason) ?? ''
                           void act(r.id, 'fn_close_ppe_request', { p_reason: why })
@@ -773,7 +773,7 @@ export function RequestsPage() {
                       <button
                         type="button"
                         disabled={busyId === r.id}
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-red-600 ring-1 ring-red-200"
+                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger ring-1 ring-danger/30"
                         onClick={() => {
                           const why = window.prompt(t.requests.cancelReason) ?? ''
                           void act(r.id, 'fn_close_ppe_request', { p_reason: why })
@@ -787,7 +787,7 @@ export function RequestsPage() {
                     <button
                       type="button"
                       disabled={busyId === r.id}
-                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-red-600"
+                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger"
                       onClick={() => void remove(r)}
                     >
                       {t.common.delete}

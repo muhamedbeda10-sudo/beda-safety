@@ -78,7 +78,7 @@ function TypeFormModal({
           </select>
         </Field>
         {existing && (
-          <label className="flex items-center gap-2 font-semibold text-slate-700">
+          <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
               className="h-5 w-5 accent-teal-700"
@@ -165,24 +165,24 @@ function ChecklistEditor({ typeId, items }: { typeId: string; items: ChecklistIt
   }
 
   return (
-    <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-      <p className="text-sm font-bold text-slate-600">{t.types.checklist}</p>
+    <div className="mt-3 space-y-2 border-t border-hair pt-3">
+      <p className="text-sm font-bold text-body">{t.types.checklist}</p>
 
-      {active.length === 0 && <p className="text-sm text-slate-400">{t.types.noItems}</p>}
+      {active.length === 0 && <p className="text-sm text-faint">{t.types.noItems}</p>}
 
       {active.map((item, idx) => (
-        <div key={item.id} className="flex items-center gap-2 rounded-lg bg-slate-50 p-2">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+        <div key={item.id} className="flex items-center gap-2 rounded-lg bg-sunken p-2">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
             {idx + 1}
           </span>
-          <p className="flex-1 text-sm text-slate-700">{item.item_text}</p>
+          <p className="flex-1 text-sm text-body">{item.item_text}</p>
           <div className="flex shrink-0 gap-1">
             <button
               type="button"
               aria-label={t.types.moveUp}
               disabled={idx === 0}
               onClick={() => void move(item, -1)}
-              className="rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
+              className="rounded p-1 text-mute hover:bg-raised disabled:opacity-30"
             >
               ▲
             </button>
@@ -191,7 +191,7 @@ function ChecklistEditor({ typeId, items }: { typeId: string; items: ChecklistIt
               aria-label={t.types.moveDown}
               disabled={idx === active.length - 1}
               onClick={() => void move(item, 1)}
-              className="rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
+              className="rounded p-1 text-mute hover:bg-raised disabled:opacity-30"
             >
               ▼
             </button>
@@ -201,14 +201,14 @@ function ChecklistEditor({ typeId, items }: { typeId: string; items: ChecklistIt
                 setEditing(item)
                 setEditText(item.item_text)
               }}
-              className="rounded p-1 text-teal-700 hover:bg-teal-50"
+              className="rounded p-1 text-accent hover:bg-accent/10"
             >
               {t.common.edit}
             </button>
             <button
               type="button"
               onClick={() => void deactivate(item)}
-              className="rounded p-1 text-red-600 hover:bg-red-50"
+              className="rounded p-1 text-danger hover:bg-danger/10"
             >
               {t.common.delete}
             </button>
@@ -285,8 +285,8 @@ export function TypesPage() {
                 className="flex-1 text-start"
                 onClick={() => setExpanded(expanded === ty.id ? null : ty.id)}
               >
-                <p className="font-bold text-slate-800">{ty.name}</p>
-                <p className="text-xs text-slate-500">
+                <p className="font-bold text-ink">{ty.name}</p>
+                <p className="text-xs text-mute">
                   {t.types.defaultFrequency}: {t.frequency[ty.default_frequency]}
                 </p>
               </button>
@@ -294,7 +294,7 @@ export function TypesPage() {
                 {!ty.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
                   onClick={() => setEditType(ty)}
                 >
                   {t.common.edit}

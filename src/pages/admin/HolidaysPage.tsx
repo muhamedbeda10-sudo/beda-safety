@@ -86,7 +86,7 @@ export function HolidaysPage() {
   return (
     <div className="space-y-5">
       <PageHeader title={t.holidays.title} />
-      <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{t.holidays.hint}</p>
+      <p className="rounded-xl bg-info/10 p-3 text-sm text-info">{t.holidays.hint}</p>
 
       <section>
         <SectionTitle>{t.holidays.weeklyTitle}</SectionTitle>
@@ -102,7 +102,7 @@ export function HolidaysPage() {
                   className={`rounded-full px-4 py-2 text-sm font-bold transition active:scale-[0.97] ${
                     active
                       ? 'bg-teal-700 text-white shadow-soft'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-raised text-body hover:bg-raised'
                   }`}
                 >
                   {label}
@@ -119,7 +119,7 @@ export function HolidaysPage() {
           <Card>
             <form onSubmit={addDate} className="flex flex-wrap items-end gap-3">
               <label className="block">
-                <span className="mb-1.5 block text-sm font-semibold text-slate-700">
+                <span className="mb-1.5 block text-sm font-semibold text-body">
                   {t.holidays.dateLabel}
                 </span>
                 <input
@@ -150,18 +150,18 @@ export function HolidaysPage() {
           {dates.length === 0 ? (
             <EmptyState message={t.holidays.noDates} />
           ) : (
-            <Card className="divide-y divide-slate-50 p-0">
+            <Card className="divide-y divide-hair p-0">
               {dates.map((h) => (
                 <div key={h.id} className="flex items-center justify-between px-4 py-3">
                   <div>
-                    <p className="font-bold text-slate-800" dir="ltr">
+                    <p className="font-bold text-ink" dir="ltr">
                       {formatDateOnly(h.holiday_date as string)}
                     </p>
-                    {h.name && <p className="text-sm text-slate-500">{h.name}</p>}
+                    {h.name && <p className="text-sm text-mute">{h.name}</p>}
                   </div>
                   <button
                     type="button"
-                    className="text-sm font-bold text-red-600"
+                    className="text-sm font-bold text-danger"
                     onClick={() => void removeDate(h.id)}
                   >
                     {t.common.delete}

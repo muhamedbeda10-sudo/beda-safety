@@ -75,7 +75,7 @@ function ItemFormModal({ existing, onClose }: { existing?: PpeItem; onClose: () 
         <Field label={t.ppeItems.unit}>
           <input required className={inputCls} value={unit} onChange={(e) => setUnit(e.target.value)} />
         </Field>
-        <label className="flex items-center gap-2 font-semibold text-slate-700">
+        <label className="flex items-center gap-2 font-semibold text-body">
           <input
             type="checkbox"
             className="h-5 w-5 accent-teal-700"
@@ -86,7 +86,7 @@ function ItemFormModal({ existing, onClose }: { existing?: PpeItem; onClose: () 
           {t.ppeItems.returnable}
         </label>
         {existing && (
-          <label className="flex items-center gap-2 font-semibold text-slate-700">
+          <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
               className="h-5 w-5 accent-teal-700"
@@ -250,7 +250,7 @@ function TypePrice({
   }
 
   return (
-    <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+    <label className="flex items-center gap-1.5 text-xs font-semibold text-mute">
       {t.requests.price}
       <input
         type="number"
@@ -259,7 +259,7 @@ function TypePrice({
         dir="ltr"
         disabled={busy}
         placeholder={shared === null ? t.ppeItems.mixedPrice : ''}
-        className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
+        className="w-24 rounded-lg border border-edge bg-surface px-2 py-1 text-center font-semibold text-body focus:border-teal-600 focus:outline-none"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => void save()}
@@ -301,7 +301,7 @@ export function PpeItemsPage() {
           <Card key={item.id}>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="font-bold text-slate-800">{item.name}</p>
+                <p className="font-bold text-ink">{item.name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <Badge tone={item.is_returnable ? 'teal' : 'slate'}>
                     {item.is_returnable ? t.ppeItems.returnable : t.ppeItems.consumable}
@@ -312,18 +312,18 @@ export function PpeItemsPage() {
               </div>
               <button
                 type="button"
-                className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+                className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
                 onClick={() => setEditItem(item)}
               >
                 {t.common.edit}
               </button>
             </div>
 
-            <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+            <div className="mt-3 space-y-3 border-t border-hair pt-3">
               {[...new Set(variants.map((v) => v.type_name))].map((type) => (
                 <div key={type} className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold text-slate-500">
+                    <p className="text-xs font-bold text-mute">
                       {type || t.ppeItems.noType}
                     </p>
                     <TypePrice
@@ -337,24 +337,24 @@ export function PpeItemsPage() {
                     .map((v) => (
                       <div
                         key={v.id}
-                        className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"
+                        className="flex items-center justify-between rounded-lg bg-sunken px-3 py-2 text-sm"
                       >
-                        <span className="font-semibold text-slate-700">
+                        <span className="font-semibold text-body">
                           {v.size_label}
-                          <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                          <span className="ms-2 font-mono text-xs text-faint" dir="ltr">
                             {v.sku}
                           </span>
                         </span>
                         <span className="flex items-center gap-3">
-                          <span className="text-xs text-slate-500" dir="ltr">
+                          <span className="text-xs text-mute" dir="ltr">
                             {Number(v.unit_price) > 0 ? Number(v.unit_price).toFixed(2) : '—'}
                           </span>
-                          <span className="text-xs text-slate-500">
+                          <span className="text-xs text-mute">
                             {t.ppeItems.minStock}: {v.min_stock}
                           </span>
                           <button
                             type="button"
-                            className="text-xs font-bold text-teal-700"
+                            className="text-xs font-bold text-accent"
                             onClick={() => setVariantTarget({ item, variant: v })}
                           >
                             {t.common.edit}

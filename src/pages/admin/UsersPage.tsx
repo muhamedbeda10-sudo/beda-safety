@@ -80,7 +80,7 @@ export function UsersPage() {
           </button>
         }
       />
-      <p className="rounded-xl bg-sky-50 p-3 text-sm text-sky-900">{t.users.hint}</p>
+      <p className="rounded-xl bg-info/10 p-3 text-sm text-info">{t.users.hint}</p>
 
       {data.map((user) => {
         const isSelf = user.id === me?.id
@@ -89,10 +89,10 @@ export function UsersPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <p className="font-bold text-slate-800">{user.name}</p>
+                  <p className="font-bold text-ink">{user.name}</p>
                   <button
                     type="button"
-                    className="text-sm font-bold text-teal-700"
+                    className="text-sm font-bold text-accent"
                     onClick={() => setRenameFor(user)}
                   >
                     {t.users.editName}
@@ -106,7 +106,7 @@ export function UsersPage() {
                 </div>
                 <button
                   type="button"
-                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-teal-700"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-accent"
                   onClick={() => setMembersFor(user)}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
@@ -132,21 +132,21 @@ export function UsersPage() {
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
                     <button
                       type="button"
-                      className="text-sm font-bold text-teal-700"
+                      className="text-sm font-bold text-accent"
                       onClick={() => setResetFor(user)}
                     >
                       {t.users.resetPassword}
                     </button>
                     <button
                       type="button"
-                      className={`text-sm font-bold ${user.is_active ? 'text-amber-700' : 'text-emerald-600'}`}
+                      className={`text-sm font-bold ${user.is_active ? 'text-warn' : 'text-good'}`}
                       onClick={() => void toggleActive(user)}
                     >
                       {user.is_active ? t.common.deactivate : t.common.activate}
                     </button>
                     <button
                       type="button"
-                      className="text-sm font-bold text-red-600"
+                      className="text-sm font-bold text-danger"
                       onClick={() => void removeUser(user)}
                     >
                       {t.users.deleteUser}
@@ -209,7 +209,7 @@ function AddUserModal({
     <Modal title={t.users.addUserTitle} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+          <p className="rounded-lg bg-good/10 p-3 text-sm font-semibold text-good">
             {t.users.created}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -262,7 +262,7 @@ function AddUserModal({
             </select>
           </Field>
           {err && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
+            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
@@ -302,7 +302,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
     <Modal title={t.users.resetPasswordTitle} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+          <p className="rounded-lg bg-good/10 p-3 text-sm font-semibold text-good">
             {t.users.passwordChanged}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -311,7 +311,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-4">
-          <p className="font-bold text-slate-800">{user.name}</p>
+          <p className="font-bold text-ink">{user.name}</p>
           <Field label={t.account.newPassword} hint={t.users.passwordHint}>
             <input
               type="text"
@@ -324,7 +324,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
             />
           </Field>
           {err && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
+            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
@@ -435,23 +435,23 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
   return (
     <Modal title={`${t.users.members} — ${user.name}`} onClose={onClose}>
       <div className="space-y-4">
-        <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">{t.users.membersHint}</p>
+        <p className="rounded-lg bg-info/10 p-3 text-sm text-info">{t.users.membersHint}</p>
 
         {isPending ? (
           <Spinner />
         ) : error ? (
           <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
         ) : members.length === 0 ? (
-          <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{t.users.noMembers}</p>
+          <p className="rounded-lg bg-sunken p-3 text-sm text-body">{t.users.noMembers}</p>
         ) : (
-          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+          <ul className="divide-y divide-hair rounded-xl border border-edge">
             {members.map((m) => (
               <li key={m.id} className="px-3 py-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <p className="min-w-0 flex-1 truncate font-semibold text-slate-800">{m.name}</p>
+                  <p className="min-w-0 flex-1 truncate font-semibold text-ink">{m.name}</p>
                   <button
                     type="button"
-                    className="shrink-0 text-sm font-bold text-red-600"
+                    className="shrink-0 text-sm font-bold text-danger"
                     onClick={() => void remove(m)}
                   >
                     {t.common.delete}
@@ -459,21 +459,21 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
                 </div>
                 <div className="mt-0.5 flex items-center justify-between gap-3">
                   <span
-                    className={`text-xs font-semibold ${m.has_password ? 'text-emerald-700' : 'text-slate-400'}`}
+                    className={`text-xs font-semibold ${m.has_password ? 'text-good' : 'text-faint'}`}
                   >
                     {m.has_password ? t.users.hasPassword : t.users.noPassword}
                   </span>
                   <div className="flex shrink-0 items-center gap-3">
                     <button
                       type="button"
-                      className="text-sm font-bold text-teal-700"
+                      className="text-sm font-bold text-accent"
                       onClick={() => setRenameMember(m)}
                     >
                       {t.users.renameMember}
                     </button>
                     <button
                       type="button"
-                      className="text-sm font-bold text-teal-700"
+                      className="text-sm font-bold text-accent"
                       onClick={() => setPasswordFor(m)}
                     >
                       {m.has_password ? t.users.changePassword : t.users.setPassword}
@@ -507,7 +507,7 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
             />
           </Field>
           {err && (
-            <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>
+            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button
@@ -581,7 +581,7 @@ function MemberPasswordModal({
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        {err && <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}
@@ -636,7 +636,7 @@ function RenameUserModal({
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-700">{err}</p>}
+        {err && <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}

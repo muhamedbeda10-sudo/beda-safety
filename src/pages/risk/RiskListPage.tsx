@@ -148,10 +148,10 @@ export function RiskListPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <Badge tone="teal">{t.risk.template}</Badge>
-              <p className="mt-2 text-lg font-extrabold text-slate-900" dir="auto">
+              <p className="mt-2 text-lg font-extrabold text-ink" dir="auto">
                 {template.title}
               </p>
-              <p className="mt-0.5 text-sm text-slate-500">
+              <p className="mt-0.5 text-sm text-mute">
                 {hazardCount(template)} {t.risk.hazards} · {t.risk.templateHint}
               </p>
             </div>
@@ -171,7 +171,7 @@ export function RiskListPage() {
 
       <Card>
         <SectionTitle>{t.risk.matrixTitle}</SectionTitle>
-        <p className="mb-3 text-sm text-slate-500">{t.risk.matrixHint}</p>
+        <p className="mb-3 text-sm text-mute">{t.risk.matrixHint}</p>
         <RiskMatrix />
       </Card>
 
@@ -185,14 +185,14 @@ export function RiskListPage() {
               <Card key={a.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <Link to={`/risk/${a.id}`} className="min-w-0 flex-1">
-                    <p className="font-bold text-slate-800" dir="auto">
-                      <span className="me-1.5 text-slate-400">#{a.doc_no}</span>
+                    <p className="font-bold text-ink" dir="auto">
+                      <span className="me-1.5 text-faint">#{a.doc_no}</span>
                       {a.title}
                     </p>
-                    <p className="mt-0.5 text-sm text-slate-500" dir="auto">
+                    <p className="mt-0.5 text-sm text-mute" dir="auto">
                       {[a.project_name, a.location].filter(Boolean).join(' · ')}
                     </p>
-                    <p className="mt-0.5 text-xs font-semibold text-slate-400" dir="ltr">
+                    <p className="mt-0.5 text-xs font-semibold text-faint" dir="ltr">
                       {formatDateOnly(a.assessed_on)} · {hazardCount(a)} {t.risk.hazards}
                     </p>
                   </Link>
@@ -205,7 +205,7 @@ export function RiskListPage() {
                     {canEdit && (
                       <button
                         type="button"
-                        className="rounded-lg px-2 py-1 text-sm font-bold text-red-600 hover:bg-red-50"
+                        className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
                         onClick={() => void remove(a)}
                       >
                         {t.common.delete}

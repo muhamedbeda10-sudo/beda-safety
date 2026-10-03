@@ -16,7 +16,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
   return (
     <div className="space-y-4">
       <nav className="no-print -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <div className="flex w-max min-w-full gap-1.5 rounded-2xl bg-slate-200/70 p-1">
+        <div className="flex w-max min-w-full gap-1.5 rounded-2xl bg-raised/70 p-1 dark:bg-black/30">
           {TABS.map((tab) => (
             <NavLink
               key={tab.to}
@@ -24,7 +24,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
               end={tab.to === '/store'}
               className={({ isActive }) =>
                 `whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-bold transition ${
-                  isActive ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+                  isActive ? 'bg-surface text-accent shadow-sm dark:bg-raised' : 'text-mute hover:text-body'
                 }`
               }
             >

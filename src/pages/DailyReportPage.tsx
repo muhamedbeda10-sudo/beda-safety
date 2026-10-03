@@ -114,7 +114,7 @@ export function DailyReportPage() {
       {/* controls — never printed */}
       <div className="no-print space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{t.dailyReport.title}</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-ink">{t.dailyReport.title}</h1>
           <button type="button" className={btnPrimary} onClick={() => window.print()}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
               <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M6 14h12v7H6z" />
@@ -124,15 +124,15 @@ export function DailyReportPage() {
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.from}</span>
+            <span className="mb-1.5 block text-xs font-semibold text-body">{t.dailyReport.from}</span>
             <input type="date" dir="ltr" className={inputCls} value={from} max={todayRiyadh()} onChange={(e) => setFrom(e.target.value)} />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.to}</span>
+            <span className="mb-1.5 block text-xs font-semibold text-body">{t.dailyReport.to}</span>
             <input type="date" dir="ltr" className={inputCls} value={to} max={todayRiyadh()} onChange={(e) => setTo(e.target.value)} />
           </label>
           <label className="col-span-2 block md:col-span-1">
-            <span className="mb-1.5 block text-xs font-semibold text-slate-600">{t.dailyReport.factory}</span>
+            <span className="mb-1.5 block text-xs font-semibold text-body">{t.dailyReport.factory}</span>
             <select className={inputCls} value={factory} onChange={(e) => setFactory(e.target.value)}>
               <option value={ALL}>{t.dailyReport.allFactories}</option>
               {Object.keys(factoriesQuery.data ?? {}).sort().map((f) => (
@@ -198,13 +198,13 @@ function ReportBody({
       <div className="hidden items-center justify-between border-b-2 border-slate-800 pb-3 print:flex">
         <Logo className="text-2xl" />
         <div className="text-left">
-          <p className="font-bold text-slate-800">
+          <p className="font-bold text-ink">
             {single ? t.dailyReport.reportFor : t.dailyReport.rangeFor}
           </p>
-          <p className="text-sm text-slate-600" dir="ltr">
+          <p className="text-sm text-body" dir="ltr">
             {single ? formatDateOnly(from) : `${formatDateOnly(from)} — ${formatDateOnly(to)}`}
           </p>
-          <p className="text-sm font-bold text-slate-700">
+          <p className="text-sm font-bold text-body">
             {t.dailyReport.factory}: {factory ?? t.dailyReport.allFactories}
           </p>
         </div>
@@ -213,20 +213,20 @@ function ReportBody({
       {/* summary tiles */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Card>
-          <p className="text-3xl font-extrabold text-slate-800">{total}</p>
-          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.total}</p>
+          <p className="text-3xl font-extrabold text-ink">{total}</p>
+          <p className="mt-1 text-sm font-semibold text-body">{t.dailyReport.total}</p>
         </Card>
         <Card>
-          <p className="text-3xl font-extrabold text-emerald-600">{passed}</p>
-          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.passed}</p>
+          <p className="text-3xl font-extrabold text-good">{passed}</p>
+          <p className="mt-1 text-sm font-semibold text-body">{t.dailyReport.passed}</p>
         </Card>
         <Card>
-          <p className="text-3xl font-extrabold text-red-700">{failedCount}</p>
-          <p className="mt-1 text-sm font-semibold text-slate-600">{t.dailyReport.failed}</p>
+          <p className="text-3xl font-extrabold text-danger">{failedCount}</p>
+          <p className="mt-1 text-sm font-semibold text-body">{t.dailyReport.failed}</p>
         </Card>
         <Card>
-          <p className="text-3xl font-extrabold text-teal-700">{coverage}%</p>
-          <p className="mt-1 text-sm font-semibold text-slate-600">
+          <p className="text-3xl font-extrabold text-accent">{coverage}%</p>
+          <p className="mt-1 text-sm font-semibold text-body">
             {t.dailyReport.coverage} ({unitIds.size}/{totalActive})
           </p>
         </Card>
@@ -239,35 +239,35 @@ function ReportBody({
           {/* results + by factory charts */}
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
-              <p className="mb-3 text-sm font-bold text-slate-700">{t.dailyReport.resultsChart}</p>
-              <div className="flex h-4 overflow-hidden rounded-full bg-slate-200">
+              <p className="mb-3 text-sm font-bold text-body">{t.dailyReport.resultsChart}</p>
+              <div className="flex h-4 overflow-hidden rounded-full bg-raised">
                 <div className="bg-emerald-500" style={{ width: `${passPct}%` }} />
                 <div className="bg-red-500" style={{ width: `${100 - passPct}%` }} />
               </div>
               <div className="mt-2 flex justify-between text-sm">
-                <span className="font-semibold text-emerald-700">
+                <span className="font-semibold text-good">
                   {t.dailyReport.passed}: {passed}
                 </span>
-                <span className="font-semibold text-red-700">
+                <span className="font-semibold text-danger">
                   {t.dailyReport.failed}: {failedCount}
                 </span>
               </div>
             </Card>
 
             <Card className={factory ? 'hidden' : undefined}>
-              <p className="mb-3 text-sm font-bold text-slate-700">{t.dailyReport.byFactory}</p>
+              <p className="mb-3 text-sm font-bold text-body">{t.dailyReport.byFactory}</p>
               <div className="space-y-2">
                 {factoryRows.map(([loc, row]) => {
                   const pct = row.total ? Math.round((row.pass / row.total) * 100) : 0
                   return (
                     <div key={loc}>
                       <div className="mb-1 flex justify-between text-sm">
-                        <span className="font-semibold text-slate-700">{loc}</span>
-                        <span className="text-slate-500">
+                        <span className="font-semibold text-body">{loc}</span>
+                        <span className="text-mute">
                           {row.pass}/{row.total}
                         </span>
                       </div>
-                      <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+                      <div className="h-2.5 overflow-hidden rounded-full bg-raised">
                         <div
                           className={`h-full rounded-full ${pct >= 90 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'}`}
                           style={{ width: `${pct}%` }}
@@ -282,26 +282,26 @@ function ReportBody({
 
           {/* failed checklist items */}
           <section className="space-y-2">
-            <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
+            <h2 className="flex items-center gap-2 text-base font-bold text-body">
               {t.dailyReport.failedItemsTitle}
               <Badge tone={failed.length > 0 ? 'red' : 'green'}>{failed.length}</Badge>
             </h2>
             {failed.length === 0 ? (
-              <p className="rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">
+              <p className="rounded-xl bg-good/10 p-3 text-sm font-semibold text-good">
                 {t.dailyReport.noFailedItems}
               </p>
             ) : (
-              <Card className="divide-y divide-slate-100 p-0">
+              <Card className="divide-y divide-hair p-0">
                 {failed.map((f, i) => (
                   <div key={i} className="px-4 py-2.5 text-sm">
-                    <p className="font-bold text-slate-800">
+                    <p className="font-bold text-ink">
                       {f.inspections?.equipment?.name}{' '}
-                      <span className="font-mono text-xs text-slate-500" dir="ltr">
+                      <span className="font-mono text-xs text-mute" dir="ltr">
                         {f.inspections?.equipment?.tag_number}
                       </span>
                     </p>
-                    <p className="text-red-700">✗ {f.item_text_snapshot}</p>
-                    {f.note && <p className="text-xs text-slate-500">{f.note}</p>}
+                    <p className="text-danger">✗ {f.item_text_snapshot}</p>
+                    {f.note && <p className="text-xs text-mute">{f.note}</p>}
                   </div>
                 ))}
               </Card>
@@ -310,11 +310,11 @@ function ReportBody({
 
           {/* full table */}
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-slate-700">{t.dailyReport.table}</h2>
+            <h2 className="text-base font-bold text-body">{t.dailyReport.table}</h2>
             <Card className="overflow-x-auto p-0">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <tr className="border-b border-edge bg-sunken text-body">
                     <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colTime}</th>
                     <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colEquipment}</th>
                     <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colFactory}</th>
@@ -324,18 +324,18 @@ function ReportBody({
                 </thead>
                 <tbody>
                   {inspections.map((ins) => (
-                    <tr key={ins.id} className="border-b border-slate-100 last:border-0">
-                      <td className="whitespace-nowrap px-3 py-2.5 text-slate-600" dir="ltr">
+                    <tr key={ins.id} className="border-b border-hair last:border-0">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-body" dir="ltr">
                         {formatTime(ins.inspected_at)}
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className="font-semibold text-slate-800">{ins.equipment?.name}</span>{' '}
-                        <span className="font-mono text-xs text-slate-500" dir="ltr">
+                        <span className="font-semibold text-ink">{ins.equipment?.name}</span>{' '}
+                        <span className="font-mono text-xs text-mute" dir="ltr">
                           {ins.equipment?.tag_number}
                         </span>
-                        {ins.note && <span className="block text-xs text-slate-500">{ins.note}</span>}
+                        {ins.note && <span className="block text-xs text-mute">{ins.note}</span>}
                       </td>
-                      <td className="px-3 py-2.5 text-slate-600">
+                      <td className="px-3 py-2.5 text-body">
                         {ins.equipment?.location}
                         {ins.equipment?.area ? ` · ${ins.equipment.area}` : ''}
                       </td>
@@ -344,7 +344,7 @@ function ReportBody({
                           {ins.overall_result === 'pass' ? t.equipment.pass : t.equipment.fail}
                         </Badge>
                       </td>
-                      <td className="px-3 py-2.5 text-slate-600">
+                      <td className="px-3 py-2.5 text-body">
                         {ins.inspector_name || ins.profiles?.name || '—'}
                       </td>
                     </tr>

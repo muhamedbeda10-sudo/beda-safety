@@ -177,7 +177,7 @@ function RowFormModal({
           </div>
         ))}
 
-        <div className="rounded-xl bg-slate-50 p-3">
+        <div className="rounded-xl bg-sunken p-3">
           <SectionTitle>{t.risk.initial}</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2">
             <ScorePicker
@@ -193,12 +193,12 @@ function RowFormModal({
               onChange={(v) => set('initial_s', v)}
             />
           </div>
-          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-500">
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-mute">
             {t.risk.rating} <RatingCell rating={f.initial_l * f.initial_s} />
           </p>
         </div>
 
-        <div className="rounded-xl bg-slate-50 p-3">
+        <div className="rounded-xl bg-sunken p-3">
           <SectionTitle>{t.risk.residual}</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2">
             <ScorePicker
@@ -214,7 +214,7 @@ function RowFormModal({
               onChange={(v) => set('residual_s', v)}
             />
           </div>
-          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-slate-500">
+          <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-mute">
             {t.risk.rating} <RatingCell rating={f.residual_l * f.residual_s} />
           </p>
         </div>
@@ -265,29 +265,29 @@ function HazardCard({
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-bold uppercase tracking-wider text-faint">
             {row.sort_order}
             {row.ref_no ? ` · ${t.risk.refNo} ${row.ref_no}` : ''}
           </p>
-          <p className="mt-0.5 font-bold text-slate-800" dir="auto">
+          <p className="mt-0.5 font-bold text-ink" dir="auto">
             {row.task}
           </p>
           {row.task_ar && (
-            <p className="text-sm font-semibold text-slate-500" dir="rtl">
+            <p className="text-sm font-semibold text-mute" dir="rtl">
               {row.task_ar}
             </p>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-center">
-            <span className="block text-[10px] font-bold uppercase text-slate-400">
+            <span className="block text-[10px] font-bold uppercase text-faint">
               {t.risk.initial}
             </span>
             <RatingCell rating={row.initial_r ?? 0} />
           </span>
-          <span className="text-slate-300 rtl:rotate-180">→</span>
+          <span className="text-faint rtl:rotate-180">→</span>
           <span className="text-center">
-            <span className="block text-[10px] font-bold uppercase text-slate-400">
+            <span className="block text-[10px] font-bold uppercase text-faint">
               {t.risk.residual}
             </span>
             <RatingCell rating={row.residual_r ?? 0} />
@@ -295,7 +295,7 @@ function HazardCard({
         </div>
       </div>
 
-      <dl className="mt-3 grid gap-2 border-t border-slate-100 pt-3 text-sm sm:grid-cols-3">
+      <dl className="mt-3 grid gap-2 border-t border-hair pt-3 text-sm sm:grid-cols-3">
         {(
           [
             [t.risk.hazard, row.hazard, row.hazard_ar],
@@ -304,14 +304,14 @@ function HazardCard({
           ] as const
         ).map(([label, en, ar]) => (
           <div key={label}>
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <dt className="text-[10px] font-bold uppercase tracking-wider text-faint">
               {label}
             </dt>
-            <dd className="whitespace-pre-line text-slate-700" dir="auto">
+            <dd className="whitespace-pre-line text-body" dir="auto">
               {en || '—'}
             </dd>
             {ar && (
-              <dd className="whitespace-pre-line text-slate-500" dir="rtl">
+              <dd className="whitespace-pre-line text-mute" dir="rtl">
                 {ar}
               </dd>
             )}
@@ -319,10 +319,10 @@ function HazardCard({
         ))}
       </dl>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hair pt-3">
         <button
           type="button"
-          className="text-sm font-bold text-teal-700 hover:underline"
+          className="text-sm font-bold text-accent hover:underline"
           onClick={() => setOpen((v) => !v)}
         >
           {t.risk.controls} ({row.controls.length}) {open ? '▲' : '▼'}
@@ -331,14 +331,14 @@ function HazardCard({
           <span className="flex gap-2">
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+              className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
               onClick={onEdit}
             >
               {t.common.edit}
             </button>
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-red-600 hover:bg-red-50"
+              className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
               onClick={onDelete}
             >
               {t.common.delete}
@@ -348,13 +348,13 @@ function HazardCard({
       </div>
 
       {open && (
-        <div className="mt-3 grid gap-4 border-t border-slate-100 pt-3 sm:grid-cols-2">
-          <ol className="list-decimal space-y-1 ps-5 text-sm text-slate-700" dir="auto">
+        <div className="mt-3 grid gap-4 border-t border-hair pt-3 sm:grid-cols-2">
+          <ol className="list-decimal space-y-1 ps-5 text-sm text-body" dir="auto">
             {row.controls.map((c, i) => (
               <li key={i}>{c}</li>
             ))}
           </ol>
-          <ol className="list-decimal space-y-1 ps-5 text-sm text-slate-700" dir="rtl">
+          <ol className="list-decimal space-y-1 ps-5 text-sm text-body" dir="rtl">
             {row.controls_ar.map((c, i) => (
               <li key={i}>{c}</li>
             ))}
@@ -459,14 +459,14 @@ export function RiskAssessmentPage() {
             <Badge tone="amber">{t.risk.notApproved}</Badge>
           )}
           {worst > 0 && (
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-500">
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-mute">
               {t.risk.worst} <RatingCell rating={worst} />
             </span>
           )}
           {canEdit && !a.approved_at && (
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+              className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
               onClick={() => void approve()}
             >
               {t.risk.approve}
@@ -474,14 +474,14 @@ export function RiskAssessmentPage() {
           )}
         </div>
         {a.title_ar && (
-          <p className="mt-3 border-t border-slate-100 pt-3 font-bold text-slate-700" dir="rtl">
+          <p className="mt-3 border-t border-hair pt-3 font-bold text-body" dir="rtl">
             {a.title_ar}
           </p>
         )}
       </Card>
 
-      <details className="rounded-2xl border border-slate-100 bg-white p-5 shadow-soft">
-        <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-slate-400">
+      <details className="rounded-2xl border border-hair bg-surface p-5 shadow-soft">
+        <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-faint">
           {t.risk.matrixTitle}
         </summary>
         <div className="mt-4">
@@ -497,7 +497,7 @@ export function RiskAssessmentPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                className="text-xs font-bold text-teal-700 hover:underline"
+                className="text-xs font-bold text-accent hover:underline"
                 onClick={() => setWorstFirst((v) => !v)}
               >
                 {worstFirst ? t.risk.inOrder : t.risk.highestFirst}
@@ -505,7 +505,7 @@ export function RiskAssessmentPage() {
               {canEdit && (
                 <button
                   type="button"
-                  className="text-xs font-bold text-teal-700 hover:underline"
+                  className="text-xs font-bold text-accent hover:underline"
                   onClick={() => setShowAdd(true)}
                 >
                   {t.risk.addRow}

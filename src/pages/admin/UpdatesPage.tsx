@@ -91,7 +91,7 @@ function UpdateFormModal({ existing, onClose }: { existing?: AppUpdate; onClose:
             onChange={(e) => setReleasedOn(e.target.value)}
           />
         </Field>
-        <label className="flex items-center gap-2 font-semibold text-slate-700">
+        <label className="flex items-center gap-2 font-semibold text-body">
           <input
             type="checkbox"
             className="h-5 w-5 accent-teal-700"
@@ -160,10 +160,10 @@ export function UpdatesPage() {
           <Card key={u.id}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-bold text-slate-800" dir="auto">
+                <p className="font-bold text-ink" dir="auto">
                   {u.title}
                 </p>
-                <p className="mt-0.5 text-xs font-semibold text-slate-500" dir="ltr">
+                <p className="mt-0.5 text-xs font-semibold text-mute" dir="ltr">
                   {formatDateOnly(u.released_on)}
                 </p>
               </div>
@@ -171,14 +171,14 @@ export function UpdatesPage() {
                 {!u.is_published && <Badge tone="amber">{t.updates.draft}</Badge>}
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
                   onClick={() => setEditTarget(u)}
                 >
                   {t.common.edit}
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-red-600 hover:bg-red-50"
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
                   onClick={() => void remove(u)}
                 >
                   {t.common.delete}
@@ -187,7 +187,7 @@ export function UpdatesPage() {
             </div>
             {u.body && (
               <p
-                className="mt-2 whitespace-pre-line border-t border-slate-100 pt-2 text-sm leading-relaxed text-slate-600"
+                className="mt-2 whitespace-pre-line border-t border-hair pt-2 text-sm leading-relaxed text-body"
                 dir="auto"
               >
                 {u.body}

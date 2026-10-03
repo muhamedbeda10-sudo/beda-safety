@@ -646,6 +646,8 @@ export const t = {
 
   account: {
     changePassword: 'Change password',
+    darkMode: 'Dark mode',
+    lightMode: 'Light mode',
     newPassword: 'New password',
     confirmPassword: 'Confirm password',
     save: 'Save',

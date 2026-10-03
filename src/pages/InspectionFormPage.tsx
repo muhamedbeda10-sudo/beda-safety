@@ -150,7 +150,7 @@ export function InspectionFormPage() {
     const pass = outcome.pass
     return (
       <div className="space-y-4">
-        <Card className={pass ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50'}>
+        <Card className={pass ? 'border-emerald-300 bg-good/10' : 'border-red-300 bg-danger/10'}>
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <div
               className={`flex h-16 w-16 items-center justify-center rounded-full text-white ${
@@ -168,14 +168,14 @@ export function InspectionFormPage() {
               )}
             </div>
             <p className="text-lg font-extrabold">{pass ? t.inspection.resultPass : t.inspection.resultFail}</p>
-            <p className="text-sm font-semibold text-slate-600">
+            <p className="text-sm font-semibold text-body">
               {equipment.name} · {equipment.tag_number}
             </p>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-body">
               {t.inspection.savedAt}: <b>{formatDateTime(outcome.savedAt)}</b>
             </p>
             {outcome.nextDue && (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-body">
                 {t.inspection.nextDue}: <b>{formatDateOnly(outcome.nextDue)}</b>
               </p>
             )}
@@ -187,7 +187,7 @@ export function InspectionFormPage() {
           </Link>
           <Link
             to="/scan"
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-700 px-4 py-2.5 font-bold text-teal-700"
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-700 px-4 py-2.5 font-bold text-accent"
           >
             {t.inspection.scanAnother}
           </Link>
@@ -202,11 +202,11 @@ export function InspectionFormPage() {
   return (
     <div className="space-y-4">
       {who && (
-        <div className="flex items-center gap-2 rounded-2xl border border-teal-100 bg-teal-50 px-4 py-2.5">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-teal-700">
+        <div className="flex items-center gap-2 rounded-2xl border border-accent/20 bg-accent/10 px-4 py-2.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
             <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
           </svg>
-          <p className="flex-1 text-sm text-teal-900">
+          <p className="flex-1 text-sm text-accent">
             {t.inspection.signedInAs}: <b>{who}</b>
           </p>
         </div>
@@ -215,8 +215,8 @@ export function InspectionFormPage() {
       <Card>
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="text-lg font-extrabold text-slate-800">{equipment.name}</p>
-            <p className="font-mono text-sm font-bold text-teal-700" dir="ltr">
+            <p className="text-lg font-extrabold text-ink">{equipment.name}</p>
+            <p className="font-mono text-sm font-bold text-accent" dir="ltr">
               {equipment.tag_number}
             </p>
           </div>
@@ -232,15 +232,15 @@ export function InspectionFormPage() {
 
       {isChecklist ? (
         <>
-          <h2 className="text-base font-bold text-slate-700">{t.equipment.checklistItems}</h2>
+          <h2 className="text-base font-bold text-body">{t.equipment.checklistItems}</h2>
           <div className="space-y-3">
             {checklist.map((item, idx) => (
               <Card key={item.id} className="space-y-2">
                 <div className="flex items-start gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
                     {idx + 1}
                   </span>
-                  <p className="flex-1 font-semibold text-slate-800">{item.item_text}</p>
+                  <p className="flex-1 font-semibold text-ink">{item.item_text}</p>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   {(
@@ -263,7 +263,7 @@ export function InspectionFormPage() {
                         key={val}
                         onClick={() => setAnswers((a) => ({ ...a, [item.id]: val }))}
                         className={`rounded-xl border-2 py-2.5 text-sm font-bold transition ${
-                          active ? activeCls : 'border-slate-200 bg-white text-slate-600'
+                          active ? activeCls : 'border-edge bg-surface text-body'
                         }`}
                       >
                         {label}
@@ -285,7 +285,7 @@ export function InspectionFormPage() {
         </>
       ) : (
         <>
-          <h2 className="text-base font-bold text-slate-700">{t.inspection.condition}</h2>
+          <h2 className="text-base font-bold text-body">{t.inspection.condition}</h2>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -293,7 +293,7 @@ export function InspectionFormPage() {
               className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
                 result === 'ok'
                   ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  : 'border-edge bg-surface text-body'
               }`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
@@ -307,7 +307,7 @@ export function InspectionFormPage() {
               className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
                 result === 'not_ok'
                   ? 'border-red-600 bg-red-600 text-white'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  : 'border-edge bg-surface text-body'
               }`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
@@ -329,13 +329,13 @@ export function InspectionFormPage() {
 
         {photoUrl ? (
           <div className="flex items-center gap-3">
-            <img src={photoUrl} alt="" className="h-20 w-20 rounded-lg border border-slate-200 object-cover" />
-            <button type="button" className="text-sm font-bold text-red-600" onClick={() => setPhotoUrl(null)}>
+            <img src={photoUrl} alt="" className="h-20 w-20 rounded-lg border border-edge object-cover" />
+            <button type="button" className="text-sm font-bold text-danger" onClick={() => setPhotoUrl(null)}>
               {t.inspection.removePhoto}
             </button>
           </div>
         ) : (
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-teal-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-accent">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
               <path
                 strokeLinecap="round"
@@ -367,10 +367,10 @@ export function InspectionFormPage() {
         {submitting ? t.common.saving : t.inspection.submit}
       </button>
       {isChecklist && !allAnswered && (
-        <p className="text-center text-sm font-semibold text-slate-500">{t.inspection.incomplete}</p>
+        <p className="text-center text-sm font-semibold text-mute">{t.inspection.incomplete}</p>
       )}
       {!isChecklist && !result && (
-        <p className="text-center text-sm font-semibold text-slate-500">{t.inspection.pickCondition}</p>
+        <p className="text-center text-sm font-semibold text-mute">{t.inspection.pickCondition}</p>
       )}
     </div>
   )

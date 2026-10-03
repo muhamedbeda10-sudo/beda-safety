@@ -178,7 +178,7 @@ function MinCell({ level }: { level: StockLevel }) {
       step="1"
       dir="ltr"
       disabled={busy}
-      className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-center text-sm font-semibold text-slate-700 focus:border-teal-600 focus:outline-none"
+      className="w-16 rounded-lg border border-edge bg-surface px-2 py-1 text-center text-sm font-semibold text-body focus:border-teal-600 focus:outline-none"
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => void save()}
@@ -242,11 +242,11 @@ export function StockPage() {
       />
 
       {low.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4">
-          <p className="font-bold text-amber-900">
+        <div className="rounded-2xl border border-amber-300 bg-warn/10 p-4">
+          <p className="font-bold text-warn">
             ⚠ {t.stock.lowAlarm.replace('{n}', String(low.length))}
           </p>
-          <p className="mt-1 text-sm text-amber-800">
+          <p className="mt-1 text-sm text-warn">
             {low
               .slice(0, 4)
               .map((l) => `${label(l)} (${l.available_qty}/${l.min_stock})`)
@@ -284,7 +284,7 @@ export function StockPage() {
           type="button"
           onClick={() => setLowOnly((v) => !v)}
           className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-            lowOnly ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
+            lowOnly ? 'bg-amber-500 text-white' : 'bg-surface text-body ring-1 ring-edge'
           }`}
         >
           {t.stock.belowMin} ({low.length})
@@ -294,7 +294,7 @@ export function StockPage() {
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-start text-slate-600">
+            <tr className="border-b border-edge bg-sunken text-start text-body">
               <th className="px-3 py-2.5 text-start font-bold">{t.stock.item}</th>
               <th className="px-3 py-2.5 text-start font-bold">{t.requests.type}</th>
               <th className="px-3 py-2.5 text-start font-bold">{t.stock.size}</th>
@@ -309,9 +309,9 @@ export function StockPage() {
             {shown.map((l) => (
               <tr
                 key={l.variant_id}
-                className={`border-b border-slate-100 last:border-0 ${l.below_min ? 'bg-amber-50' : ''}`}
+                className={`border-b border-hair last:border-0 ${l.below_min ? 'bg-warn/10' : ''}`}
               >
-                <td className="px-3 py-2 font-semibold text-slate-800">
+                <td className="px-3 py-2 font-semibold text-ink">
                   {l.item_name}
                   {l.below_min && (
                     <span className="ms-2">
@@ -319,19 +319,19 @@ export function StockPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-slate-600">{l.type_name || '—'}</td>
-                <td className="px-3 py-2 text-slate-500">
+                <td className="px-3 py-2 text-body">{l.type_name || '—'}</td>
+                <td className="px-3 py-2 text-mute">
                   {l.size_label === 'One size' ? '—' : l.size_label}
                 </td>
-                <td className="px-3 py-2 text-center font-extrabold text-slate-800">
+                <td className="px-3 py-2 text-center font-extrabold text-ink">
                   {l.current_qty}
                 </td>
-                <td className="px-3 py-2 text-center text-slate-500">
+                <td className="px-3 py-2 text-center text-mute">
                   {l.reserved_qty ? l.reserved_qty : '—'}
                 </td>
                 <td
                   className={`px-3 py-2 text-center font-extrabold ${
-                    l.below_min ? 'text-amber-700' : 'text-teal-700'
+                    l.below_min ? 'text-warn' : 'text-accent'
                   }`}
                 >
                   {l.available_qty}
@@ -339,7 +339,7 @@ export function StockPage() {
                 <td className="px-3 py-2 text-center">
                   <MinCell level={l} />
                 </td>
-                <td className="px-3 py-2 text-center text-slate-600" dir="ltr">
+                <td className="px-3 py-2 text-center text-body" dir="ltr">
                   {Number(l.unit_price ?? 0) > 0 ? Number(l.unit_price).toFixed(2) : '—'}
                 </td>
               </tr>
@@ -350,21 +350,21 @@ export function StockPage() {
       </Card>
 
       {reserved > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-mute">
           {t.stock.reservedNote.replace('{n}', String(reserved))}
         </p>
       )}
 
-      <h2 className="text-base font-bold text-slate-700">{t.stock.movements}</h2>
-      <Card className="divide-y divide-slate-100 p-0">
+      <h2 className="text-base font-bold text-body">{t.stock.movements}</h2>
+      <Card className="divide-y divide-hair p-0">
         {data.movements.length === 0 && (
-          <p className="p-4 text-sm text-slate-400">{t.common.noData}</p>
+          <p className="p-4 text-sm text-faint">{t.common.noData}</p>
         )}
         {data.movements.map((m) => (
           <div key={m.id} className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm">
             <div>
-              <p className="font-semibold text-slate-700">{variantName(m.ppe_variant_id)}</p>
-              <p className="text-xs text-slate-500">{formatDateTime(m.moved_at)}</p>
+              <p className="font-semibold text-body">{variantName(m.ppe_variant_id)}</p>
+              <p className="text-xs text-mute">{formatDateTime(m.moved_at)}</p>
             </div>
             <div className="flex items-center gap-2">
               <Badge
@@ -380,7 +380,7 @@ export function StockPage() {
               </Badge>
               <span
                 dir="ltr"
-                className={`font-mono font-extrabold ${m.qty > 0 ? 'text-emerald-700' : 'text-red-700'}`}
+                className={`font-mono font-extrabold ${m.qty > 0 ? 'text-good' : 'text-danger'}`}
               >
                 {m.qty > 0 ? `+${m.qty}` : m.qty}
               </span>

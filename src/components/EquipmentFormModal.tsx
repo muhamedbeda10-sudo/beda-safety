@@ -490,7 +490,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                       className={`h-9 rounded-lg border-2 text-sm font-bold transition active:scale-95 ${
                         on
                           ? 'border-teal-700 bg-teal-700 text-white'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          : 'border-edge bg-surface text-body hover:bg-sunken'
                       }`}
                     >
                       {d}
@@ -518,13 +518,13 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           )}
 
           {frequency === 'daily' && (
-            <p className="rounded-xl bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-500">
+            <p className="rounded-xl bg-sunken px-3 py-2.5 text-xs font-semibold text-mute">
               {t.equipment.everyDayHint}
             </p>
           )}
 
           <div>
-            <span className="mb-1 block text-sm font-semibold text-slate-700">
+            <span className="mb-1 block text-sm font-semibold text-body">
               {t.equipment.inspectionMode}
             </span>
             <div className="grid grid-cols-2 gap-2">
@@ -535,14 +535,14 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                   onClick={() => setMode(m)}
                   className={`rounded-xl border-2 p-3 text-start transition ${
                     mode === m
-                      ? 'border-teal-700 bg-teal-50'
-                      : 'border-slate-200 bg-white hover:border-slate-300'
+                      ? 'border-teal-700 bg-accent/10'
+                      : 'border-edge bg-surface hover:border-edge'
                   }`}
                 >
-                  <span className="block text-sm font-bold text-slate-800">
+                  <span className="block text-sm font-bold text-ink">
                     {m === 'simple' ? t.equipment.modeSimple : t.equipment.modeChecklist}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">
+                  <span className="mt-0.5 block text-xs text-mute">
                     {m === 'simple' ? t.equipment.modeSimpleHint : t.equipment.modeChecklistHint}
                   </span>
                 </button>
@@ -551,13 +551,13 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           </div>
 
           {mode === 'checklist' && (
-            <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <span className="block text-sm font-bold text-slate-700">
+            <div className="space-y-2 rounded-xl border border-edge bg-sunken p-3">
+              <span className="block text-sm font-bold text-body">
                 {t.equipment.checklistItems}
               </span>
               {checks.map((c, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
                     {i + 1}
                   </span>
                   <input
@@ -570,7 +570,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                     type="button"
                     aria-label={t.common.delete}
                     onClick={() => removeCheck(i)}
-                    className="shrink-0 rounded p-1.5 text-red-600 hover:bg-red-50"
+                    className="shrink-0 rounded p-1.5 text-danger hover:bg-danger/10"
                   >
                     ✕
                   </button>

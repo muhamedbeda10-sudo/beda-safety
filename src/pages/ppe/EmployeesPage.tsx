@@ -118,7 +118,7 @@ function EmployeeFormModal({ existing, onClose }: { existing?: Employee; onClose
           </Field>
         </div>
 
-        <p className="text-xs font-bold text-slate-500">{t.employees.sizes}</p>
+        <p className="text-xs font-bold text-mute">{t.employees.sizes}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field label={t.employees.sizeShirt}>
             <input className={inputCls} value={shirt} onChange={(e) => setShirt(e.target.value)} />
@@ -143,7 +143,7 @@ function EmployeeFormModal({ existing, onClose }: { existing?: Employee; onClose
         </Field>
 
         {existing && (
-          <label className="flex items-center gap-2 font-semibold text-slate-700">
+          <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
               className="h-5 w-5 accent-teal-700"
@@ -165,8 +165,8 @@ function EmployeeFormModal({ existing, onClose }: { existing?: Employee; onClose
 function SizeChip({ label, value }: { label: string; value: string }) {
   if (!value) return null
   return (
-    <span className="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-      {label} <span className="font-extrabold text-slate-800">{value}</span>
+    <span className="rounded-lg bg-raised px-2 py-0.5 text-xs font-semibold text-body">
+      {label} <span className="font-extrabold text-ink">{value}</span>
     </span>
   )
 }
@@ -261,16 +261,16 @@ export function EmployeesPage() {
           <Card key={emp.id}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="font-bold text-slate-800">
+                <p className="font-bold text-ink">
                   {emp.name}
                   {emp.emp_code && (
-                    <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                    <span className="ms-2 font-mono text-xs text-faint" dir="ltr">
                       {emp.emp_code}
                     </span>
                   )}
                 </p>
-                <p className="text-sm text-slate-500">
-                  {emp.factory && <span className="font-semibold text-teal-700">{emp.factory}</span>}
+                <p className="text-sm text-mute">
+                  {emp.factory && <span className="font-semibold text-accent">{emp.factory}</span>}
                   {emp.factory && ' · '}
                   {emp.department}
                   {emp.job_title && ` · ${emp.job_title}`}
@@ -281,7 +281,7 @@ export function EmployeesPage() {
                 {(
                   <button
                     type="button"
-                    className="rounded-lg px-2 py-1 text-sm font-bold text-teal-700 hover:bg-teal-50"
+                    className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
                     onClick={() => setEditTarget(emp)}
                   >
                     {t.common.edit}
@@ -296,7 +296,7 @@ export function EmployeesPage() {
               <SizeChip label={t.employees.sizeJeans} value={emp.size_jeans} />
               <SizeChip label={t.employees.sizeShoe} value={emp.size_shoe} />
             </div>
-            {emp.note && <p className="mt-2 text-xs text-slate-400">{emp.note}</p>}
+            {emp.note && <p className="mt-2 text-xs text-faint">{emp.note}</p>}
           </Card>
         ))}
       </div>
@@ -304,7 +304,7 @@ export function EmployeesPage() {
       {filtered.length > shown.length && (
         <button
           type="button"
-          className="w-full rounded-xl bg-white py-3 text-sm font-bold text-teal-700 ring-1 ring-slate-200"
+          className="w-full rounded-xl bg-surface py-3 text-sm font-bold text-accent ring-1 ring-edge"
           onClick={() => setLimit((n) => n + PAGE)}
         >
           {t.employees.showMore} ({filtered.length - shown.length})

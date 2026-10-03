@@ -88,9 +88,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const fullScreen = location.pathname === '/scan'
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50">
+    <div className="flex min-h-dvh flex-col bg-sunken">
       {!fullScreen && (
-        <header className="no-print sticky top-0 z-40 border-b border-teal-900/40 bg-teal-800 text-white">
+        <header className="no-print sticky top-0 z-40 border-b border-teal-900/40 bg-teal-800 text-white dark:border-black/40 dark:bg-teal-900">
           <div className="grid h-16 grid-cols-[auto_1fr_auto] items-center gap-4 px-4 md:px-8">
             <Logo onDark className="text-lg" />
 
@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Mobile: bottom tab bar */}
       <nav
-        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 backdrop-blur md:hidden"
+        className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-edge/80 bg-surface/95 backdrop-blur md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="mx-auto flex max-w-lg items-stretch justify-center px-1 py-1.5">
@@ -168,14 +168,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <>
                   <span
                     className={`flex h-8 w-full max-w-[56px] items-center justify-center rounded-full transition ${
-                      isActive ? 'bg-teal-700 text-white' : 'text-slate-400'
+                      isActive ? 'bg-teal-700 text-white dark:bg-teal-600' : 'text-faint'
                     }`}
                   >
                     {item.icon}
                   </span>
                   <span
                     className={`w-full truncate px-0.5 text-center text-[10px] font-bold leading-none tracking-tight transition ${
-                      isActive ? 'text-teal-800' : 'text-slate-400'
+                      isActive ? 'text-accent' : 'text-faint'
                     }`}
                   >
                     {item.short ?? item.label}

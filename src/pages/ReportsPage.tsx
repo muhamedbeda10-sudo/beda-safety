@@ -128,22 +128,22 @@ export function ReportsPage() {
 
       {/* 1 — overdue inspections */}
       <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
+        <h2 className="flex items-center gap-2 text-base font-bold text-body">
           {t.reports.overdueTitle}
           <Badge tone={overdue.length > 0 ? 'red' : 'green'}>{overdue.length}</Badge>
         </h2>
         {overdue.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
-          <Card className="divide-y divide-slate-100 p-0">
+          <Card className="divide-y divide-hair p-0">
             {overdue.map((eq) => (
               <div key={eq.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
                 <div>
-                  <p className="font-bold text-slate-800">
-                    <span className="font-mono text-teal-700">{eq.tag_number}</span> ·{' '}
+                  <p className="font-bold text-ink">
+                    <span className="font-mono text-accent">{eq.tag_number}</span> ·{' '}
                     {eq.equipment_types?.name}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-mute">
                     {eq.location} — {formatDateOnly(eq.next_due_date)}
                   </p>
                 </div>
@@ -158,7 +158,7 @@ export function ReportsPage() {
 
       {/* 2 — compliance per type */}
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-slate-700">{t.reports.complianceTitle}</h2>
+        <h2 className="text-base font-bold text-body">{t.reports.complianceTitle}</h2>
         {compliance.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
@@ -168,13 +168,13 @@ export function ReportsPage() {
               return (
                 <div key={row.name}>
                   <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="font-bold text-slate-700">{row.name}</span>
-                    <span className="text-slate-500">
+                    <span className="font-bold text-body">{row.name}</span>
+                    <span className="text-mute">
                       {t.reports.done}: <b>{row.done}</b> / {t.reports.due}: <b>{row.due}</b> ({pct}
                       %)
                     </span>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-2.5 overflow-hidden rounded-full bg-raised">
                     <div
                       className={`h-full rounded-full ${
                         pct >= 90 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'
@@ -191,24 +191,24 @@ export function ReportsPage() {
 
       {/* 3 — stock below minimum */}
       <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-slate-700">
+        <h2 className="flex items-center gap-2 text-base font-bold text-body">
           {t.reports.belowMinTitle}
           <Badge tone={belowMin.length > 0 ? 'amber' : 'green'}>{belowMin.length}</Badge>
         </h2>
         {belowMin.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
-          <Card className="divide-y divide-slate-100 p-0">
+          <Card className="divide-y divide-hair p-0">
             {belowMin.map((l) => (
               <div
                 key={l.variant_id}
                 className="flex items-center justify-between px-4 py-2.5 text-sm"
               >
-                <p className="font-bold text-slate-800">
+                <p className="font-bold text-ink">
                   {l.item_name} — {l.size_label}
                 </p>
-                <p className="text-slate-600">
-                  <b className="text-amber-700">{l.current_qty}</b> / {l.min_stock}
+                <p className="text-body">
+                  <b className="text-warn">{l.current_qty}</b> / {l.min_stock}
                 </p>
               </div>
             ))}
@@ -218,14 +218,14 @@ export function ReportsPage() {
 
       {/* 4 — PPE issued per department */}
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-slate-700">{t.reports.byDeptTitle}</h2>
+        <h2 className="text-base font-bold text-body">{t.reports.byDeptTitle}</h2>
         {deptRows.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
           <Card className="overflow-x-auto p-0">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr className="border-b border-edge bg-sunken text-body">
                   <th className="px-3 py-2.5 text-start font-bold">{t.reports.dept}</th>
                   <th className="px-3 py-2.5 text-center font-bold">{t.reports.issueCount}</th>
                   <th className="px-3 py-2.5 text-center font-bold">{t.reports.totalQty}</th>
@@ -233,10 +233,10 @@ export function ReportsPage() {
               </thead>
               <tbody>
                 {deptRows.map(([dept, row]) => (
-                  <tr key={dept} className="border-b border-slate-100 last:border-0">
-                    <td className="px-3 py-2.5 font-semibold text-slate-800">{dept}</td>
-                    <td className="px-3 py-2.5 text-center text-slate-600">{row.count}</td>
-                    <td className="px-3 py-2.5 text-center font-extrabold text-slate-800">
+                  <tr key={dept} className="border-b border-hair last:border-0">
+                    <td className="px-3 py-2.5 font-semibold text-ink">{dept}</td>
+                    <td className="px-3 py-2.5 text-center text-body">{row.count}</td>
+                    <td className="px-3 py-2.5 text-center font-extrabold text-ink">
                       {row.qty}
                     </td>
                   </tr>

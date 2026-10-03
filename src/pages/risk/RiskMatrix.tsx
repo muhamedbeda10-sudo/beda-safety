@@ -34,12 +34,12 @@ export function RiskMatrix() {
         <table className="w-full min-w-[34rem] border-separate border-spacing-0.5 text-center text-xs">
           <thead>
             <tr>
-              <th className="p-1.5 text-start text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <th className="p-1.5 text-start text-[10px] font-bold uppercase tracking-wider text-faint">
                 {t.risk.likelihood} / {t.risk.severity}
               </th>
               {RISK_SEVERITY.map((label, s) => (
-                <th key={label} className="p-1.5 align-bottom font-bold text-slate-500">
-                  <span className="block text-slate-400">{s + 1}</span>
+                <th key={label} className="p-1.5 align-bottom font-bold text-mute">
+                  <span className="block text-faint">{s + 1}</span>
                   {label}
                 </th>
               ))}
@@ -48,8 +48,8 @@ export function RiskMatrix() {
           <tbody>
             {RISK_LIKELIHOOD.map((label, l) => (
               <tr key={label}>
-                <th className="whitespace-nowrap p-1.5 text-start font-bold text-slate-500">
-                  <span className="me-1 text-slate-400">{l + 1}</span>
+                <th className="whitespace-nowrap p-1.5 text-start font-bold text-mute">
+                  <span className="me-1 text-faint">{l + 1}</span>
                   {label}
                 </th>
                 {RISK_SEVERITY.map((sev, s) => {
@@ -71,7 +71,7 @@ export function RiskMatrix() {
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
         {BANDS.map((band) => (
-          <li key={band} className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+          <li key={band} className="flex items-center gap-1.5 text-xs font-semibold text-body">
             <span className={`h-3.5 w-3.5 rounded ${RISK_BAND_CLASS[band]}`} />
             {t.risk.bands[band]}
           </li>

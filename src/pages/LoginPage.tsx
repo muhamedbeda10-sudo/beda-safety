@@ -124,20 +124,20 @@ export function LoginPage() {
     if (err) setError(err)
   }
 
-  const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-500'
+  const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-mute'
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-teal-600 via-teal-700 to-teal-900 p-4">
       <Watermark />
 
-      <div className="relative w-full max-w-sm rounded-2xl bg-white p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)]">
+      <div className="relative w-full max-w-sm rounded-2xl bg-surface p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)]">
         <div className="flex flex-col items-center text-center">
           <Logo showTagline className="items-center text-4xl sm:text-5xl" />
         </div>
 
         <div className="mt-6 mb-6 text-center">
-          <h1 className="text-lg font-extrabold text-slate-900">{t.appTagline}</h1>
-          <p className="mt-1 text-sm text-slate-500">{t.login.subtitle}</p>
+          <h1 className="text-lg font-extrabold text-ink">{t.appTagline}</h1>
+          <p className="mt-1 text-sm text-mute">{t.login.subtitle}</p>
         </div>
 
         <form onSubmit={onSubmit} className="space-y-4">
@@ -166,7 +166,7 @@ export function LoginPage() {
             />
           </div>
           {error && (
-            <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>
+            <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{error}</p>
           )}
           <button type="submit" disabled={busy} className={`${btnPrimary} mt-2 w-full`}>
             {busy ? t.common.loading : t.login.submit}

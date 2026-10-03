@@ -139,10 +139,10 @@ function Ic({ d }: { d: string }) {
 /** Legend swatch + label — identity never rests on colour alone. */
 function Key({ color, label, value }: { color: string; label: string; value?: number }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-body">
       <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
       {label}
-      {value != null && <b className="tabular-nums text-slate-800">{value}</b>}
+      {value != null && <b className="tabular-nums text-ink">{value}</b>}
     </span>
   )
 }
@@ -208,18 +208,18 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-slate-500">{t.dashboard.welcome}</p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">{profile?.name}</h1>
+        <p className="text-sm text-mute">{t.dashboard.welcome}</p>
+        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{profile?.name}</h1>
       </div>
 
       {/* Hero: compliance, with the status split beside it */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-bold uppercase tracking-wider text-faint">
             {t.dashboard.compliance}
           </p>
-          <p className="mt-1 text-5xl font-extrabold text-slate-900">{compliance}%</p>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-5xl font-extrabold text-ink">{compliance}%</p>
+          <p className="mt-1 text-sm text-mute">
             {total - overdue} / {total} {t.dashboard.onSchedule}
           </p>
           <div className="mt-4 h-3 overflow-hidden rounded-full" style={{ background: C.track }}>
@@ -235,7 +235,7 @@ export function DashboardPage() {
 
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-faint">
               {t.dashboard.statusSplit}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -260,13 +260,13 @@ export function DashboardPage() {
                 />
               ))}
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
+          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-hair pt-4">
             {(['extinguisher', 'hose', 'panel'] as const).map((cat) => (
               <div key={cat}>
-                <p className="text-xl font-extrabold text-slate-900">
+                <p className="text-xl font-extrabold text-ink">
                   {units.filter((u) => u.category === cat).length}
                 </p>
-                <p className="text-xs font-semibold leading-tight text-slate-500">
+                <p className="text-xs font-semibold leading-tight text-mute">
                   {t.equipment.categories[cat]}
                 </p>
               </div>
@@ -332,7 +332,7 @@ export function DashboardPage() {
                         <div style={{ height: 3, background: C.track, borderRadius: 2 }} />
                       )}
                     </div>
-                    <span className="text-[9px] font-semibold tabular-nums text-slate-400">
+                    <span className="text-[9px] font-semibold tabular-nums text-faint">
                       {d.date.slice(8)}
                     </span>
                   </div>
@@ -349,14 +349,14 @@ export function DashboardPage() {
             {byFactory.map((f) => (
               <div key={f.name}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold text-slate-700">{f.name}</span>
+                  <span className="font-semibold text-body">{f.name}</span>
                   <span className="flex items-baseline gap-2">
                     {f.overdue > 0 && (
                       <span className="text-xs font-bold" style={{ color: C.overdue }}>
                         {f.overdue} {t.dueStatus.overdue.toLowerCase()}
                       </span>
                     )}
-                    <b className="tabular-nums text-slate-800">{f.total}</b>
+                    <b className="tabular-nums text-ink">{f.total}</b>
                   </span>
                 </div>
                 <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.track }}>
@@ -377,15 +377,15 @@ export function DashboardPage() {
           <SectionTitle>{t.dashboard.topFailures}</SectionTitle>
           <Card className="space-y-3.5">
             {failingItems.length === 0 ? (
-              <p className="py-6 text-center text-sm font-semibold text-slate-400">
+              <p className="py-6 text-center text-sm font-semibold text-faint">
                 {t.dailyReport.noFailedItems}
               </p>
             ) : (
               failingItems.map((f) => (
                 <div key={f.text}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate font-semibold text-slate-700">{f.text}</span>
-                    <b className="tabular-nums text-slate-800">{f.count}</b>
+                    <span className="truncate font-semibold text-body">{f.text}</span>
+                    <b className="tabular-nums text-ink">{f.count}</b>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.track }}>
                     <div
@@ -404,7 +404,7 @@ export function DashboardPage() {
           <SectionTitle
             action={
               overdue > 0 ? (
-                <Link to="/equipment?status=overdue" className="text-xs font-bold text-teal-700">
+                <Link to="/equipment?status=overdue" className="text-xs font-bold text-accent">
                   {t.dashboard.viewAll}
                 </Link>
               ) : undefined
@@ -414,20 +414,20 @@ export function DashboardPage() {
           </SectionTitle>
           <Card className="p-0">
             {attention.length === 0 ? (
-              <p className="py-10 text-center text-sm font-semibold text-slate-400">
+              <p className="py-10 text-center text-sm font-semibold text-faint">
                 {t.dashboard.allOnTrack}
               </p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-hair">
                 {attention.map((u) => (
                   <li key={u.id}>
                     <Link
                       to={`/equipment/${u.id}`}
-                      className="flex items-center gap-3 px-4 py-3 transition hover:bg-slate-50"
+                      className="flex items-center gap-3 px-4 py-3 transition hover:bg-sunken"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-slate-800">{u.name}</p>
-                        <p className="truncate font-mono text-xs text-slate-400" dir="ltr">
+                        <p className="truncate text-sm font-bold text-ink">{u.name}</p>
+                        <p className="truncate font-mono text-xs text-faint" dir="ltr">
                           {u.tag_number} · {u.location}
                         </p>
                       </div>

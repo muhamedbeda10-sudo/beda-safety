@@ -123,7 +123,7 @@ export function ReturnsPage() {
 
       {employeeId && (
         <>
-          <h2 className="text-base font-bold text-slate-700">{t.returns.outstanding}</h2>
+          <h2 className="text-base font-bold text-body">{t.returns.outstanding}</h2>
           {outstandingQuery.isPending ? (
             <Spinner />
           ) : outstandingQuery.error ? (
@@ -138,14 +138,14 @@ export function ReturnsPage() {
               <Card key={line.id}>
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-bold text-slate-800">
+                    <p className="font-bold text-ink">
                       {line.ppe_variants?.ppe_items?.name} — {line.ppe_variants?.size_label}
                     </p>
-                    <p className="text-sm text-slate-500">
+                    <p className="text-sm text-mute">
                       {t.common.quantity}: {line.qty} {line.ppe_variants?.ppe_items?.unit}
                     </p>
                     {line.ppe_issues && (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-faint">
                         {t.returns.issuedAt}: {formatDateTime(line.ppe_issues.issued_at)}
                       </p>
                     )}
