@@ -13,6 +13,7 @@ import { QrLabelPage } from './pages/QrLabelPage'
 import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { HolidaysPage } from './pages/admin/HolidaysPage'
+import { UpdatesPage } from './pages/admin/UpdatesPage'
 import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
@@ -170,6 +171,14 @@ export default function App() {
                     element={
                       <RequireRole roles={['admin']}>
                         <UsersPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/admin/updates"
+                    element={
+                      <RequireRole roles={['admin']}>
+                        <UpdatesPage />
                       </RequireRole>
                     }
                   />

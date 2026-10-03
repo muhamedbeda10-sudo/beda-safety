@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from './Logo'
 import { UserMenu } from './UserMenu'
+import { WhatsNewDialog } from './WhatsNewDialog'
 import { t } from '../i18n/ar'
 
 interface NavItem {
@@ -137,6 +138,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
+
+      <WhatsNewDialog />
 
       {/* Mobile: bottom tab bar */}
       <nav

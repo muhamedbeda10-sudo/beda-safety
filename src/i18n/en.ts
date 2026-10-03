@@ -75,6 +75,7 @@ export const t = {
     reports: 'Reports',
     dailyReport: 'Reports',
     users: 'Users',
+    updates: "What's New",
     holidays: 'Holidays',
   },
 
@@ -537,6 +538,25 @@ export const t = {
     generatedAt: 'Generated at',
   },
 
+  whatsNew: {
+    title: "What's new",
+    gotIt: 'Got it',
+  },
+
+  updates: {
+    title: "What's New",
+    subtitle: 'Published notes show once to everyone, next time they open the app',
+    addTitle: 'New note',
+    editTitle: 'Edit note',
+    headline: 'Headline',
+    body: 'Details',
+    bodyHint: 'one line per change',
+    releasedOn: 'Date',
+    published: 'Published',
+    draft: 'Draft',
+    deleteConfirm: 'Delete this note?',
+  },
+
   holidays: {
     title: 'Holidays',
     hint: 'Daily inspections skip these days, so nothing piles up over rest days. Weekly/monthly items are pushed to the next working day if they land on a holiday.',
@@ -552,6 +572,7 @@ export const t = {
   settings: {
     subtitle: 'Administrator settings',
     usersHint: 'Add accounts, set roles and reset passwords',
+    updatesHint: 'Announce a change — everyone sees it next time they open the app',
     holidaysHint: 'Weekly rest days and holiday dates',
   },
 

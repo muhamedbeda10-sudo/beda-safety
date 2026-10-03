@@ -14,6 +14,34 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_updates: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          is_published: boolean
+          released_on: string
+          title: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_published?: boolean
+          released_on?: string
+          title: string
+        }
+        Update: {
+          body?: string
+          created_by?: string | null
+          is_published?: boolean
+          released_on?: string
+          title?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           action: string

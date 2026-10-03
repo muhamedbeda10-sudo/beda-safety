@@ -30,6 +30,16 @@ const links: SettingsLink[] = [
     ),
   },
   {
+    to: '/admin/updates',
+    label: t.nav.updates,
+    hint: t.settings.updatesHint,
+    icon: (
+      <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+        <path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M20 3v5h-5" />
+      </svg>
+    ),
+  },
+  {
     to: '/admin/holidays',
     label: t.nav.holidays,
     hint: t.settings.holidaysHint,
