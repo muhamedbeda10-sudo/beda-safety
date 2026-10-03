@@ -37,6 +37,7 @@ export const t = {
     status: 'Status',
     name: 'Name',
     actions: 'Actions',
+    optional: 'optional',
   },
 
   roles: {
@@ -260,7 +261,18 @@ export const t = {
     title: 'Issue Requests',
     subtitle: 'Approve holds the stock; Done takes it off the shelf',
     newTitle: 'New request',
+    editTitle: 'Edit request',
     submit: 'Raise request',
+    productionOrder: 'Production order',
+    operationNo: 'Operation no.',
+    printForm: 'Print form',
+    deleteConfirm:
+      'Delete this request? An approved one gives its held stock back. This cannot be undone.',
+    target: {
+      employee: 'A person',
+      department: 'A department',
+      factory: 'A factory',
+    } as Record<string, string>,
     type: 'Type',
     price: 'Price',
     available: 'Available',

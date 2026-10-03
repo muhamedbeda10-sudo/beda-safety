@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { Employee, IssueLineInput, PpeRequestLineRow, StockLevel } from '../../lib/domain'
+import type { Employee, PpeRequestLineRow, StockLevel } from '../../lib/domain'
 import type { Json } from '../../lib/database.types'
 import { formatDateTime } from '../../lib/format'
 import {
@@ -20,6 +21,7 @@ import {
 import { t, dbErrorMessage } from '../../i18n/ar'
 
 const ALL = '__all__'
+type TargetKind = 'employee' | 'department' | 'factory'
 
 const TONE: Record<string, 'amber' | 'teal' | 'green' | 'slate'> = {
   pending: 'amber',
@@ -62,11 +64,13 @@ interface Grouped {
   id: string
   docNo: number
   status: string
-  employee: string
+  targetKind: TargetKind
+  employeeId: string | null
+  target: string
   department: string
   factory: string
+  productionOrder: string
   requestedAt: string
-  requestedBy: string
   note: string | null
   rejectReason: string | null
   lines: PpeRequestLineRow[]
@@ -84,11 +88,13 @@ function group(rows: PpeRequestLineRow[]): Grouped[] {
         id: r.request_id,
         docNo: r.doc_no ?? 0,
         status: r.status ?? 'pending',
-        employee: r.employee_name ?? '—',
+        targetKind: (r.target_kind as TargetKind) ?? 'employee',
+        employeeId: r.employee_id,
+        target: r.target_name ?? '—',
         department: r.department ?? '',
         factory: r.factory ?? '',
+        productionOrder: r.production_order ?? '',
         requestedAt: r.requested_at ?? '',
-        requestedBy: r.requested_by_name ?? '',
         note: r.request_note,
         rejectReason: r.reject_reason,
         lines: [],
@@ -104,16 +110,40 @@ function group(rows: PpeRequestLineRow[]): Grouped[] {
   return [...byId.values()]
 }
 
-function NewRequestModal({ onClose }: { onClose: () => void }) {
+interface Draft {
+  key: number
+  itemId: string
+  type: string
+  variantId: string
+  qty: string
+  operationNo: string
+}
+
+function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () => void }) {
   const queryClient = useQueryClient()
   const { data, isPending, error } = useQuery({ queryKey: ['request-pick'], queryFn: fetchPickData })
 
-  const [employeeId, setEmployeeId] = useState('')
+  const [targetKind, setTargetKind] = useState<TargetKind>(existing?.targetKind ?? 'employee')
+  const [employeeId, setEmployeeId] = useState(existing?.employeeId ?? '')
   const [empSearch, setEmpSearch] = useState('')
-  const [department, setDepartment] = useState('')
-  const [note, setNote] = useState('')
-  const [lines, setLines] = useState<{ key: number; itemId: string; type: string; variantId: string; qty: string }[]>([])
-  const [nextKey, setNextKey] = useState(1)
+  const [department, setDepartment] = useState(existing?.department ?? '')
+  const [factory, setFactory] = useState(existing?.factory ?? '')
+  const [productionOrder, setProductionOrder] = useState(existing?.productionOrder ?? '')
+  const [note, setNote] = useState(existing?.note ?? '')
+  const [category, setCategory] = useState(ALL)
+  const [lines, setLines] = useState<Draft[]>(
+    existing
+      ? existing.lines.map((l, i) => ({
+          key: i + 1,
+          itemId: l.item_id ?? '',
+          type: l.type_name ?? '',
+          variantId: l.variant_id ?? '',
+          qty: String(l.qty ?? 1),
+          operationNo: l.operation_no ?? '',
+        }))
+      : [],
+  )
+  const [nextKey, setNextKey] = useState((existing?.lines.length ?? 0) + 1)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -130,18 +160,44 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
       .slice(0, 10)
   }, [data, empSearch])
 
+  const departments = useMemo(
+    () => [...new Set((data?.employees ?? []).map((e) => e.department).filter(Boolean))].sort(),
+    [data],
+  )
+  const factories = useMemo(
+    () => [...new Set((data?.employees ?? []).map((e) => e.factory).filter(Boolean))].sort(),
+    [data],
+  )
+
+  // the catalogue filtered to one category, so a uniform-only request stays a
+  // short list rather than the whole store
+  const levels = useMemo(
+    () => (data?.levels ?? []).filter((l) => category === ALL || (l.category ?? '') === category),
+    [data, category],
+  )
+  const categories = useMemo(
+    () => [...new Set((data?.levels ?? []).map((l) => l.category ?? ''))].filter(Boolean).sort(),
+    [data],
+  )
+
   const items = useMemo(() => {
     const seen = new Map<string, string>()
-    for (const l of data?.levels ?? []) {
+    for (const l of levels) {
       if (l.item_id && l.item_name && !seen.has(l.item_id)) seen.set(l.item_id, l.item_name)
     }
     return [...seen.entries()].map(([id, name]) => ({ id, name }))
-  }, [data])
+  }, [levels])
 
-  if (isPending) return <Modal title={t.requests.newTitle} onClose={onClose}><Spinner /></Modal>
+  const title = existing ? `${t.requests.editTitle} #${existing.docNo}` : t.requests.newTitle
+  if (isPending)
+    return (
+      <Modal title={title} onClose={onClose}>
+        <Spinner />
+      </Modal>
+    )
   if (error)
     return (
-      <Modal title={t.requests.newTitle} onClose={onClose}>
+      <Modal title={title} onClose={onClose}>
         <ErrorBox message={dbErrorMessage(error)} />
       </Modal>
     )
@@ -149,13 +205,12 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
   const employee = data.employees.find((e) => e.id === employeeId)
   const levelBy = new Map(data.levels.map((l) => [l.variant_id, l]))
 
-  /** Types offered for an item, and sizes for an item+type. */
   const typesOf = (itemId: string) =>
-    [...new Set(data.levels.filter((l) => l.item_id === itemId).map((l) => l.type_name ?? ''))]
+    [...new Set(levels.filter((l) => l.item_id === itemId).map((l) => l.type_name ?? ''))]
   const sizesOf = (itemId: string, type: string) =>
-    data.levels.filter((l) => l.item_id === itemId && (l.type_name ?? '') === type)
+    levels.filter((l) => l.item_id === itemId && (l.type_name ?? '') === type)
 
-  function setLine(key: number, patch: Partial<{ itemId: string; type: string; variantId: string; qty: string }>) {
+  function setLine(key: number, patch: Partial<Draft>) {
     setLines((prev) => prev.map((l) => (l.key === key ? { ...l, ...patch } : l)))
   }
 
@@ -163,12 +218,8 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
   function pickItem(key: number, itemId: string) {
     const types = typesOf(itemId)
     const type = types.length === 1 ? types[0] : ''
-    const sizes = type !== '' || types.length === 1 ? sizesOf(itemId, type) : []
-    setLine(key, {
-      itemId,
-      type,
-      variantId: sizes.length === 1 ? (sizes[0].variant_id ?? '') : '',
-    })
+    const sizes = types.length === 1 ? sizesOf(itemId, type) : []
+    setLine(key, { itemId, type, variantId: sizes.length === 1 ? (sizes[0].variant_id ?? '') : '' })
   }
 
   function pickType(key: number, itemId: string, type: string) {
@@ -181,94 +232,214 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
     const lvl = levelBy.get(l.variantId)
     return sum + Number(lvl?.unit_price ?? 0) * Number(l.qty)
   }, 0)
-  const canSubmit = !!employeeId && valid.length > 0 && valid.length === lines.length
+  const targetOk =
+    targetKind === 'employee'
+      ? !!employeeId
+      : targetKind === 'department'
+        ? !!department.trim()
+        : !!factory.trim()
+  const canSubmit = targetOk && valid.length > 0 && valid.length === lines.length
 
   async function onSubmit() {
     if (!canSubmit) return
     setSubmitError(null)
     setBusy(true)
-    const payload: IssueLineInput[] = valid.map((l) => ({
+
+    const payload = valid.map((l) => ({
       ppe_variant_id: l.variantId,
       qty: Number(l.qty),
+      operation_no: l.operationNo.trim(),
     }))
-    const { error: rpcErr } = await supabase.rpc('fn_create_ppe_request', {
-      p_employee_id: employeeId,
-      p_lines: payload as unknown as Json,
-      p_department: department.trim() || undefined,
-      p_note: note.trim() || undefined,
-    })
-    setBusy(false)
-    if (rpcErr) {
-      setSubmitError(dbErrorMessage(rpcErr))
-      return
+
+    if (!existing) {
+      const { error: rpcErr } = await supabase.rpc('fn_raise_ppe_request', {
+        p_lines: payload as unknown as Json,
+        p_target_kind: targetKind,
+        p_employee_id: targetKind === 'employee' ? employeeId : undefined,
+        p_department: department.trim() || undefined,
+        p_factory: factory.trim() || undefined,
+        p_production_order: productionOrder.trim() || undefined,
+        p_note: note.trim() || undefined,
+      })
+      setBusy(false)
+      if (rpcErr) {
+        setSubmitError(dbErrorMessage(rpcErr))
+        return
+      }
+    } else {
+      // Head first, then the lines: the new set goes in before the old one is
+      // cleared, so a failure halfway leaves the request as it was, not empty.
+      const { error: headErr } = await supabase
+        .from('ppe_requests')
+        .update({
+          target_kind: targetKind,
+          employee_id: targetKind === 'employee' ? employeeId : null,
+          department: department.trim(),
+          factory: factory.trim(),
+          production_order: productionOrder.trim(),
+          note: note.trim() || null,
+        })
+        .eq('id', existing.id)
+      if (headErr) {
+        setBusy(false)
+        setSubmitError(dbErrorMessage(headErr))
+        return
+      }
+
+      const oldIds = existing.lines.map((l) => l.line_id!).filter(Boolean)
+      const { error: insErr } = await supabase
+        .from('ppe_request_lines')
+        .insert(payload.map((l) => ({ ...l, request_id: existing.id })))
+      if (insErr) {
+        setBusy(false)
+        setSubmitError(dbErrorMessage(insErr))
+        return
+      }
+      if (oldIds.length > 0) {
+        const { error: delErr } = await supabase.from('ppe_request_lines').delete().in('id', oldIds)
+        if (delErr) {
+          setBusy(false)
+          setSubmitError(dbErrorMessage(delErr))
+          return
+        }
+      }
+      setBusy(false)
     }
+
     await queryClient.invalidateQueries({ queryKey: ['ppe-requests'] })
+    await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
     onClose()
   }
 
   return (
-    <Modal title={t.requests.newTitle} onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <div className="space-y-4">
-        {employee ? (
-          <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 p-3">
-            <div className="min-w-0">
-              <p className="font-bold text-slate-800">{employee.name}</p>
-              <p className="text-sm text-slate-500">
-                {employee.factory && `${employee.factory} · `}
-                {employee.department}
-              </p>
-            </div>
+        <div className="flex gap-1.5">
+          {(['employee', 'department', 'factory'] as const).map((k) => (
             <button
+              key={k}
               type="button"
-              className="shrink-0 text-sm font-bold text-teal-700"
-              onClick={() => {
-                setEmployeeId('')
-                setEmpSearch('')
-              }}
+              onClick={() => setTargetKind(k)}
+              className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold transition ${
+                targetKind === k
+                  ? 'bg-teal-700 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200'
+              }`}
             >
-              {t.issue.changeEmployee}
+              {t.requests.target[k]}
             </button>
-          </div>
-        ) : (
-          <Field label={t.issue.employee} hint={t.issue.searchHint}>
+          ))}
+        </div>
+
+        {targetKind === 'employee' &&
+          (employee ? (
+            <div className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 p-3">
+              <div className="min-w-0">
+                <p className="font-bold text-slate-800">{employee.name}</p>
+                <p className="text-sm text-slate-500">
+                  {employee.factory && `${employee.factory} · `}
+                  {employee.department}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="shrink-0 text-sm font-bold text-teal-700"
+                onClick={() => {
+                  setEmployeeId('')
+                  setEmpSearch('')
+                }}
+              >
+                {t.issue.changeEmployee}
+              </button>
+            </div>
+          ) : (
+            <Field label={t.issue.employee} hint={t.issue.searchHint}>
+              <input
+                className={inputCls}
+                placeholder={t.issue.pickEmployee}
+                value={empSearch}
+                onChange={(e) => setEmpSearch(e.target.value)}
+              />
+              {matches.length > 0 && (
+                <ul className="mt-2 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
+                  {matches.map((emp) => (
+                    <li key={emp.id}>
+                      <button
+                        type="button"
+                        className="w-full px-3 py-2 text-start hover:bg-slate-50"
+                        onClick={() => {
+                          setEmployeeId(emp.id)
+                          setDepartment(emp.department)
+                          setFactory(emp.factory)
+                        }}
+                      >
+                        <span className="block font-semibold text-slate-800">{emp.name}</span>
+                        <span className="block text-xs text-slate-500">
+                          {emp.factory && `${emp.factory} · `}
+                          {emp.department}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Field>
+          ))}
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t.requests.department}>
             <input
               className={inputCls}
-              placeholder={t.issue.pickEmployee}
-              value={empSearch}
-              onChange={(e) => setEmpSearch(e.target.value)}
+              list="dept-options"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
             />
-            {matches.length > 0 && (
-              <ul className="mt-2 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
-                {matches.map((emp) => (
-                  <li key={emp.id}>
-                    <button
-                      type="button"
-                      className="w-full px-3 py-2 text-start hover:bg-slate-50"
-                      onClick={() => {
-                        setEmployeeId(emp.id)
-                        setDepartment(emp.department)
-                      }}
-                    >
-                      <span className="block font-semibold text-slate-800">{emp.name}</span>
-                      <span className="block text-xs text-slate-500">
-                        {emp.factory && `${emp.factory} · `}
-                        {emp.department}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <datalist id="dept-options">
+              {departments.map((d) => (
+                <option key={d} value={d} />
+              ))}
+            </datalist>
           </Field>
-        )}
+          <Field label={t.dailyReport.factory}>
+            <input
+              className={inputCls}
+              list="factory-options"
+              value={factory}
+              onChange={(e) => setFactory(e.target.value)}
+            />
+            <datalist id="factory-options">
+              {factories.map((f) => (
+                <option key={f} value={f} />
+              ))}
+            </datalist>
+          </Field>
+        </div>
 
-        <Field label={t.requests.department} hint={t.requests.departmentHint}>
+        <Field label={t.requests.productionOrder} hint={t.common.optional}>
           <input
+            dir="ltr"
             className={inputCls}
-            value={department}
-            onChange={(e) => setDepartment(e.target.value)}
+            value={productionOrder}
+            onChange={(e) => setProductionOrder(e.target.value)}
           />
         </Field>
+
+        <div className="flex flex-wrap gap-1.5">
+          {[ALL, ...categories].map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCategory(c)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                category === c
+                  ? 'bg-slate-800 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200'
+              }`}
+            >
+              {c === ALL ? t.common.all : c}
+            </button>
+          ))}
+        </div>
 
         <div className="space-y-2">
           {lines.map((line) => {
@@ -335,6 +506,14 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
                       onChange={(e) => setLine(line.key, { qty: e.target.value })}
                     />
                   </Field>
+                  <Field label={t.requests.operationNo} hint={t.common.optional}>
+                    <input
+                      dir="ltr"
+                      className={inputCls}
+                      value={line.operationNo}
+                      onChange={(e) => setLine(line.key, { operationNo: e.target.value })}
+                    />
+                  </Field>
                 </div>
                 <div className="mt-2 flex items-center justify-between text-xs">
                   <span className={short ? 'font-bold text-amber-700' : 'text-slate-500'}>
@@ -359,7 +538,10 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
           type="button"
           className={`${btnSecondary} w-full`}
           onClick={() => {
-            setLines((prev) => [...prev, { key: nextKey, itemId: '', type: '', variantId: '', qty: '1' }])
+            setLines((prev) => [
+              ...prev,
+              { key: nextKey, itemId: '', type: '', variantId: '', qty: '1', operationNo: '' },
+            ])
             setNextKey((k) => k + 1)
           }}
         >
@@ -382,7 +564,7 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
           disabled={!canSubmit || busy}
           onClick={() => void onSubmit()}
         >
-          {busy ? t.common.saving : t.requests.submit}
+          {busy ? t.common.saving : existing ? t.common.save : t.requests.submit}
         </button>
       </div>
     </Modal>
@@ -391,7 +573,7 @@ function NewRequestModal({ onClose }: { onClose: () => void }) {
 
 export function RequestsPage() {
   const queryClient = useQueryClient()
-  const [showNew, setShowNew] = useState(false)
+  const [modal, setModal] = useState<{ existing?: Grouped } | null>(null)
   const [status, setStatus] = useState(ALL)
   const [open, setOpen] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -413,6 +595,13 @@ export function RequestsPage() {
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
+  async function refresh() {
+    await refetch()
+    await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
+    await queryClient.invalidateQueries({ queryKey: ['store-report'] })
+    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+  }
+
   async function act(id: string, fn: string, args: Record<string, unknown> = {}) {
     setActionError(null)
     setBusyId(id)
@@ -425,10 +614,20 @@ export function RequestsPage() {
       setActionError(dbErrorMessage(err))
       return
     }
-    await refetch()
-    await queryClient.invalidateQueries({ queryKey: ['ppe-stock'] })
-    await queryClient.invalidateQueries({ queryKey: ['store-report'] })
-    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
+    await refresh()
+  }
+
+  async function remove(r: Grouped) {
+    if (!window.confirm(t.requests.deleteConfirm)) return
+    setActionError(null)
+    setBusyId(r.id)
+    const { error: err } = await supabase.from('ppe_requests').delete().eq('id', r.id)
+    setBusyId(null)
+    if (err) {
+      setActionError(dbErrorMessage(err))
+      return
+    }
+    await refresh()
   }
 
   return (
@@ -437,7 +636,7 @@ export function RequestsPage() {
         title={t.requests.title}
         subtitle={t.requests.subtitle}
         action={
-          <button type="button" className={btnPrimary} onClick={() => setShowNew(true)}>
+          <button type="button" className={btnPrimary} onClick={() => setModal({})}>
             {t.requests.newTitle}
           </button>
         }
@@ -475,7 +674,12 @@ export function RequestsPage() {
                   <span className="font-mono text-teal-700" dir="ltr">
                     #{r.docNo}
                   </span>{' '}
-                  {r.employee}
+                  {r.target}
+                  {r.targetKind !== 'employee' && (
+                    <span className="ms-2 align-middle">
+                      <Badge tone="slate">{t.requests.target[r.targetKind]}</Badge>
+                    </span>
+                  )}
                 </p>
                 <p className="text-sm text-slate-500">
                   {r.factory && `${r.factory} · `}
@@ -484,6 +688,7 @@ export function RequestsPage() {
                 <p className="text-xs text-slate-400">
                   {r.lines.length} {t.requests.linesSuffix} · {r.qty} {t.stock.piecesSuffix}
                   {r.cost > 0 && ` · ${r.cost.toFixed(2)}`}
+                  {r.productionOrder && ` · ${t.requests.productionOrder} ${r.productionOrder}`}
                 </p>
               </div>
               <Badge tone={TONE[r.status] ?? 'slate'}>{t.requests.status[r.status]}</Badge>
@@ -497,6 +702,11 @@ export function RequestsPage() {
                       {l.item_name}
                       {l.type_name ? ` — ${l.type_name}` : ''}
                       {l.size_label && l.size_label !== 'One size' ? ` — ${l.size_label}` : ''}
+                      {l.operation_no && (
+                        <span className="ms-2 font-mono text-xs text-slate-400" dir="ltr">
+                          {l.operation_no}
+                        </span>
+                      )}
                     </span>
                     <span className="shrink-0 font-bold text-slate-800">
                       {l.qty}
@@ -513,9 +723,22 @@ export function RequestsPage() {
                   <p className="text-xs font-semibold text-red-600">{r.rejectReason}</p>
                 )}
 
-                <div className="flex flex-wrap justify-end gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                  <Link
+                    to={`/store/requests/${r.id}/form`}
+                    className="rounded-xl px-4 py-2.5 text-sm font-bold text-slate-600 ring-1 ring-slate-200"
+                  >
+                    {t.requests.printForm}
+                  </Link>
                   {r.status === 'pending' && (
                     <>
+                      <button
+                        type="button"
+                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-teal-700 ring-1 ring-teal-200"
+                        onClick={() => setModal({ existing: r })}
+                      >
+                        {t.common.edit}
+                      </button>
                       <button
                         type="button"
                         disabled={busyId === r.id}
@@ -560,6 +783,16 @@ export function RequestsPage() {
                       </button>
                     </>
                   )}
+                  {r.status !== 'done' && (
+                    <button
+                      type="button"
+                      disabled={busyId === r.id}
+                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-red-600"
+                      onClick={() => void remove(r)}
+                    >
+                      {t.common.delete}
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -567,7 +800,7 @@ export function RequestsPage() {
         ))}
       </div>
 
-      {showNew && <NewRequestModal onClose={() => setShowNew(false)} />}
+      {modal && <RequestModal existing={modal.existing} onClose={() => setModal(null)} />}
     </div>
   )
 }

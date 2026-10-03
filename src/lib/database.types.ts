@@ -473,13 +473,22 @@ export type Database = {
           id: string
           issue_id: string | null
           note: string | null
+          production_order: string
           reject_reason: string | null
           requested_at: string
           requested_by: string
           status: string
+          target_kind: string
         }
         Insert: never
-        Update: never
+        Update: {
+          department?: string
+          employee_id?: string | null
+          factory?: string
+          note?: string | null
+          production_order?: string
+          target_kind?: string
+        }
         Relationships: []
       }
       ppe_request_lines: {
@@ -487,11 +496,19 @@ export type Database = {
           created_at: string
           id: string
           note: string | null
+          operation_no: string
           ppe_variant_id: string
           qty: number
           request_id: string
         }
-        Insert: never
+        Insert: {
+          id?: string
+          note?: string | null
+          operation_no?: string
+          ppe_variant_id: string
+          qty: number
+          request_id: string
+        }
         Update: never
         Relationships: []
       }
@@ -761,6 +778,7 @@ export type Database = {
           type_name: string | null
           unit_price: number | null
           variant_id: string | null
+          is_bulk: boolean | null
         }
         Relationships: []
       }
@@ -810,6 +828,13 @@ export type Database = {
           type_name: string | null
           unit_price: number | null
           variant_id: string | null
+          target_kind: string | null
+          production_order: string | null
+          target_name: string | null
+          unit: string | null
+          operation_no: string | null
+          line_note: string | null
+          approved_by_name: string | null
         }
         Relationships: []
       }
@@ -827,8 +852,16 @@ export type Database = {
         Returns: undefined
       }
       fn_update_my_name: { Args: { p_name: string }; Returns: undefined }
-      fn_create_ppe_request: {
-        Args: { p_employee_id: string; p_lines: Json; p_department?: string; p_note?: string }
+      fn_raise_ppe_request: {
+        Args: {
+          p_lines: Json
+          p_target_kind?: string
+          p_employee_id?: string | null
+          p_department?: string
+          p_factory?: string
+          p_production_order?: string
+          p_note?: string
+        }
         Returns: string
       }
       fn_approve_ppe_request: { Args: { p_request_id: string }; Returns: undefined }

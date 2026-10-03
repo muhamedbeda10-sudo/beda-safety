@@ -17,6 +17,7 @@ import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
 import { RequestsPage } from './pages/ppe/RequestsPage'
+import { RequestFormPage } from './pages/ppe/RequestFormPage'
 import { IssueSlipPage } from './pages/ppe/IssueSlipPage'
 import { ReturnsPage } from './pages/ppe/ReturnsPage'
 import { EmployeesPage } from './pages/ppe/EmployeesPage'
@@ -144,6 +145,14 @@ export default function App() {
                         <StoreShell>
                           <ReturnsPage />
                         </StoreShell>
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/store/requests/:id/form"
+                    element={
+                      <RequireRole roles={['admin']}>
+                        <RequestFormPage />
                       </RequireRole>
                     }
                   />
