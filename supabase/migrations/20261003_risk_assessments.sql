@@ -90,7 +90,10 @@ as $$
 declare
   v_id uuid;
 begin
-  if public.fn_current_role() not in ('supervisor', 'admin') then
+  -- fn_current_role() is null for a caller with no profile, and `null not in
+  -- (...)` is null rather than true, which would let that caller straight
+  -- through. Compare against a non-null value.
+  if coalesce(public.fn_current_role(), '') not in ('supervisor', 'admin') then
     raise exception 'not allowed';
   end if;
 
@@ -124,5 +127,7 @@ begin
 end;
 $$;
 
+-- the default grants hand EXECUTE to anon as well, so take it back explicitly
 revoke all on function public.fn_copy_risk_assessment(uuid, text, text, text) from public;
+revoke all on function public.fn_copy_risk_assessment(uuid, text, text, text) from anon;
 grant execute on function public.fn_copy_risk_assessment(uuid, text, text, text) to authenticated;
