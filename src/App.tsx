@@ -14,6 +14,9 @@ import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { HolidaysPage } from './pages/admin/HolidaysPage'
 import { UpdatesPage } from './pages/admin/UpdatesPage'
+import { RiskListPage } from './pages/risk/RiskListPage'
+import { RiskAssessmentPage } from './pages/risk/RiskAssessmentPage'
+import { RiskPrintPage } from './pages/risk/RiskPrintPage'
 import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
@@ -84,6 +87,32 @@ export default function App() {
                     element={
                       <RequireRole roles={['supervisor', 'admin']}>
                         <DailyReportPage />
+                      </RequireRole>
+                    }
+                  />
+
+                  {/* risk assessments — everyone reads them, supervisors own them */}
+                  <Route
+                    path="/risk"
+                    element={
+                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                        <RiskListPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/risk/:id"
+                    element={
+                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                        <RiskAssessmentPage />
+                      </RequireRole>
+                    }
+                  />
+                  <Route
+                    path="/risk/:id/print"
+                    element={
+                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                        <RiskPrintPage />
                       </RequireRole>
                     }
                   />

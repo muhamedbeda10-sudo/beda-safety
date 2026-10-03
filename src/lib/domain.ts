@@ -61,6 +61,8 @@ export type StockLevel = Tables<'v_stock_levels'>
 export type PpeIssueLogRow = Tables<'v_ppe_issue_log'>
 export type PpeRequest = Tables<'ppe_requests'>
 export type PpeRequestLineRow = Tables<'v_ppe_request_lines'>
+export type RiskAssessment = Tables<'risk_assessments'>
+export type RiskAssessmentRow = Tables<'risk_assessment_rows'>
 
 /** Where an issue request has got to. Approved holds stock; done releases it. */
 export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'
@@ -132,4 +134,30 @@ export function generateQrCode(): string {
   crypto.getRandomValues(bytes)
   const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
   return `EQ-${hex.toUpperCase()}`
+}
+
+/**
+ * The 5x5 matrix. Likelihood x severity gives a rating from 1 to 25, and the
+ * band that rating falls in decides what has to happen next — which is the only
+ * reason anyone scores a hazard in the first place.
+ */
+export const RISK_LIKELIHOOD = ['Rarely', 'Unlikely', 'Possible', 'Likely', 'Almost Certain'] as const
+export const RISK_SEVERITY = ['No Injury', 'Minor', 'Moderate', 'Major', 'Catastrophic'] as const
+
+export type RiskBand = 'low' | 'medium' | 'high' | 'extreme'
+
+/** The band a rating falls in. The cut-offs follow the company's matrix. */
+export function riskBand(rating: number): RiskBand {
+  if (rating <= 4) return 'low'
+  if (rating <= 9) return 'medium'
+  if (rating <= 15) return 'high'
+  return 'extreme'
+}
+
+/** Tailwind classes for a rating cell, so the matrix and the register agree. */
+export const RISK_BAND_CLASS: Record<RiskBand, string> = {
+  low: 'bg-emerald-100 text-emerald-900',
+  medium: 'bg-amber-100 text-amber-900',
+  high: 'bg-orange-200 text-orange-900',
+  extreme: 'bg-red-200 text-red-900',
 }

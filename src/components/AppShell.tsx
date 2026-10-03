@@ -9,6 +9,8 @@ import { t } from '../i18n/ar'
 interface NavItem {
   to: string
   label: string
+  /** The bottom bar has seven slots at most — some labels need a shorter form. */
+  short?: string
   icon: ReactNode
 }
 
@@ -46,6 +48,11 @@ const icons = {
       <path d="M3 9V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3M3 9h18M3 9l1.2 10a1 1 0 0 0 1 .9h13.6a1 1 0 0 0 1-.9L21 9M9 13h6" />
     </svg>
   ),
+  risk: (
+    <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
+      <path d="M10.3 4.3 2.6 17.6A1.5 1.5 0 0 0 3.9 20h16.2a1.5 1.5 0 0 0 1.3-2.4L13.7 4.3a1.5 1.5 0 0 0-2.6 0ZM12 9v4m0 3h.01" />
+    </svg>
+  ),
   settings: (
     <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -61,12 +68,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const canInspect = role === 'inspector' || role === 'supervisor' || role === 'admin'
   const canReport = role === 'supervisor' || role === 'admin'
 
-  const items: NavItem[] = [{ to: '/', label: t.nav.home, icon: icons.dashboard }]
+  const items: NavItem[] = [
+    { to: '/', label: t.nav.home, short: t.nav.homeShort, icon: icons.dashboard },
+  ]
   if (canInspect) {
     items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
   if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
+  items.push({ to: '/risk', label: t.nav.risk, icon: icons.risk })
 
   // admin settings sit apart from the main tabs — a gear pinned to the far right
   const isAdmin = role === 'admin'
@@ -164,11 +174,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                     {item.icon}
                   </span>
                   <span
-                    className={`text-[10.5px] font-bold leading-none transition ${
+                    className={`w-full truncate px-0.5 text-center text-[10px] font-bold leading-none tracking-tight transition ${
                       isActive ? 'text-teal-800' : 'text-slate-400'
                     }`}
                   >
-                    {item.label}
+                    {item.short ?? item.label}
                   </span>
                 </>
               )}

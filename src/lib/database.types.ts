@@ -720,6 +720,128 @@ export type Database = {
         }
         Relationships: []
       }
+      risk_assessments: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          assessed_by: string | null
+          assessed_on: string
+          created_at: string
+          doc_no: number
+          id: string
+          is_template: boolean
+          location: string
+          note: string | null
+          project_name: string
+          title: string
+          title_ar: string
+        }
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          assessed_by?: string | null
+          assessed_on?: string
+          created_at?: string
+          id?: string
+          is_template?: boolean
+          location?: string
+          note?: string | null
+          project_name?: string
+          title: string
+          title_ar?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          assessed_by?: string | null
+          assessed_on?: string
+          created_at?: string
+          id?: string
+          is_template?: boolean
+          location?: string
+          note?: string | null
+          project_name?: string
+          title?: string
+          title_ar?: string
+        }
+        Relationships: []
+      }
+      risk_assessment_rows: {
+        Row: {
+          assessment_id: string
+          controls: string[]
+          controls_ar: string[]
+          created_at: string
+          effect: string
+          effect_ar: string
+          hazard: string
+          hazard_ar: string
+          id: string
+          initial_l: number
+          initial_r: number
+          initial_s: number
+          ref_no: string
+          residual_l: number
+          residual_r: number
+          residual_s: number
+          risk: string
+          risk_ar: string
+          sort_order: number
+          task: string
+          task_ar: string
+        }
+        Insert: {
+          assessment_id: string
+          controls?: string[]
+          controls_ar?: string[]
+          created_at?: string
+          effect?: string
+          effect_ar?: string
+          hazard?: string
+          hazard_ar?: string
+          id?: string
+          initial_l?: number
+          initial_s?: number
+          ref_no?: string
+          residual_l?: number
+          residual_s?: number
+          risk?: string
+          risk_ar?: string
+          sort_order?: number
+          task?: string
+          task_ar?: string
+        }
+        Update: {
+          assessment_id?: string
+          controls?: string[]
+          controls_ar?: string[]
+          created_at?: string
+          effect?: string
+          effect_ar?: string
+          hazard?: string
+          hazard_ar?: string
+          id?: string
+          initial_l?: number
+          initial_s?: number
+          ref_no?: string
+          residual_l?: number
+          residual_s?: number
+          risk?: string
+          risk_ar?: string
+          sort_order?: number
+          task?: string
+          task_ar?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_assessment_rows_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "risk_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stock_movements: {
         Row: {
           created_at: string
@@ -868,6 +990,15 @@ export type Database = {
       }
     }
     Functions: {
+      fn_copy_risk_assessment: {
+        Args: {
+          p_source: string
+          p_title?: string | null
+          p_project_name?: string | null
+          p_location?: string | null
+        }
+        Returns: string
+      }
       fn_current_role: { Args: never; Returns: string }
       fn_delete_equipment: { Args: { p_equipment_id: string }; Returns: undefined }
       fn_delete_inspection: { Args: { p_inspection_id: string }; Returns: undefined }

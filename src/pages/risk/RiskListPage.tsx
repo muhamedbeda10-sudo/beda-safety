@@ -1,0 +1,225 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { supabase } from '../../lib/supabase'
+import type { RiskAssessment } from '../../lib/domain'
+import { useAuth } from '../../auth/AuthProvider'
+import { formatDateOnly } from '../../lib/format'
+import {
+  Card,
+  Spinner,
+  ErrorBox,
+  PageHeader,
+  Badge,
+  EmptyState,
+  SectionTitle,
+  Modal,
+  Field,
+  inputCls,
+  btnPrimary,
+  btnSecondary,
+} from '../../components/ui'
+import { RiskMatrix } from './RiskMatrix'
+import { t, dbErrorMessage } from '../../i18n/ar'
+
+interface AssessmentRow extends RiskAssessment {
+  rows: { count: number }[]
+}
+
+async function fetchAssessments() {
+  const { data, error } = await supabase
+    .from('risk_assessments')
+    .select('*, rows:risk_assessment_rows(count)')
+    .order('is_template', { ascending: false })
+    .order('assessed_on', { ascending: false })
+  if (error) throw error
+  return (data ?? []) as unknown as AssessmentRow[]
+}
+
+function hazardCount(a: AssessmentRow) {
+  return a.rows?.[0]?.count ?? 0
+}
+
+/** Copying the standing register, with somewhere to say what the copy is for. */
+function CopyModal({ source, onClose }: { source: AssessmentRow; onClose: () => void }) {
+  const navigate = useNavigate()
+  const [title, setTitle] = useState(source.title)
+  const [projectName, setProjectName] = useState(source.project_name)
+  const [location, setLocation] = useState(source.location)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    const { data, error: err } = await supabase.rpc('fn_copy_risk_assessment', {
+      p_source: source.id,
+      p_title: title.trim(),
+      p_project_name: projectName.trim(),
+      p_location: location.trim(),
+    })
+    setBusy(false)
+    if (err || !data) {
+      setError(err ? dbErrorMessage(err) : t.risk.copyFailed)
+      return
+    }
+    navigate(`/risk/${data}`)
+  }
+
+  return (
+    <Modal title={t.risk.newTitle} onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field label={t.risk.assessmentTitle}>
+          <input
+            required
+            dir="auto"
+            className={inputCls}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </Field>
+        <Field label={t.risk.projectName}>
+          <input
+            dir="auto"
+            className={inputCls}
+            value={projectName}
+            onChange={(e) => setProjectName(e.target.value)}
+          />
+        </Field>
+        <Field label={t.risk.location}>
+          <input
+            dir="auto"
+            className={inputCls}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+        </Field>
+        {error && <ErrorBox message={error} />}
+        <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
+          {busy ? t.common.saving : t.risk.newFromTemplate}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
+/**
+ * Every assessment the company holds, the standing register first. The matrix
+ * sits on this page rather than behind a link because it is the key to every
+ * number on every row below it.
+ */
+export function RiskListPage() {
+  const { role } = useAuth()
+  const canEdit = role === 'supervisor' || role === 'admin'
+  const [copyFrom, setCopyFrom] = useState<AssessmentRow | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ['risk-assessments'],
+    queryFn: fetchAssessments,
+  })
+
+  if (isPending) return <Spinner />
+  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+
+  async function remove(a: AssessmentRow) {
+    if (!window.confirm(t.risk.deleteConfirm)) return
+    setActionError(null)
+    const { error: err } = await supabase.from('risk_assessments').delete().eq('id', a.id)
+    if (err) {
+      setActionError(dbErrorMessage(err))
+      return
+    }
+    await refetch()
+  }
+
+  const template = data.find((a) => a.is_template)
+  const others = data.filter((a) => !a.is_template)
+
+  return (
+    <div className="space-y-5">
+      <PageHeader title={t.risk.title} subtitle={t.risk.subtitle} />
+
+      {actionError && <ErrorBox message={actionError} />}
+
+      {template && (
+        <Card>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Badge tone="teal">{t.risk.template}</Badge>
+              <p className="mt-2 text-lg font-extrabold text-slate-900" dir="auto">
+                {template.title}
+              </p>
+              <p className="mt-0.5 text-sm text-slate-500">
+                {hazardCount(template)} {t.risk.hazards} · {t.risk.templateHint}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link to={`/risk/${template.id}`} className={btnSecondary}>
+                {t.risk.rowsTitle}
+              </Link>
+              {canEdit && (
+                <button type="button" className={btnPrimary} onClick={() => setCopyFrom(template)}>
+                  {t.risk.newFromTemplate}
+                </button>
+              )}
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <Card>
+        <SectionTitle>{t.risk.matrixTitle}</SectionTitle>
+        <p className="mb-3 text-sm text-slate-500">{t.risk.matrixHint}</p>
+        <RiskMatrix />
+      </Card>
+
+      <div>
+        <SectionTitle>{t.risk.title}</SectionTitle>
+        {others.length === 0 ? (
+          <EmptyState message={t.common.noData} />
+        ) : (
+          <div className="space-y-2">
+            {others.map((a) => (
+              <Card key={a.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <Link to={`/risk/${a.id}`} className="min-w-0 flex-1">
+                    <p className="font-bold text-slate-800" dir="auto">
+                      <span className="me-1.5 text-slate-400">#{a.doc_no}</span>
+                      {a.title}
+                    </p>
+                    <p className="mt-0.5 text-sm text-slate-500" dir="auto">
+                      {[a.project_name, a.location].filter(Boolean).join(' · ')}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-slate-400" dir="ltr">
+                      {formatDateOnly(a.assessed_on)} · {hazardCount(a)} {t.risk.hazards}
+                    </p>
+                  </Link>
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    {a.approved_at ? (
+                      <Badge tone="green">{t.risk.approved}</Badge>
+                    ) : (
+                      <Badge tone="slate">{t.risk.notApproved}</Badge>
+                    )}
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="rounded-lg px-2 py-1 text-sm font-bold text-red-600 hover:bg-red-50"
+                        onClick={() => void remove(a)}
+                      >
+                        {t.common.delete}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {copyFrom && <CopyModal source={copyFrom} onClose={() => setCopyFrom(null)} />}
+    </div>
+  )
+}

@@ -102,7 +102,7 @@ export function PageHeader({
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">{children}</h2>
       {action}
     </div>
