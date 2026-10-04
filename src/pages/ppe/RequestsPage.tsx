@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../auth/AuthProvider'
 import type { Employee, PpeRequestLineRow, StockLevel } from '../../lib/domain'
 import type { Json } from '../../lib/database.types'
 import { formatDateTime } from '../../lib/format'
@@ -573,6 +574,9 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
 
 export function RequestsPage() {
   const queryClient = useQueryClient()
+  const { can } = useAuth()
+  const canRequest = can('store.request')
+  const canApprove = can('store.approve')
   const [modal, setModal] = useState<{ existing?: Grouped } | null>(null)
   const [status, setStatus] = useState(ALL)
   const [open, setOpen] = useState<string | null>(null)
@@ -636,9 +640,11 @@ export function RequestsPage() {
         title={t.requests.title}
         subtitle={t.requests.subtitle}
         action={
-          <button type="button" className={btnPrimary} onClick={() => setModal({})}>
-            {t.requests.newTitle}
-          </button>
+          canRequest && (
+            <button type="button" className={btnPrimary} onClick={() => setModal({})}>
+              {t.requests.newTitle}
+            </button>
+          )
         }
       />
 
@@ -730,15 +736,17 @@ export function RequestsPage() {
                   >
                     {t.requests.printForm}
                   </Link>
-                  {r.status === 'pending' && (
+                  {r.status === 'pending' && canRequest && (
+                    <button
+                      type="button"
+                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-accent ring-1 ring-accent/30"
+                      onClick={() => setModal({ existing: r })}
+                    >
+                      {t.common.edit}
+                    </button>
+                  )}
+                  {r.status === 'pending' && canApprove && (
                     <>
-                      <button
-                        type="button"
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-accent ring-1 ring-accent/30"
-                        onClick={() => setModal({ existing: r })}
-                      >
-                        {t.common.edit}
-                      </button>
                       <button
                         type="button"
                         disabled={busyId === r.id}
@@ -760,7 +768,7 @@ export function RequestsPage() {
                       </button>
                     </>
                   )}
-                  {r.status === 'approved' && (
+                  {r.status === 'approved' && canApprove && (
                     <>
                       <button
                         type="button"
@@ -783,7 +791,7 @@ export function RequestsPage() {
                       </button>
                     </>
                   )}
-                  {r.status !== 'done' && (
+                  {r.status !== 'done' && canRequest && (
                     <button
                       type="button"
                       disabled={busyId === r.id}

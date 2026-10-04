@@ -110,8 +110,8 @@ function CopyModal({ source, onClose }: { source: AssessmentRow; onClose: () => 
  * number on every row below it.
  */
 export function RiskListPage() {
-  const { role } = useAuth()
-  const canEdit = role === 'supervisor' || role === 'admin'
+  const { can } = useAuth()
+  const canEdit = can('risk.edit')
   const [copyFrom, setCopyFrom] = useState<AssessmentRow | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 

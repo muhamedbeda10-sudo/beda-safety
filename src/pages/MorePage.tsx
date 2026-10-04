@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
+import type { Permission } from '../lib/domain'
 import { Card, PageHeader } from '../components/ui'
 import { t } from '../i18n/ar'
 
@@ -15,6 +17,8 @@ interface SettingsLink {
   to: string
   label: string
   hint: string
+  /** What it takes to open it; 'admin' means being one, which is not a grant. */
+  needs: Permission | 'admin'
   icon: ReactNode
 }
 
@@ -23,6 +27,7 @@ const links: SettingsLink[] = [
     to: '/admin/users',
     label: t.nav.users,
     hint: t.settings.usersHint,
+    needs: 'admin',
     icon: (
       <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
         <path d="M16 19a4 4 0 0 0-8 0M20 19a4 4 0 0 0-3-3.9M4 19a4 4 0 0 1 3-3.9M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6-1a2.5 2.5 0 1 0 0-5M6 10a2.5 2.5 0 1 1 0-5" />
@@ -33,6 +38,7 @@ const links: SettingsLink[] = [
     to: '/admin/updates',
     label: t.nav.updates,
     hint: t.settings.updatesHint,
+    needs: 'updates.manage',
     icon: (
       <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
         <path d="M12 3a9 9 0 1 0 9 9M12 7v5l3 2M20 3v5h-5" />
@@ -43,6 +49,7 @@ const links: SettingsLink[] = [
     to: '/admin/holidays',
     label: t.nav.holidays,
     hint: t.settings.holidaysHint,
+    needs: 'holidays.manage',
     icon: (
       <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
         <path d="M8 3v3m8-3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 8 2 2 4-4" />
@@ -51,14 +58,18 @@ const links: SettingsLink[] = [
   },
 ]
 
-/** Administrator settings. Account actions live in the header's user menu. */
+/** Settings a person can actually use. Account actions live in the header's
+ *  user menu, where everyone can reach them. */
 export function MorePage() {
+  const { can, isAdmin } = useAuth()
+  const visible = links.filter((l) => (l.needs === 'admin' ? isAdmin : can(l.needs)))
+
   return (
     <div className="space-y-5">
       <PageHeader title={t.nav.settings} subtitle={t.settings.subtitle} />
 
       <Card className="divide-y divide-hair p-0">
-        {links.map((l) => (
+        {visible.map((l) => (
           <Link
             key={l.to}
             to={l.to}

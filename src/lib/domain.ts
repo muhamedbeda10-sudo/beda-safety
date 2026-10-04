@@ -1,6 +1,14 @@
 import type { Tables } from './database.types'
 
-export type Role = 'inspector' | 'supervisor' | 'storekeeper' | 'admin'
+/**
+ * Three roles, and everything else is a permission.
+ *
+ * owner  — one person. Only the owner makes or unmakes an administrator.
+ * admin  — everything, and hands out permissions to ordinary people.
+ * user   — exactly what an administrator has ticked.
+ */
+export type Role = 'owner' | 'admin' | 'user'
+export const ASSIGNABLE_ROLES: Role[] = ['admin', 'user']
 export type EquipmentCategory = 'extinguisher' | 'panel' | 'hose' | 'other'
 
 /** Extinguisher agent types, as written on the physical units. */
@@ -31,10 +39,59 @@ export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
   other: [],
 }
 
-/** Roles allowed to submit inspections. */
-export const INSPECT_ROLES: Role[] = ['inspector', 'supervisor', 'admin']
-/** Roles allowed to add/edit equipment, print QR labels and curate the log. */
-export const MANAGE_ROLES: Role[] = ['supervisor', 'admin']
+/**
+ * Every permission the app hands out, grouped the way the screens are.
+ *
+ * The list is deliberately short: each one is enforced by the database, not
+ * only by a hidden button. A permission that only hides a tab would be a lie
+ * about who can reach the data behind it.
+ */
+export const PERMISSION_GROUPS = [
+  {
+    key: 'inspections',
+    permissions: [
+      'inspections.view',
+      'inspections.submit',
+      'inspections.edit',
+      'equipment.manage',
+      'reports.view',
+    ],
+  },
+  {
+    key: 'store',
+    permissions: [
+      'store.view',
+      'store.request',
+      'store.approve',
+      'store.returns',
+      'store.stock',
+      'store.catalogue',
+      'store.employees',
+    ],
+  },
+  { key: 'risk', permissions: ['risk.view', 'risk.edit'] },
+  { key: 'settings', permissions: ['holidays.manage', 'updates.manage'] },
+] as const
+
+export type Permission = (typeof PERMISSION_GROUPS)[number]['permissions'][number]
+
+export const ALL_PERMISSIONS: Permission[] = PERMISSION_GROUPS.flatMap(
+  (g) => g.permissions as readonly Permission[],
+)
+
+/** Permissions that are pointless without another one — ticking implies these. */
+export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {
+  'inspections.submit': 'inspections.view',
+  'inspections.edit': 'inspections.view',
+  'equipment.manage': 'inspections.view',
+  'store.request': 'store.view',
+  'store.approve': 'store.view',
+  'store.returns': 'store.view',
+  'store.stock': 'store.view',
+  'store.catalogue': 'store.view',
+  'store.employees': 'store.view',
+  'risk.edit': 'risk.view',
+}
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'every_n_days'
 export const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days']
 export type InspectionMode = 'simple' | 'checklist'

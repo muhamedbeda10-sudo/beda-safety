@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
-import { RequireAuth, RequireRole } from './auth/guards'
+import { RequireAuth, RequireAdmin, RequirePermission } from './auth/guards'
 import { Spinner } from './components/ui'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
@@ -32,6 +32,10 @@ const ScanPage = lazy(() =>
   import('./pages/ScanPage').then((m) => ({ default: m.ScanPage })),
 )
 
+/** The inspection side is open to the people who walk it and the people who
+ *  only read the reports, because the report is built from the same rows. */
+const SEE_INSPECTIONS = ['inspections.view', 'reports.view'] as const
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -47,176 +51,191 @@ export default function App() {
                   <Route
                     path="/more"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['holidays.manage', 'updates.manage']}>
                         <MorePage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 
                   <Route
                     path="/scan"
                     element={
-                      <RequireRole roles={['inspector', 'supervisor', 'admin']}>
+                      <RequirePermission any={['inspections.submit']}>
                         <Suspense fallback={<Spinner />}>
                           <ScanPage />
                         </Suspense>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/inspect/:equipmentId"
                     element={
-                      <RequireRole roles={['inspector', 'supervisor', 'admin']}>
+                      <RequirePermission any={['inspections.submit']}>
                         <InspectionFormPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
-                  <Route path="/equipment" element={<EquipmentListPage />} />
-                  <Route path="/equipment/:id" element={<EquipmentDetailPage />} />
+                  <Route
+                    path="/equipment"
+                    element={
+                      <RequirePermission any={[...SEE_INSPECTIONS]}>
+                        <EquipmentListPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/equipment/:id"
+                    element={
+                      <RequirePermission any={[...SEE_INSPECTIONS]}>
+                        <EquipmentDetailPage />
+                      </RequirePermission>
+                    }
+                  />
                   <Route
                     path="/equipment/:id/label"
                     element={
-                      <RequireRole roles={['supervisor', 'admin']}>
+                      <RequirePermission any={['equipment.manage']}>
                         <QrLabelPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 
                   <Route
                     path="/report"
                     element={
-                      <RequireRole roles={['supervisor', 'admin']}>
+                      <RequirePermission any={['reports.view']}>
                         <DailyReportPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 
-                  {/* risk assessments — administrators only, same as the store */}
+                  {/* risk assessments */}
                   <Route
                     path="/risk"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['risk.view']}>
                         <RiskListPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/risk/:id"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['risk.view']}>
                         <RiskAssessmentPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/risk/:id/print"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['risk.view']}>
                         <RiskPrintPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 
-                  {/* the store — administrators only */}
+                  {/* the store */}
                   <Route
                     path="/store"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.view']}>
                         <StoreShell>
                           <StockPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/items"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.catalogue']}>
                         <StoreShell>
                           <PpeItemsPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/employees"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.employees']}>
                         <StoreShell>
                           <EmployeesPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/report"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.view']}>
                         <StoreShell>
                           <StoreReportPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/requests"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.view']}>
                         <StoreShell>
                           <RequestsPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/returns"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.returns']}>
                         <StoreShell>
                           <ReturnsPage />
                         </StoreShell>
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/requests/:id/form"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.view']}>
                         <RequestFormPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/store/issues/:id/slip"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['store.view']}>
                         <IssueSlipPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 
+                  {/* people and permissions — administrators only, never a grant */}
                   <Route
                     path="/admin/users"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequireAdmin>
                         <UsersPage />
-                      </RequireRole>
+                      </RequireAdmin>
                     }
                   />
                   <Route
                     path="/admin/updates"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['updates.manage']}>
                         <UpdatesPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
                   <Route
                     path="/admin/holidays"
                     element={
-                      <RequireRole roles={['admin']}>
+                      <RequirePermission any={['holidays.manage']}>
                         <HolidaysPage />
-                      </RequireRole>
+                      </RequirePermission>
                     }
                   />
 

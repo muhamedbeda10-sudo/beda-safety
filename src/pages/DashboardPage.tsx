@@ -148,13 +148,14 @@ function Key({ color, label, value }: { color: string; label: string; value?: nu
 }
 
 export function DashboardPage() {
-  const { profile, role } = useAuth()
+  const { profile, can } = useAuth()
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['dashboard-counts'],
     queryFn: fetchDashboard,
   })
 
-  const canViewReports = role === 'supervisor' || role === 'admin'
+  const canViewReports = can('reports.view')
+  const canSeeInspections = can('inspections.view') || canViewReports
   const reportTo = canViewReports ? '/report' : undefined
   const today = todayRiyadh()
 
@@ -212,6 +213,18 @@ export function DashboardPage() {
         <h1 className="text-2xl font-extrabold tracking-tight text-ink">{profile?.name}</h1>
       </div>
 
+      {/* Somebody whose account is brand new, or who was only given the store,
+          would otherwise be looking at a page of zeroes and wondering what
+          broke. Say what is actually going on. */}
+      {!canSeeInspections && (
+        <Card>
+          <p className="font-bold text-ink">{t.dashboard.nothingHereTitle}</p>
+          <p className="mt-1 text-sm text-mute">{t.dashboard.nothingHereHint}</p>
+        </Card>
+      )}
+
+      {canSeeInspections && (
+      <>
       {/* Hero: compliance, with the status split beside it */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card>
@@ -445,6 +458,8 @@ export function DashboardPage() {
           </Card>
         </section>
       </div>
+      </>
+      )}
     </div>
   )
 }

@@ -24,7 +24,7 @@ function initials(name?: string | null): string {
  * by every role — so the admin-only settings tab can stay admin-only.
  */
 export function UserMenu() {
-  const { role, profile, signOut } = useAuth()
+  const { role, profile, isAdmin, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showName, setShowName] = useState(false)
@@ -77,7 +77,7 @@ export function UserMenu() {
             <p className="text-xs text-mute">{t.roles[role ?? ''] ?? ''}</p>
           </div>
 
-          {role === 'admin' && (
+          {isAdmin && (
             <button
               type="button"
               className={itemCls}

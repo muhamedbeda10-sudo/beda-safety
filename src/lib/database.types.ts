@@ -696,6 +696,35 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_permissions: {
+        Row: {
+          granted_at: string
+          granted_by: string | null
+          permission: string
+          profile_id: string
+        }
+        Insert: {
+          granted_at?: string
+          granted_by?: string | null
+          permission: string
+          profile_id: string
+        }
+        Update: {
+          granted_at?: string
+          granted_by?: string | null
+          permission?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_permissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1041,6 +1070,9 @@ export type Database = {
         Returns: string
       }
       fn_current_role: { Args: never; Returns: string }
+      fn_can: { Args: { p_permission: string }; Returns: boolean }
+      fn_is_admin: { Args: never; Returns: boolean }
+      fn_is_owner: { Args: never; Returns: boolean }
       fn_delete_equipment: { Args: { p_equipment_id: string }; Returns: undefined }
       fn_delete_inspection: { Args: { p_inspection_id: string }; Returns: undefined }
       fn_update_inspection: {

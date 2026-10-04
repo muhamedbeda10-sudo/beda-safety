@@ -40,7 +40,7 @@ const statusTone: Record<DueStatus, 'red' | 'orange' | 'amber' | 'green'> = {
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
 export function EquipmentListPage() {
-  const { role } = useAuth()
+  const { can } = useAuth()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [showAdd, setShowAdd] = useState(false)
@@ -90,7 +90,7 @@ export function EquipmentListPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const canAdd = role === 'supervisor' || role === 'admin'
+  const canAdd = can('equipment.manage')
 
   return (
     <div className="space-y-4">

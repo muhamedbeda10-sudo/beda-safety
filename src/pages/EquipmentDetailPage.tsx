@@ -53,7 +53,7 @@ async function fetchDetail(id: string) {
 
 export function EquipmentDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const { role } = useAuth()
+  const { can } = useAuth()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showEdit, setShowEdit] = useState(false)
@@ -72,7 +72,7 @@ export function EquipmentDetailPage() {
   const status = dueStatus(equipment.next_due_date, todayRiyadh())
   // equipment/QR management and log curation belong to supervisor + admin;
   // inspectors only inspect and never see the QR value
-  const canManage = role === 'supervisor' || role === 'admin'
+  const canManage = can('equipment.manage')
 
   async function onToggleActive(active: boolean) {
     if (!active && !window.confirm(t.equipment.deactivateConfirm)) return

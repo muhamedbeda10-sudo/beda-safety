@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from './AuthProvider'
-import type { Role } from '../lib/domain'
+import type { Permission } from '../lib/domain'
 import { Spinner } from '../components/ui'
 import { t } from '../i18n/ar'
 
@@ -18,15 +18,30 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 /**
- * Requires one of the given roles. The database enforces authorization
+ * Requires one of the given permissions. The database enforces authorization
  * regardless — this only keeps the UI honest.
  */
-export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
-  const { role } = useAuth()
-  if (!role || !roles.includes(role)) {
+export function RequirePermission({
+  any,
+  children,
+}: {
+  any: Permission[]
+  children: ReactNode
+}) {
+  const { can } = useAuth()
+  if (!any.some(can)) {
     return (
       <div className="p-6 text-center font-bold text-danger">{t.errors.forbidden}</div>
     )
+  }
+  return <>{children}</>
+}
+
+/** The people-and-permissions screen. Being an administrator is not a grant. */
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { isAdmin } = useAuth()
+  if (!isAdmin) {
+    return <div className="p-6 text-center font-bold text-danger">{t.errors.forbidden}</div>
   }
   return <>{children}</>
 }

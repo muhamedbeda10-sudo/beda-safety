@@ -486,8 +486,8 @@ function HazardCard({
  */
 export function RiskAssessmentPage() {
   const { id } = useParams<{ id: string }>()
-  const { role, profile } = useAuth()
-  const canEdit = role === 'admin'
+  const { can, profile } = useAuth()
+  const canEdit = can('risk.edit')
   // the main point a new hazard lands under; '' means the button at the top
   const [addUnder, setAddUnder] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<RiskAssessmentRow | null>(null)

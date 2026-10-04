@@ -62,29 +62,26 @@ const icons = {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { role } = useAuth()
+  const { can, isAdmin } = useAuth()
   const location = useLocation()
 
-  const canInspect = role === 'inspector' || role === 'supervisor' || role === 'admin'
-  const canReport = role === 'supervisor' || role === 'admin'
-
+  // Each tab is here because this person can do something on it, not because of
+  // what they are called.
   const items: NavItem[] = [
     { to: '/', label: t.nav.home, short: t.nav.homeShort, icon: icons.dashboard },
   ]
-  if (canInspect) {
-    items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
+  if (can('inspections.submit')) items.push({ to: '/scan', label: t.nav.scan, icon: icons.scan })
+  if (can('inspections.view') || can('reports.view')) {
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
-  if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
+  if (can('reports.view')) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
+  if (can('risk.view')) items.push({ to: '/risk', label: t.nav.risk, icon: icons.risk })
+  if (can('store.view')) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
 
-  // admin settings sit apart from the main tabs — a gear pinned to the far right
-  const isAdmin = role === 'admin'
-  if (isAdmin) {
-    items.push({ to: '/risk', label: t.nav.risk, icon: icons.risk })
-    items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
-  }
+  // settings sit apart from the main tabs — a gear pinned to the far right
+  const canSettings = isAdmin || can('holidays.manage') || can('updates.manage')
   const settingsItem: NavItem = { to: '/more', label: t.nav.settings, icon: icons.settings }
-  const mobileItems = isAdmin ? [...items, settingsItem] : items
+  const mobileItems = canSettings ? [...items, settingsItem] : items
 
   // full-screen pages (scanner) manage their own chrome
   const fullScreen = location.pathname === '/scan'
@@ -121,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="md:hidden" />
 
             <div className="flex items-center gap-1.5 justify-self-end sm:gap-3">
-              {isAdmin && (
+              {canSettings && (
                 <NavLink
                   to="/more"
                   title={t.nav.settings}

@@ -9,7 +9,7 @@ import {
 } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import type { Profile, Role } from '../lib/domain'
+import type { Permission, Profile, Role } from '../lib/domain'
 import { resolveMemberLogin } from '../lib/memberLogin'
 import { t } from '../i18n/ar'
 
@@ -48,6 +48,13 @@ interface AuthState {
   role: Role | null
   /** Name of the person using a shared login; null on a personal account. */
   memberName: string | null
+  /**
+   * What this person may do. The database asks the same question of every
+   * write, so this only decides what is worth showing them.
+   */
+  can: (permission: Permission) => boolean
+  isAdmin: boolean
+  isOwner: boolean
   signIn: (email: string, password: string) => Promise<string | null>
   signOut: () => Promise<void>
 }
@@ -58,6 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [permissions, setPermissions] = useState<string[]>([])
   const [member, setMember] = useState<Member | null>(null)
 
   useEffect(() => {
@@ -67,18 +75,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!s) {
         if (!cancelled) {
           setProfile(null)
+          setPermissions([])
           setMember(null)
           setLoading(false)
         }
         return
       }
-      const { data } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', s.user.id)
-        .maybeSingle()
+      const [{ data }, { data: grants }] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle(),
+        supabase.from('profile_permissions').select('permission').eq('profile_id', s.user.id),
+      ])
       if (!cancelled) {
         setProfile(data ?? null)
+        setPermissions((grants ?? []).map((g) => g.permission))
         setMember(readMember(s.user.id))
         setLoading(false)
       }
@@ -165,16 +174,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     const active = profile?.is_active ? profile : null
+    const role = (active?.role as Role | undefined) ?? null
+    const isOwner = role === 'owner'
+    const isAdmin = role === 'owner' || role === 'admin'
+    const granted = new Set(permissions)
     return {
       loading,
       session,
       profile: active,
-      role: (active?.role as Role | undefined) ?? null,
+      role,
       memberName: member?.name ?? null,
+      // An administrator is never short of a permission, so a new one needs no
+      // backfill for them — exactly as the database decides it.
+      can: (permission) => isAdmin || granted.has(permission),
+      isAdmin,
+      isOwner,
       signIn,
       signOut,
     }
-  }, [loading, session, profile, member, signIn, signOut])
+  }, [loading, session, profile, permissions, member, signIn, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

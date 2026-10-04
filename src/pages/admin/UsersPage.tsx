@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { Profile, ProfileMember, Role } from '../../lib/domain'
+import type { Permission, Profile, ProfileMember, Role } from '../../lib/domain'
+import {
+  ASSIGNABLE_ROLES,
+  ALL_PERMISSIONS,
+  PERMISSION_GROUPS,
+  PERMISSION_REQUIRES,
+} from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import {
   Card,
@@ -18,12 +24,151 @@ import {
 import { t, dbErrorMessage } from '../../i18n/ar'
 import { callAdminUsers } from '../../lib/adminUsers'
 
-const roles: Role[] = ['inspector', 'supervisor', 'storekeeper', 'admin']
+/**
+ * What a person may be given. 'owner' is not on the list: there is one, it is
+ * set in the database, and no screen hands it out.
+ */
+const roles: Role[] = ASSIGNABLE_ROLES
+
+/** Ticking a permission implies the one it is useless without. */
+function withPrerequisites(picked: Set<string>): Set<string> {
+  const out = new Set(picked)
+  for (const p of picked) {
+    let need = PERMISSION_REQUIRES[p as Permission]
+    while (need) {
+      out.add(need)
+      need = PERMISSION_REQUIRES[need]
+    }
+  }
+  return out
+}
+
+/**
+ * What one ordinary person may do. Administrators never appear here — they can
+ * do everything, and the list would be a wall of ticks nobody could change.
+ */
+function PermissionsModal({ user, onClose }: { user: Profile; onClose: () => void }) {
+  const [picked, setPicked] = useState<Set<string> | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  const { data, isPending, error } = useQuery({
+    queryKey: ['user-permissions', user.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profile_permissions')
+        .select('permission')
+        .eq('profile_id', user.id)
+      if (error) throw error
+      return (data ?? []).map((r) => r.permission)
+    },
+  })
+
+  const current = picked ?? new Set(data ?? [])
+
+  function toggle(permission: Permission, on: boolean) {
+    const next = new Set(current)
+    if (on) {
+      next.add(permission)
+      // tick what this one is useless without
+      for (const p of withPrerequisites(new Set([permission]))) next.add(p)
+    } else {
+      next.delete(permission)
+      // and drop whatever has just been left dangling
+      for (const p of ALL_PERMISSIONS) {
+        if (next.has(p) && withPrerequisites(new Set([p])).has(permission)) next.delete(p)
+      }
+    }
+    setPicked(next)
+  }
+
+  async function save() {
+    setErr(null)
+    setBusy(true)
+    const before = new Set(data ?? [])
+    const added = [...current].filter((p) => !before.has(p))
+    const removed = [...before].filter((p) => !current.has(p))
+
+    if (added.length > 0) {
+      const { error: e } = await supabase
+        .from('profile_permissions')
+        .insert(added.map((permission) => ({ profile_id: user.id, permission })))
+      if (e) {
+        setBusy(false)
+        setErr(dbErrorMessage(e))
+        return
+      }
+    }
+    if (removed.length > 0) {
+      const { error: e } = await supabase
+        .from('profile_permissions')
+        .delete()
+        .eq('profile_id', user.id)
+        .in('permission', removed)
+      if (e) {
+        setBusy(false)
+        setErr(dbErrorMessage(e))
+        return
+      }
+    }
+    setBusy(false)
+    onClose()
+  }
+
+  return (
+    <Modal title={`${t.users.permissions} — ${user.name}`} onClose={onClose}>
+      {isPending ? (
+        <Spinner />
+      ) : error ? (
+        <ErrorBox message={dbErrorMessage(error)} />
+      ) : (
+        <div className="space-y-5">
+          <p className="text-sm text-mute">{t.users.permissionsHint}</p>
+          {PERMISSION_GROUPS.map((group) => (
+            <div key={group.key}>
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-faint">
+                {t.permissionGroups[group.key]}
+              </p>
+              <div className="divide-y divide-hair rounded-xl border border-hair">
+                {group.permissions.map((permission) => (
+                  <label
+                    key={permission}
+                    className="flex cursor-pointer items-start gap-3 p-3"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700"
+                      checked={current.has(permission)}
+                      onChange={(e) => toggle(permission, e.target.checked)}
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-semibold text-body">
+                        {t.permissions[permission]}
+                      </span>
+                      <span className="block text-xs text-faint">
+                        {t.permissionHints[permission]}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          ))}
+          {err && <ErrorBox message={err} />}
+          <button type="button" disabled={busy} className={`${btnPrimary} w-full`} onClick={() => void save()}>
+            {busy ? t.common.saving : t.common.save}
+          </button>
+        </div>
+      )}
+    </Modal>
+  )
+}
 
 export function UsersPage() {
   const queryClient = useQueryClient()
-  const { profile: me } = useAuth()
+  const { profile: me, isOwner } = useAuth()
   const [showAdd, setShowAdd] = useState(false)
+  const [permissionsFor, setPermissionsFor] = useState<Profile | null>(null)
   const [resetFor, setResetFor] = useState<Profile | null>(null)
   const [membersFor, setMembersFor] = useState<Profile | null>(null)
   const [renameFor, setRenameFor] = useState<Profile | null>(null)
@@ -70,6 +215,11 @@ export function UsersPage() {
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
+  // An administrator may only act on ordinary people. The owner's row, and
+  // every other administrator's, is the owner's business — which is the whole
+  // reason the owner exists.
+  const mayManage = (user: Profile) => isOwner || user.role === 'user'
+
   return (
     <div className="space-y-4">
       <PageHeader
@@ -90,20 +240,27 @@ export function UsersPage() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p className="font-bold text-ink">{user.name}</p>
-                  <button
-                    type="button"
-                    className="text-sm font-bold text-accent"
-                    onClick={() => setRenameFor(user)}
-                  >
-                    {t.users.editName}
-                  </button>
+                  {mayManage(user) && (
+                    <button
+                      type="button"
+                      className="text-sm font-bold text-accent"
+                      onClick={() => setRenameFor(user)}
+                    >
+                      {t.users.editName}
+                    </button>
+                  )}
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-2">
                   <Badge tone={user.is_active ? 'green' : 'slate'}>
                     {user.is_active ? t.common.active : t.common.inactive}
                   </Badge>
-                  {isSelf && <Badge tone="teal">{t.roles[user.role]}</Badge>}
+                  <Badge tone={user.role === 'user' ? 'slate' : 'teal'}>
+                    {t.roles[user.role]}
+                  </Badge>
                 </div>
+                {/* a personal password is a way into this account, so it
+                    follows the same rule as everything else on the card */}
+                {mayManage(user) && (
                 <button
                   type="button"
                   className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-accent"
@@ -114,22 +271,34 @@ export function UsersPage() {
                   </svg>
                   {t.users.manageMembers}
                 </button>
+                )}
               </div>
 
-              {!isSelf && (
+              {!isSelf && mayManage(user) && (
                 <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-                  <select
-                    className={`${inputCls} w-full py-1.5 text-sm sm:w-44`}
-                    value={user.role}
-                    onChange={(e) => void setRole(user, e.target.value)}
-                  >
-                    {roles.map((r) => (
-                      <option key={r} value={r}>
-                        {t.roles[r]}
-                      </option>
-                    ))}
-                  </select>
+                  {isOwner && user.role !== 'owner' && (
+                    <select
+                      className={`${inputCls} w-full py-1.5 text-sm sm:w-44`}
+                      value={user.role}
+                      onChange={(e) => void setRole(user, e.target.value)}
+                    >
+                      {roles.map((r) => (
+                        <option key={r} value={r}>
+                          {t.roles[r]}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:justify-end">
+                    {user.role === 'user' && (
+                      <button
+                        type="button"
+                        className="text-sm font-bold text-accent"
+                        onClick={() => setPermissionsFor(user)}
+                      >
+                        {t.users.permissions}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="text-sm font-bold text-accent"
@@ -160,6 +329,9 @@ export function UsersPage() {
       })}
 
       {showAdd && <AddUserModal onClose={() => setShowAdd(false)} onCreated={reload} />}
+      {permissionsFor && (
+        <PermissionsModal user={permissionsFor} onClose={() => setPermissionsFor(null)} />
+      )}
       {resetFor && <ResetPasswordModal user={resetFor} onClose={() => setResetFor(null)} />}
       {membersFor && <MembersModal user={membersFor} onClose={() => setMembersFor(null)} />}
       {renameFor && (
@@ -179,7 +351,7 @@ function AddUserModal({
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-  const [role, setRole] = useState<Role>('inspector')
+  const [role, setRole] = useState<Role>('user')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [done, setDone] = useState(false)

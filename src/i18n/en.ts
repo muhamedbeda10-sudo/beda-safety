@@ -41,10 +41,54 @@ export const t = {
   },
 
   roles: {
-    inspector: 'Safety Inspector',
-    supervisor: 'Supervisor',
-    storekeeper: 'Storekeeper',
+    owner: 'Owner',
     admin: 'Administrator',
+    user: 'User',
+  } as Record<string, string>,
+
+  permissionGroups: {
+    inspections: 'Inspections',
+    store: 'PPE Store',
+    risk: 'Risk assessments',
+    settings: 'Settings',
+  } as Record<string, string>,
+
+  permissions: {
+    'inspections.view': 'See equipment and the inspection log',
+    'inspections.submit': 'Record an inspection',
+    'inspections.edit': 'Correct or delete a recorded inspection',
+    'equipment.manage': 'Manage equipment, types and checklists',
+    'reports.view': 'Reports',
+    'store.view': 'See the store',
+    'store.request': 'Raise an issue request',
+    'store.approve': 'Approve and complete requests',
+    'store.returns': 'Record returns',
+    'store.stock': 'Stock in and adjust',
+    'store.catalogue': 'Catalogue, prices and minimums',
+    'store.employees': 'Employee records',
+    'risk.view': 'See risk assessments',
+    'risk.edit': 'Write and approve risk assessments',
+    'holidays.manage': 'Holidays and rest days',
+    'updates.manage': "What's new announcements",
+  } as Record<string, string>,
+
+  permissionHints: {
+    'inspections.view': 'the equipment list, each unit and its history',
+    'inspections.submit': 'scan a label and fill the checklist',
+    'inspections.edit': 'the next due date is recalculated either way',
+    'equipment.manage': 'add, edit, deactivate, print QR labels',
+    'reports.view': 'the daily report and the coverage figures',
+    'store.view': 'stock levels, requests and the issue log',
+    'store.request': 'create, edit and delete a pending request',
+    'store.approve': 'approve holds the stock; done takes it off the shelf',
+    'store.returns': 'mark an issued item returned, damaged or lost',
+    'store.stock': 'receive stock and correct a count',
+    'store.employees': 'the people the store issues to',
+    'store.catalogue': 'items, types, unit prices and minimum levels',
+    'risk.view': 'read the register and print it',
+    'risk.edit': 'add and change hazards, main points and assessments',
+    'holidays.manage': 'what the schedule skips',
+    'updates.manage': 'the note everyone sees on opening the app',
   } as Record<string, string>,
 
   login: {
@@ -82,6 +126,9 @@ export const t = {
   },
 
   dashboard: {
+    nothingHereTitle: 'Nothing assigned to you yet',
+    nothingHereHint:
+      'An administrator decides what you can see and do. Ask them to tick what you need.',
     title: 'Dashboard',
     overdue: 'Overdue Inspections',
     dueToday: 'Due Today',
@@ -470,6 +517,9 @@ export const t = {
 
   users: {
     title: 'Users',
+    permissions: 'Permissions',
+    permissionsHint:
+      'Tick what this person may do. Administrators can do everything, so they are not listed here. Only the owner adds or removes an administrator.',
     role: 'Role',
     changeRole: 'Change role',
     deactivateConfirm: 'Deactivate this user? They will no longer be able to use the app.',
@@ -652,7 +702,7 @@ export const t = {
 
   settings: {
     subtitle: 'Administrator settings',
-    usersHint: 'Add accounts, set roles and reset passwords',
+    usersHint: 'Accounts, permissions and passwords',
     updatesHint: 'Announce a change — everyone sees it next time they open the app',
     holidaysHint: 'Weekly rest days and holiday dates',
   },

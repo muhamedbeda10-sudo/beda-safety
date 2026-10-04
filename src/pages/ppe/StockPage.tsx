@@ -188,6 +188,9 @@ function MinCell({ level }: { level: StockLevel }) {
 }
 
 export function StockPage() {
+  const { can } = useAuth()
+  const canStock = can('store.stock')
+  const canCatalogue = can('store.catalogue')
   const [modal, setModal] = useState<'in' | 'adjust' | null>(null)
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState(ALL)
@@ -256,14 +259,16 @@ export function StockPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
-          {t.stock.stockIn}
-        </button>
-        <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
-          {t.stock.adjust}
-        </button>
-      </div>
+      {canStock && (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
+            {t.stock.stockIn}
+          </button>
+          <button type="button" className={btnSecondary} onClick={() => setModal('adjust')}>
+            {t.stock.adjust}
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
         <input
@@ -337,7 +342,7 @@ export function StockPage() {
                   {l.available_qty}
                 </td>
                 <td className="px-3 py-2 text-center">
-                  <MinCell level={l} />
+                  {canCatalogue ? <MinCell level={l} /> : (l.min_stock ?? 0)}
                 </td>
                 <td className="px-3 py-2 text-center text-body" dir="ltr">
                   {Number(l.unit_price ?? 0) > 0 ? Number(l.unit_price).toFixed(2) : '—'}
