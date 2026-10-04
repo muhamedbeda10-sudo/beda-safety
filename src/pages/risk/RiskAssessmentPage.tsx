@@ -2,7 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { RiskAssessment, RiskAssessmentRow } from '../../lib/domain'
+import type {
+  RiskAssessment,
+  RiskAssessmentRow,
+  RiskAssessmentSection,
+} from '../../lib/domain'
 import { RISK_LIKELIHOOD, RISK_SEVERITY } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatDateOnly } from '../../lib/format'
@@ -27,6 +31,16 @@ async function fetchAssessment(id: string) {
   const { data, error } = await supabase.from('risk_assessments').select('*').eq('id', id).single()
   if (error) throw error
   return data as RiskAssessment
+}
+
+async function fetchSections(id: string) {
+  const { data, error } = await supabase
+    .from('risk_assessment_sections')
+    .select('*')
+    .eq('assessment_id', id)
+    .order('sort_order')
+  if (error) throw error
+  return (data ?? []) as RiskAssessmentSection[]
 }
 
 async function fetchRows(id: string) {
@@ -71,18 +85,24 @@ function ScorePicker({
 function RowFormModal({
   assessmentId,
   existing,
+  sections,
+  defaultSectionId,
   nextOrder,
   onSaved,
   onClose,
 }: {
   assessmentId: string
   existing?: RiskAssessmentRow
+  sections: RiskAssessmentSection[]
+  defaultSectionId?: string | null
   nextOrder: number
   onSaved: () => Promise<unknown>
   onClose: () => void
 }) {
+  const [sectionId, setSectionId] = useState(
+    existing?.section_id ?? defaultSectionId ?? sections[0]?.id ?? '',
+  )
   const [f, setF] = useState({
-    ref_no: existing?.ref_no ?? '',
     task: existing?.task ?? '',
     task_ar: existing?.task_ar ?? '',
     hazard: existing?.hazard ?? '',
@@ -117,7 +137,7 @@ function RowFormModal({
     setBusy(true)
     const payload = {
       ...f,
-      ref_no: f.ref_no.trim(),
+      section_id: sectionId || null,
       controls: lines(controls),
       controls_ar: lines(controlsAr),
     }
@@ -138,13 +158,20 @@ function RowFormModal({
   return (
     <Modal title={existing ? t.risk.editRow : t.risk.addRow} onClose={onClose}>
       <form onSubmit={onSubmit} className="space-y-4">
-        <Field label={t.risk.refNo}>
-          <input
-            dir="auto"
+        <Field label={t.risk.section} hint={t.risk.sectionRowHint}>
+          <select
             className={inputCls}
-            value={f.ref_no}
-            onChange={(e) => set('ref_no', e.target.value)}
-          />
+            value={sectionId}
+            onChange={(e) => setSectionId(e.target.value)}
+          >
+            {sections.map((sec) => (
+              <option key={sec.id} value={sec.id}>
+                {sec.ref_no ? `${sec.ref_no}. ` : ''}
+                {sec.title || t.risk.untitledSection}
+              </option>
+            ))}
+            <option value="">{t.risk.noSection}</option>
+          </select>
         </Field>
 
         {(
@@ -247,19 +274,103 @@ function RowFormModal({
   )
 }
 
+/**
+ * A main point: the numbered activity a group of hazards belongs to. Its number
+ * is what the toolbox talk and the permit refer to, so it is a field people
+ * type rather than a position the list works out for itself.
+ */
+function SectionFormModal({
+  assessmentId,
+  existing,
+  nextOrder,
+  onSaved,
+  onClose,
+}: {
+  assessmentId: string
+  existing?: RiskAssessmentSection
+  nextOrder: number
+  onSaved: () => Promise<unknown>
+  onClose: () => void
+}) {
+  const [refNo, setRefNo] = useState(existing?.ref_no ?? '')
+  const [title, setTitle] = useState(existing?.title ?? '')
+  const [titleAr, setTitleAr] = useState(existing?.title_ar ?? '')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setBusy(true)
+    const payload = { ref_no: refNo.trim(), title: title.trim(), title_ar: titleAr.trim() }
+    const result = existing
+      ? await supabase.from('risk_assessment_sections').update(payload).eq('id', existing.id)
+      : await supabase
+          .from('risk_assessment_sections')
+          .insert({ ...payload, assessment_id: assessmentId, sort_order: nextOrder })
+    setBusy(false)
+    if (result.error) {
+      setError(dbErrorMessage(result.error))
+      return
+    }
+    await onSaved()
+    onClose()
+  }
+
+  return (
+    <Modal title={existing ? t.risk.editSection : t.risk.addSection} onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4">
+        <Field label={t.risk.refNo} hint={t.risk.refNoHint}>
+          <input
+            dir="auto"
+            className={inputCls}
+            value={refNo}
+            onChange={(e) => setRefNo(e.target.value)}
+          />
+        </Field>
+        <Field label={t.risk.sectionTitle}>
+          <input
+            required
+            dir="auto"
+            className={inputCls}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </Field>
+        <Field label={t.risk.sectionTitleAr}>
+          <input
+            dir="rtl"
+            className={inputCls}
+            value={titleAr}
+            onChange={(e) => setTitleAr(e.target.value)}
+          />
+        </Field>
+        {error && <ErrorBox message={error} />}
+        <button type="submit" disabled={busy} className={`${btnPrimary} w-full`}>
+          {busy ? t.common.saving : t.common.save}
+        </button>
+      </form>
+    </Modal>
+  )
+}
+
 /** One hazard, as the people doing the job read it: both languages side by side. */
 function HazardCard({
   row,
+  sectionTitle,
   canEdit,
   onEdit,
   onDelete,
 }: {
   row: RiskAssessmentRow
+  /** the heading this card sits under, so the card does not repeat it */
+  sectionTitle?: string
   canEdit: boolean
   onEdit: () => void
   onDelete: () => void
 }) {
   const [open, setOpen] = useState(false)
+  const repeatsHeading = !!sectionTitle && sectionTitle.trim() === row.task.trim()
 
   return (
     <Card className="p-4">
@@ -267,15 +378,18 @@ function HazardCard({
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-faint">
             {row.sort_order}
-            {row.ref_no ? ` · ${t.risk.refNo} ${row.ref_no}` : ''}
           </p>
-          <p className="mt-0.5 font-bold text-ink" dir="auto">
-            {row.task}
-          </p>
-          {row.task_ar && (
-            <p className="text-sm font-semibold text-mute" dir="rtl">
-              {row.task_ar}
-            </p>
+          {!repeatsHeading && (
+            <>
+              <p className="mt-0.5 font-bold text-ink" dir="auto">
+                {row.task}
+              </p>
+              {row.task_ar && (
+                <p className="text-sm font-semibold text-mute" dir="rtl">
+                  {row.task_ar}
+                </p>
+              )}
+            </>
           )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -373,9 +487,12 @@ function HazardCard({
 export function RiskAssessmentPage() {
   const { id } = useParams<{ id: string }>()
   const { role, profile } = useAuth()
-  const canEdit = role === 'supervisor' || role === 'admin'
-  const [showAdd, setShowAdd] = useState(false)
+  const canEdit = role === 'admin'
+  // the main point a new hazard lands under; '' means the button at the top
+  const [addUnder, setAddUnder] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<RiskAssessmentRow | null>(null)
+  const [showAddSection, setShowAddSection] = useState(false)
+  const [editSection, setEditSection] = useState<RiskAssessmentSection | null>(null)
   const [worstFirst, setWorstFirst] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -389,13 +506,23 @@ export function RiskAssessmentPage() {
     queryFn: () => fetchRows(id!),
     enabled: !!id,
   })
+  const sections = useQuery({
+    queryKey: ['risk-assessment-sections', id],
+    queryFn: () => fetchSections(id!),
+    enabled: !!id,
+  })
 
-  if (head.isPending || rows.isPending) return <Spinner />
+  if (head.isPending || rows.isPending || sections.isPending) return <Spinner />
   if (head.error) {
     return <ErrorBox message={dbErrorMessage(head.error)} onRetry={() => void head.refetch()} />
   }
   if (rows.error) {
     return <ErrorBox message={dbErrorMessage(rows.error)} onRetry={() => void rows.refetch()} />
+  }
+  if (sections.error) {
+    return (
+      <ErrorBox message={dbErrorMessage(sections.error)} onRetry={() => void sections.refetch()} />
+    )
   }
 
   async function approve() {
@@ -423,12 +550,38 @@ export function RiskAssessmentPage() {
     await rows.refetch()
   }
 
+  // Deleting a main point leaves its hazards behind, unfiled rather than gone —
+  // losing a dozen hazards to one mis-click is not a thing anyone can undo here.
+  async function removeSection(section: RiskAssessmentSection) {
+    if (!window.confirm(t.risk.deleteSectionConfirm)) return
+    setActionError(null)
+    const { error: err } = await supabase
+      .from('risk_assessment_sections')
+      .delete()
+      .eq('id', section.id)
+    if (err) {
+      setActionError(dbErrorMessage(err))
+      return
+    }
+    await Promise.all([sections.refetch(), rows.refetch()])
+  }
+
   const a = head.data
-  const list = worstFirst
-    ? [...rows.data].sort((x, y) => (y.initial_r ?? 0) - (x.initial_r ?? 0))
-    : rows.data
   const nextOrder = rows.data.reduce((m, r) => Math.max(m, r.sort_order), 0) + 1
+  const nextSectionOrder = sections.data.reduce((m, x) => Math.max(m, x.sort_order), 0) + 1
   const worst = rows.data.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
+
+  // Worst-first cuts across the main points on purpose: the question it answers
+  // is what to fix before anyone goes near the job, not what order the job runs in.
+  const byRating = [...rows.data].sort((x, y) => (y.initial_r ?? 0) - (x.initial_r ?? 0))
+  const unfiled = rows.data.filter((r) => !r.section_id || !sections.data.some((x) => x.id === r.section_id))
+  const groups: { section: RiskAssessmentSection | null; rows: RiskAssessmentRow[] }[] = [
+    ...sections.data.map((section) => ({
+      section,
+      rows: rows.data.filter((r) => r.section_id === section.id),
+    })),
+    ...(unfiled.length > 0 ? [{ section: null, rows: unfiled }] : []),
+  ]
 
   return (
     <div className="space-y-5">
@@ -494,7 +647,7 @@ export function RiskAssessmentPage() {
       <div>
         <SectionTitle
           action={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 className="text-xs font-bold text-accent hover:underline"
@@ -506,22 +659,23 @@ export function RiskAssessmentPage() {
                 <button
                   type="button"
                   className="text-xs font-bold text-accent hover:underline"
-                  onClick={() => setShowAdd(true)}
+                  onClick={() => setShowAddSection(true)}
                 >
-                  {t.risk.addRow}
+                  {t.risk.addSection}
                 </button>
               )}
             </div>
           }
         >
-          {t.risk.rowsTitle} · {rows.data.length}
+          {t.risk.rowsTitle} · {sections.data.length} {t.risk.points} · {rows.data.length}{' '}
+          {t.risk.hazards}
         </SectionTitle>
 
-        {list.length === 0 ? (
+        {rows.data.length === 0 && sections.data.length === 0 ? (
           <EmptyState message={t.risk.noRows} />
-        ) : (
+        ) : worstFirst ? (
           <div className="space-y-2">
-            {list.map((row) => (
+            {byRating.map((row) => (
               <HazardCard
                 key={row.id}
                 row={row}
@@ -531,24 +685,119 @@ export function RiskAssessmentPage() {
               />
             ))}
           </div>
+        ) : (
+          <div className="space-y-6">
+            {groups.map((group) => {
+              const groupWorst = group.rows.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
+              return (
+                <section key={group.section?.id ?? 'unfiled'} className="space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-s-4 border-accent ps-3">
+                    <div className="min-w-0">
+                      <p className="text-lg font-extrabold leading-tight text-ink" dir="auto">
+                        {group.section ? (
+                          <>
+                            {group.section.ref_no && (
+                              <span className="me-1.5 text-accent">{group.section.ref_no}.</span>
+                            )}
+                            {group.section.title || t.risk.untitledSection}
+                          </>
+                        ) : (
+                          t.risk.noSection
+                        )}
+                      </p>
+                      {group.section?.title_ar && (
+                        <p className="text-sm font-bold text-mute" dir="rtl">
+                          {group.section.title_ar}
+                        </p>
+                      )}
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-faint">
+                        {group.rows.length} {t.risk.hazards}
+                        {groupWorst > 0 && <RatingCell rating={groupWorst} />}
+                      </p>
+                    </div>
+                    {canEdit && group.section && (
+                      <div className="flex shrink-0 gap-1">
+                        <button
+                          type="button"
+                          className="rounded-lg px-2 py-1 text-xs font-bold text-accent hover:bg-accent/10"
+                          onClick={() => setAddUnder(group.section!.id)}
+                        >
+                          {t.risk.addRow}
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg px-2 py-1 text-xs font-bold text-accent hover:bg-accent/10"
+                          onClick={() => setEditSection(group.section)}
+                        >
+                          {t.common.edit}
+                        </button>
+                        <button
+                          type="button"
+                          className="rounded-lg px-2 py-1 text-xs font-bold text-danger hover:bg-danger/10"
+                          onClick={() => void removeSection(group.section!)}
+                        >
+                          {t.common.delete}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {group.rows.length === 0 ? (
+                    <p className="ps-3 text-sm text-faint">{t.risk.noRowsInSection}</p>
+                  ) : (
+                    group.rows.map((row) => (
+                      <HazardCard
+                        key={row.id}
+                        row={row}
+                        sectionTitle={group.section?.title}
+                        canEdit={canEdit}
+                        onEdit={() => setEditTarget(row)}
+                        onDelete={() => void removeRow(row)}
+                      />
+                    ))
+                  )}
+                </section>
+              )
+            })}
+          </div>
         )}
       </div>
 
-      {showAdd && id && (
+      {addUnder !== null && id && (
         <RowFormModal
           assessmentId={id}
+          sections={sections.data}
+          defaultSectionId={addUnder}
           nextOrder={nextOrder}
           onSaved={() => rows.refetch()}
-          onClose={() => setShowAdd(false)}
+          onClose={() => setAddUnder(null)}
         />
       )}
       {editTarget && id && (
         <RowFormModal
           assessmentId={id}
           existing={editTarget}
+          sections={sections.data}
           nextOrder={nextOrder}
           onSaved={() => rows.refetch()}
           onClose={() => setEditTarget(null)}
+        />
+      )}
+      {showAddSection && id && (
+        <SectionFormModal
+          assessmentId={id}
+          nextOrder={nextSectionOrder}
+          onSaved={() => sections.refetch()}
+          onClose={() => setShowAddSection(false)}
+        />
+      )}
+      {editSection && id && (
+        <SectionFormModal
+          assessmentId={id}
+          existing={editSection}
+          nextOrder={nextSectionOrder}
+          onSaved={() => sections.refetch()}
+          onClose={() => setEditSection(null)}
         />
       )}
     </div>

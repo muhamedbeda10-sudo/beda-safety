@@ -91,11 +91,11 @@ export default function App() {
                     }
                   />
 
-                  {/* risk assessments — everyone reads them, supervisors own them */}
+                  {/* risk assessments — administrators only, same as the store */}
                   <Route
                     path="/risk"
                     element={
-                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <RiskListPage />
                       </RequireRole>
                     }
@@ -103,7 +103,7 @@ export default function App() {
                   <Route
                     path="/risk/:id"
                     element={
-                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <RiskAssessmentPage />
                       </RequireRole>
                     }
@@ -111,7 +111,7 @@ export default function App() {
                   <Route
                     path="/risk/:id/print"
                     element={
-                      <RequireRole roles={['inspector', 'supervisor', 'storekeeper', 'admin']}>
+                      <RequireRole roles={['admin']}>
                         <RiskPrintPage />
                       </RequireRole>
                     }

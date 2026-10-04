@@ -766,9 +766,48 @@ export type Database = {
         }
         Relationships: []
       }
+      risk_assessment_sections: {
+        Row: {
+          assessment_id: string
+          created_at: string
+          id: string
+          ref_no: string
+          sort_order: number
+          title: string
+          title_ar: string
+        }
+        Insert: {
+          assessment_id: string
+          created_at?: string
+          id?: string
+          ref_no?: string
+          sort_order?: number
+          title?: string
+          title_ar?: string
+        }
+        Update: {
+          assessment_id?: string
+          created_at?: string
+          id?: string
+          ref_no?: string
+          sort_order?: number
+          title?: string
+          title_ar?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_assessment_sections_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "risk_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       risk_assessment_rows: {
         Row: {
           assessment_id: string
+          section_id: string | null
           controls: string[]
           controls_ar: string[]
           created_at: string
@@ -792,6 +831,7 @@ export type Database = {
         }
         Insert: {
           assessment_id: string
+          section_id?: string | null
           controls?: string[]
           controls_ar?: string[]
           created_at?: string
@@ -813,6 +853,7 @@ export type Database = {
         }
         Update: {
           assessment_id?: string
+          section_id?: string | null
           controls?: string[]
           controls_ar?: string[]
           created_at?: string

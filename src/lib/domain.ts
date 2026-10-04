@@ -63,6 +63,7 @@ export type PpeRequest = Tables<'ppe_requests'>
 export type PpeRequestLineRow = Tables<'v_ppe_request_lines'>
 export type RiskAssessment = Tables<'risk_assessments'>
 export type RiskAssessmentRow = Tables<'risk_assessment_rows'>
+export type RiskAssessmentSection = Tables<'risk_assessment_sections'>
 
 /** Where an issue request has got to. Approved holds stock; done releases it. */
 export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'

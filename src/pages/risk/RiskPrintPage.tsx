@@ -1,22 +1,34 @@
+import { Fragment } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { RiskAssessment, RiskAssessmentRow } from '../../lib/domain'
+import type {
+  RiskAssessment,
+  RiskAssessmentRow,
+  RiskAssessmentSection,
+} from '../../lib/domain'
 import { RISK_BAND_CLASS, riskBand } from '../../lib/domain'
 import { formatDateOnly } from '../../lib/format'
 import { Spinner, ErrorBox, btnPrimary, btnSecondary } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
 async function fetchAll(id: string) {
-  const [head, rows] = await Promise.all([
+  const [head, rows, sections] = await Promise.all([
     supabase.from('risk_assessments').select('*').eq('id', id).single(),
     supabase.from('risk_assessment_rows').select('*').eq('assessment_id', id).order('sort_order'),
+    supabase
+      .from('risk_assessment_sections')
+      .select('*')
+      .eq('assessment_id', id)
+      .order('sort_order'),
   ])
   if (head.error) throw head.error
   if (rows.error) throw rows.error
+  if (sections.error) throw sections.error
   return {
     head: head.data as RiskAssessment,
     rows: (rows.data ?? []) as RiskAssessmentRow[],
+    sections: (sections.data ?? []) as RiskAssessmentSection[],
   }
 }
 
@@ -49,7 +61,15 @@ export function RiskPrintPage() {
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
-  const { head, rows } = data
+  const { head, rows, sections } = data
+  const unfiled = rows.filter((r) => !r.section_id || !sections.some((x) => x.id === r.section_id))
+  const groups: { section: RiskAssessmentSection | null; rows: RiskAssessmentRow[] }[] = [
+    ...sections.map((section) => ({
+      section,
+      rows: rows.filter((r) => r.section_id === section.id),
+    })),
+    ...(unfiled.length > 0 ? [{ section: null, rows: unfiled }] : []),
+  ].filter((g) => g.rows.length > 0)
 
   return (
     <div className="space-y-4">
@@ -118,10 +138,27 @@ export function RiskPrintPage() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {groups.map((group) => (
+              <Fragment key={group.section?.id ?? 'unfiled'}>
+                {group.section && (
+                  <tr className="break-inside-avoid bg-slate-100">
+                    <th colSpan={8} className={`${cell} text-start text-[10px]`}>
+                      <span dir="auto">
+                        {group.section.ref_no ? `${group.section.ref_no}. ` : ''}
+                        {group.section.title}
+                      </span>
+                      {group.section.title_ar && (
+                        <span className="float-end" dir="rtl">
+                          {group.section.title_ar}
+                        </span>
+                      )}
+                    </th>
+                  </tr>
+                )}
+                {group.rows.map((r) => (
               <tr key={r.id} className="break-inside-avoid">
                 <td className={`${cell} text-center font-bold`}>
-                  {r.ref_no || r.sort_order}
+                  {r.sort_order}
                 </td>
                 {(
                   [
@@ -172,6 +209,8 @@ export function RiskPrintPage() {
                   </span>
                 </td>
               </tr>
+                ))}
+              </Fragment>
             ))}
           </tbody>
         </table>

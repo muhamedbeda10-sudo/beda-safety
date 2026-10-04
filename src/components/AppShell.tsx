@@ -76,11 +76,13 @@ export function AppShell({ children }: { children: ReactNode }) {
     items.push({ to: '/equipment', label: t.nav.equipment, icon: icons.equipment })
   }
   if (canReport) items.push({ to: '/report', label: t.nav.reports, icon: icons.reports })
-  items.push({ to: '/risk', label: t.nav.risk, icon: icons.risk })
 
   // admin settings sit apart from the main tabs — a gear pinned to the far right
   const isAdmin = role === 'admin'
-  if (isAdmin) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
+  if (isAdmin) {
+    items.push({ to: '/risk', label: t.nav.risk, icon: icons.risk })
+    items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
+  }
   const settingsItem: NavItem = { to: '/more', label: t.nav.settings, icon: icons.settings }
   const mobileItems = isAdmin ? [...items, settingsItem] : items
 
