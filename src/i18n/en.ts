@@ -684,8 +684,20 @@ export const t = {
     } as Record<string, string>,
     highestFirst: 'Highest rating first',
     inOrder: 'Document order',
-    print: 'Print register',
+    print: 'Export (PDF / Excel)',
     noRows: 'No hazards recorded yet',
+    exportPdf: 'PDF / Print',
+    exportExcel: 'Excel',
+    exporting: 'Preparing…',
+    exportHint:
+      'Laid out like form F-HSE-01-01, in the language picked above. For a PDF, choose "Save as PDF" in the print window.',
+    category: 'Risk category',
+    categoryHint: 'what the hazard touches — pick any that apply',
+    controlTypes: 'Type of each control measure',
+    controlTypesHint: 'G elimination · H substitution · I isolation · J engineering · K administrative · L PPE',
+    noControlsYet: 'Type the control measures above first',
+    pendingColumns:
+      'Saved — but the database has not been updated for risk category and control type yet, so those two were not kept. Run the latest migration.',
   },
 
   holidays: {

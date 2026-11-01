@@ -7,7 +7,14 @@ import type {
   RiskAssessmentRow,
   RiskAssessmentSection,
 } from '../../lib/domain'
-import { RISK_LIKELIHOOD, RISK_SEVERITY } from '../../lib/domain'
+import {
+  CONTROL_TYPES,
+  RISK_CATEGORIES,
+  RISK_LIKELIHOOD,
+  RISK_SEVERITY,
+  cleanControlType,
+  rowCategories,
+} from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatDateOnly } from '../../lib/format'
 import {
@@ -27,7 +34,7 @@ import {
 import { RiskMatrix, RatingCell } from './RiskMatrix'
 import { RiskLangToggle } from './RiskLangToggle'
 import { pickLists, pickOne, pickText, useRiskLang, type RiskLang } from '../../lib/riskLang'
-import { docLabel } from '../../i18n/riskDoc'
+import { CONTROL_TYPE_LABEL, RISK_CATEGORY_LABEL, docLabel } from '../../i18n/riskDoc'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
 async function fetchAssessment(id: string) {
@@ -85,6 +92,59 @@ function ScorePicker({
   )
 }
 
+/** A row of letter switches: the form's codes, each with what it means on hover. */
+function LetterPicker({
+  letters,
+  labels,
+  value,
+  onChange,
+  size = 'md',
+}: {
+  letters: readonly string[]
+  labels: Record<string, { en: string; ar: string }>
+  value: string
+  onChange: (v: string) => void
+  size?: 'sm' | 'md'
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {letters.map((l) => {
+        const on = value.includes(l)
+        return (
+          <button
+            key={l}
+            type="button"
+            aria-pressed={on}
+            title={`${labels[l].en} — ${labels[l].ar}`}
+            onClick={() =>
+              onChange(
+                letters.filter((x) => (x === l ? !on : value.includes(x))).join(''),
+              )
+            }
+            className={`rounded-lg border-2 font-bold transition active:scale-95 ${
+              size === 'sm' ? 'h-9 min-w-9 px-1.5 text-xs' : 'h-10 px-3 text-sm'
+            } ${
+              on
+                ? 'border-teal-700 bg-teal-700 text-white'
+                : 'border-edge bg-surface text-body hover:bg-sunken'
+            }`}
+          >
+            {size === 'sm' ? l : `${l} · ${labels[l].en}`}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Column missing from the API's view of the table — the migration has not run yet. */
+function isMissingColumn(err: { code?: string; message?: string }) {
+  return (
+    err.code === 'PGRST204' ||
+    /risk_category|control_types/.test(err.message ?? '')
+  )
+}
+
 function RowFormModal({
   assessmentId,
   existing,
@@ -121,6 +181,8 @@ function RowFormModal({
   })
   const [controls, setControls] = useState((existing?.controls ?? []).join('\n'))
   const [controlsAr, setControlsAr] = useState((existing?.controls_ar ?? []).join('\n'))
+  const [category, setCategory] = useState(rowCategories(existing ?? {}).join(''))
+  const [types, setTypes] = useState<string[]>(existing?.control_types ?? [])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -134,26 +196,44 @@ function RowFormModal({
       .map((l) => l.trim())
       .filter(Boolean)
 
+  const enLines = lines(controls)
+  const arLines = lines(controlsAr)
+  const controlCount = Math.max(enLines.length, arLines.length)
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setBusy(true)
-    const payload = {
+    const base = {
       ...f,
       section_id: sectionId || null,
-      controls: lines(controls),
-      controls_ar: lines(controlsAr),
+      controls: enLines,
+      controls_ar: arLines,
     }
-    const result = existing
-      ? await supabase.from('risk_assessment_rows').update(payload).eq('id', existing.id)
-      : await supabase
-          .from('risk_assessment_rows')
-          .insert({ ...payload, assessment_id: assessmentId, sort_order: nextOrder })
+    const extra = {
+      risk_category: RISK_CATEGORIES.filter((c) => category.includes(c)),
+      control_types: Array.from({ length: controlCount }, (_, i) => cleanControlType(types[i])),
+    }
+    const save = (payload: typeof base & Partial<typeof extra>) =>
+      existing
+        ? supabase.from('risk_assessment_rows').update(payload).eq('id', existing.id)
+        : supabase
+            .from('risk_assessment_rows')
+            .insert({ ...payload, assessment_id: assessmentId, sort_order: nextOrder })
+    let result = await save({ ...base, ...extra })
+    // Until the migration runs, keep saving everything else rather than
+    // refusing the whole hazard over two columns the database cannot take.
+    let dropped = false
+    if (result.error && isMissingColumn(result.error)) {
+      result = await save(base)
+      dropped = !result.error
+    }
     setBusy(false)
     if (result.error) {
       setError(dbErrorMessage(result.error))
       return
     }
+    if (dropped) window.alert(t.risk.pendingColumns)
     await onSaved()
     onClose()
   }
@@ -206,6 +286,15 @@ function RowFormModal({
             </Field>
           </div>
         ))}
+
+        <Field label={t.risk.category} hint={t.risk.categoryHint}>
+          <LetterPicker
+            letters={RISK_CATEGORIES}
+            labels={RISK_CATEGORY_LABEL}
+            value={category}
+            onChange={setCategory}
+          />
+        </Field>
 
         <div className="rounded-xl bg-sunken p-3">
           <SectionTitle>{t.risk.initial}</SectionTitle>
@@ -266,6 +355,40 @@ function RowFormModal({
             value={controlsAr}
             onChange={(e) => setControlsAr(e.target.value)}
           />
+        </Field>
+
+        <Field label={t.risk.controlTypes} hint={t.risk.controlTypesHint}>
+          {controlCount === 0 ? (
+            <p className="text-sm text-faint">{t.risk.noControlsYet}</p>
+          ) : (
+            <ol className="space-y-2">
+              {Array.from({ length: controlCount }, (_, i) => (
+                <li
+                  key={i}
+                  className="flex flex-col gap-2 rounded-xl border border-hair p-2 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="min-w-0 flex-1 text-sm text-body" dir="auto">
+                    <span className="me-1 font-bold text-faint">{i + 1}.</span>
+                    {enLines[i] || arLines[i]}
+                  </span>
+                  <LetterPicker
+                    size="sm"
+                    letters={CONTROL_TYPES}
+                    labels={CONTROL_TYPE_LABEL}
+                    value={cleanControlType(types[i])}
+                    onChange={(v) =>
+                      setTypes((prev) => {
+                        const next = [...prev]
+                        while (next.length <= i) next.push('')
+                        next[i] = v
+                        return next
+                      })
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
         </Field>
 
         {error && <ErrorBox message={error} />}
@@ -378,14 +501,25 @@ function HazardCard({
   const task = pickText(lang, row.task, row.task_ar)
   const lists = pickLists(lang, row.controls, row.controls_ar)
   const controlCount = Math.max(0, ...lists.map((l) => l.items.length))
+  const categories = rowCategories(row)
+  const types = (row.control_types ?? []).map(cleanControlType)
 
   return (
     <Card className="p-4">
       <div dir={lang === 'ar' ? 'rtl' : undefined}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-faint">
+          <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-faint">
             {row.sort_order}
+            {categories.map((c) => (
+              <span
+                key={c}
+                title={`${RISK_CATEGORY_LABEL[c].en} — ${RISK_CATEGORY_LABEL[c].ar}`}
+                className="rounded bg-sunken px-1.5 py-0.5 text-[10px] text-mute"
+              >
+                {c}
+              </span>
+            ))}
           </p>
           {!repeatsHeading &&
             task.map((part, i) => (
@@ -486,7 +620,21 @@ function HazardCard({
               dir={list.ar ? 'rtl' : 'ltr'}
             >
               {list.items.map((c, i) => (
-                <li key={i}>{c}</li>
+                <li key={i}>
+                  {c}
+                  {types[i] && (
+                    <span
+                      className="ms-1.5 rounded bg-sunken px-1 py-0.5 text-[10px] font-bold text-mute"
+                      dir="ltr"
+                      title={types[i]
+                        .split('')
+                        .map((x) => CONTROL_TYPE_LABEL[x]?.en)
+                        .join(', ')}
+                    >
+                      {types[i]}
+                    </span>
+                  )}
+                </li>
               ))}
             </ol>
           ))}
