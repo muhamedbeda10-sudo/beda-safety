@@ -219,3 +219,36 @@ export const RISK_BAND_CLASS: Record<RiskBand, string> = {
   high: 'bg-orange-200 text-orange-900 dark:bg-orange-500/30 dark:text-orange-100',
   extreme: 'bg-red-200 text-red-900 dark:bg-red-500/30 dark:text-red-100',
 }
+
+/**
+ * What a hazard touches, as the company form (F-HSE-01-01) codes it. A hazard
+ * can touch more than one.
+ */
+export const RISK_CATEGORIES = ['S', 'H', 'E', 'L'] as const
+export type RiskCategory = (typeof RISK_CATEGORIES)[number]
+
+/** Where a control measure sits in the hierarchy of controls, as the form codes it. */
+export const CONTROL_TYPES = ['G', 'H', 'I', 'J', 'K', 'L'] as const
+export type ControlType = (typeof CONTROL_TYPES)[number]
+
+/** The risk categories on a row, cleaned and in the form's order. */
+export function rowCategories(row: { risk_category?: string[] | null }): RiskCategory[] {
+  const set = new Set(row.risk_category ?? [])
+  return RISK_CATEGORIES.filter((c) => set.has(c))
+}
+
+/** A control type entry ('KH') cleaned to the letters the form knows, in order. */
+export function cleanControlType(value: string | null | undefined): string {
+  const set = new Set((value ?? '').toUpperCase().split(''))
+  return CONTROL_TYPES.filter((c) => set.has(c)).join('')
+}
+
+/**
+ * The form's own three colours for a rating — green up to 8, yellow 9 to 12,
+ * red from 15 — used on the exported sheet so it matches the paper form.
+ */
+export function formBandColor(rating: number): string {
+  if (rating <= 8) return '92D050'
+  if (rating <= 12) return 'FFFF00'
+  return 'FF0000'
+}

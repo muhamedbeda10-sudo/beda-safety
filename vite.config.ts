@@ -30,6 +30,8 @@ export default defineConfig({
       workbox: {
         // network is always available (per spec) — cache only the app shell
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // the Excel writer is fetched the first time someone exports, not on install
+        globIgnores: ['**/exceljs*.js'],
         navigateFallback: '/index.html',
         runtimeCaching: [],
       },

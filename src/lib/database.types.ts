@@ -839,6 +839,7 @@ export type Database = {
           section_id: string | null
           controls: string[]
           controls_ar: string[]
+          control_types: string[]
           created_at: string
           effect: string
           effect_ar: string
@@ -853,6 +854,7 @@ export type Database = {
           residual_r: number
           residual_s: number
           risk: string
+          risk_category: string[]
           risk_ar: string
           sort_order: number
           task: string
@@ -863,6 +865,7 @@ export type Database = {
           section_id?: string | null
           controls?: string[]
           controls_ar?: string[]
+          control_types?: string[]
           created_at?: string
           effect?: string
           effect_ar?: string
@@ -875,6 +878,7 @@ export type Database = {
           residual_l?: number
           residual_s?: number
           risk?: string
+          risk_category?: string[]
           risk_ar?: string
           sort_order?: number
           task?: string
@@ -885,6 +889,7 @@ export type Database = {
           section_id?: string | null
           controls?: string[]
           controls_ar?: string[]
+          control_types?: string[]
           created_at?: string
           effect?: string
           effect_ar?: string
@@ -897,6 +902,7 @@ export type Database = {
           residual_l?: number
           residual_s?: number
           risk?: string
+          risk_category?: string[]
           risk_ar?: string
           sort_order?: number
           task?: string
