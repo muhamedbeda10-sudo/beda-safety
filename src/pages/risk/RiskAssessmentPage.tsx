@@ -25,6 +25,9 @@ import {
   btnSecondary,
 } from '../../components/ui'
 import { RiskMatrix, RatingCell } from './RiskMatrix'
+import { RiskLangToggle } from './RiskLangToggle'
+import { pickLists, pickOne, pickText, useRiskLang, type RiskLang } from '../../lib/riskLang'
+import { docLabel } from '../../i18n/riskDoc'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
 async function fetchAssessment(id: string) {
@@ -369,40 +372,43 @@ function HazardCard({
   onEdit: () => void
   onDelete: () => void
 }) {
+  const lang = useRiskLang()
   const [open, setOpen] = useState(false)
   const repeatsHeading = !!sectionTitle && sectionTitle.trim() === row.task.trim()
+  const task = pickText(lang, row.task, row.task_ar)
+  const lists = pickLists(lang, row.controls, row.controls_ar)
+  const controlCount = Math.max(0, ...lists.map((l) => l.items.length))
 
   return (
     <Card className="p-4">
+      <div dir={lang === 'ar' ? 'rtl' : undefined}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-faint">
             {row.sort_order}
           </p>
-          {!repeatsHeading && (
-            <>
-              <p className="mt-0.5 font-bold text-ink" dir="auto">
-                {row.task}
+          {!repeatsHeading &&
+            task.map((part, i) => (
+              <p
+                key={i}
+                className={i === 0 ? 'mt-0.5 font-bold text-ink' : 'text-sm font-semibold text-mute'}
+                dir={part.ar ? 'rtl' : 'auto'}
+              >
+                {part.text}
               </p>
-              {row.task_ar && (
-                <p className="text-sm font-semibold text-mute" dir="rtl">
-                  {row.task_ar}
-                </p>
-              )}
-            </>
-          )}
+            ))}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span className="text-center">
             <span className="block text-[10px] font-bold uppercase text-faint">
-              {t.risk.initial}
+              {docLabel(lang === 'ar' ? 'ar' : 'en', 'initial')}
             </span>
             <RatingCell rating={row.initial_r ?? 0} />
           </span>
           <span className="text-faint rtl:rotate-180">→</span>
           <span className="text-center">
             <span className="block text-[10px] font-bold uppercase text-faint">
-              {t.risk.residual}
+              {docLabel(lang === 'ar' ? 'ar' : 'en', 'residual')}
             </span>
             <RatingCell rating={row.residual_r ?? 0} />
           </span>
@@ -412,25 +418,33 @@ function HazardCard({
       <dl className="mt-3 grid gap-2 border-t border-hair pt-3 text-sm sm:grid-cols-3">
         {(
           [
-            [t.risk.hazard, row.hazard, row.hazard_ar],
-            [t.risk.riskCol, row.risk, row.risk_ar],
-            [t.risk.effect, row.effect, row.effect_ar],
+            [docLabel(lang, 'hazard'), row.hazard, row.hazard_ar],
+            [docLabel(lang, 'risk'), row.risk, row.risk_ar],
+            [docLabel(lang, 'effect'), row.effect, row.effect_ar],
           ] as const
-        ).map(([label, en, ar]) => (
-          <div key={label}>
-            <dt className="text-[10px] font-bold uppercase tracking-wider text-faint">
-              {label}
-            </dt>
-            <dd className="whitespace-pre-line text-body" dir="auto">
-              {en || '—'}
-            </dd>
-            {ar && (
-              <dd className="whitespace-pre-line text-mute" dir="rtl">
-                {ar}
-              </dd>
-            )}
-          </div>
-        ))}
+        ).map(([label, en, ar]) => {
+          const parts = pickText(lang, en, ar)
+          return (
+            <div key={label}>
+              <dt className="text-[10px] font-bold uppercase tracking-wider text-faint">
+                {label}
+              </dt>
+              {parts.length === 0 ? (
+                <dd className="text-body">—</dd>
+              ) : (
+                parts.map((part, i) => (
+                  <dd
+                    key={i}
+                    className={`whitespace-pre-line ${i === 0 ? 'text-body' : 'text-mute'}`}
+                    dir={part.ar ? 'rtl' : 'auto'}
+                  >
+                    {part.text}
+                  </dd>
+                ))
+              )}
+            </div>
+          )
+        })}
       </dl>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hair pt-3">
@@ -439,7 +453,7 @@ function HazardCard({
           className="text-sm font-bold text-accent hover:underline"
           onClick={() => setOpen((v) => !v)}
         >
-          {t.risk.controls} ({row.controls.length}) {open ? '▲' : '▼'}
+          {docLabel(lang, 'controls')} ({controlCount}) {open ? '▲' : '▼'}
         </button>
         {canEdit && (
           <span className="flex gap-2">
@@ -462,20 +476,60 @@ function HazardCard({
       </div>
 
       {open && (
-        <div className="mt-3 grid gap-4 border-t border-hair pt-3 sm:grid-cols-2">
-          <ol className="list-decimal space-y-1 ps-5 text-sm text-body" dir="auto">
-            {row.controls.map((c, i) => (
-              <li key={i}>{c}</li>
-            ))}
-          </ol>
-          <ol className="list-decimal space-y-1 ps-5 text-sm text-body" dir="rtl">
-            {row.controls_ar.map((c, i) => (
-              <li key={i}>{c}</li>
-            ))}
-          </ol>
+        <div
+          className={`mt-3 grid gap-4 border-t border-hair pt-3 ${lists.length > 1 ? 'sm:grid-cols-2' : ''}`}
+        >
+          {lists.map((list, li) => (
+            <ol
+              key={li}
+              className="list-decimal space-y-1 ps-5 text-sm text-body"
+              dir={list.ar ? 'rtl' : 'ltr'}
+            >
+              {list.items.map((c, i) => (
+                <li key={i}>{c}</li>
+              ))}
+            </ol>
+          ))}
         </div>
       )}
+      </div>
     </Card>
+  )
+}
+
+/** A main point's number and title, in the register's language. */
+function SectionHeading({
+  lang,
+  section,
+}: {
+  lang: RiskLang
+  section: RiskAssessmentSection | null
+}) {
+  if (!section) {
+    return (
+      <p className="text-lg font-extrabold leading-tight text-ink" dir="auto">
+        {docLabel(lang, 'noSection')}
+      </p>
+    )
+  }
+  const parts = pickText(lang, section.title, section.title_ar)
+  const [first, ...rest] = parts.length ? parts : [{ text: docLabel(lang, 'untitledSection'), ar: lang === 'ar' }]
+  return (
+    <>
+      <p className="text-lg font-extrabold leading-tight text-ink" dir={first.ar ? 'rtl' : 'auto'}>
+        {section.ref_no && (
+          <span className="me-1.5 text-accent">
+            {section.ref_no}.
+          </span>
+        )}
+        {first.text}
+      </p>
+      {rest.map((part, i) => (
+        <p key={i} className="text-sm font-bold text-mute" dir={part.ar ? 'rtl' : 'auto'}>
+          {part.text}
+        </p>
+      ))}
+    </>
   )
 }
 
@@ -495,6 +549,7 @@ export function RiskAssessmentPage() {
   const [editSection, setEditSection] = useState<RiskAssessmentSection | null>(null)
   const [worstFirst, setWorstFirst] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const lang = useRiskLang()
 
   const head = useQuery({
     queryKey: ['risk-assessment', id],
@@ -589,13 +644,16 @@ export function RiskAssessmentPage() {
         <Link to="/risk" className={btnSecondary}>
           {t.common.back}
         </Link>
-        <Link to={`/risk/${a.id}/print`} className={btnPrimary}>
-          {t.risk.print}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <RiskLangToggle />
+          <Link to={`/risk/${a.id}/print`} className={btnPrimary}>
+            {t.risk.print}
+          </Link>
+        </div>
       </div>
 
       <PageHeader
-        title={a.title}
+        title={pickOne(lang, a.title, a.title_ar)}
         subtitle={[a.project_name, a.location].filter(Boolean).join(' · ') || undefined}
       />
 
@@ -626,7 +684,7 @@ export function RiskAssessmentPage() {
             </button>
           )}
         </div>
-        {a.title_ar && (
+        {lang === 'mix' && a.title_ar && (
           <p className="mt-3 border-t border-hair pt-3 font-bold text-body" dir="rtl">
             {a.title_ar}
           </p>
@@ -690,26 +748,14 @@ export function RiskAssessmentPage() {
             {groups.map((group) => {
               const groupWorst = group.rows.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
               return (
-                <section key={group.section?.id ?? 'unfiled'} className="space-y-2">
+                <section
+                  key={group.section?.id ?? 'unfiled'}
+                  className="space-y-2"
+                  dir={lang === 'ar' ? 'rtl' : undefined}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-2 border-s-4 border-accent ps-3">
                     <div className="min-w-0">
-                      <p className="text-lg font-extrabold leading-tight text-ink" dir="auto">
-                        {group.section ? (
-                          <>
-                            {group.section.ref_no && (
-                              <span className="me-1.5 text-accent">{group.section.ref_no}.</span>
-                            )}
-                            {group.section.title || t.risk.untitledSection}
-                          </>
-                        ) : (
-                          t.risk.noSection
-                        )}
-                      </p>
-                      {group.section?.title_ar && (
-                        <p className="text-sm font-bold text-mute" dir="rtl">
-                          {group.section.title_ar}
-                        </p>
-                      )}
+                      <SectionHeading lang={lang} section={group.section} />
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-faint">
                         {group.rows.length} {t.risk.hazards}
                         {groupWorst > 0 && <RatingCell rating={groupWorst} />}
