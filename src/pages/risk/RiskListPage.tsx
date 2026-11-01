@@ -20,6 +20,8 @@ import {
   btnSecondary,
 } from '../../components/ui'
 import { RiskMatrix } from './RiskMatrix'
+import { RiskLangToggle } from './RiskLangToggle'
+import { pickText, useRiskLang } from '../../lib/riskLang'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
 interface AssessmentRow extends RiskAssessment {
@@ -114,6 +116,7 @@ export function RiskListPage() {
   const canEdit = can('risk.edit')
   const [copyFrom, setCopyFrom] = useState<AssessmentRow | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const lang = useRiskLang()
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['risk-assessments'],
@@ -140,6 +143,9 @@ export function RiskListPage() {
   return (
     <div className="space-y-5">
       <PageHeader title={t.risk.title} subtitle={t.risk.subtitle} />
+      <div className="-mt-3">
+        <RiskLangToggle />
+      </div>
 
       {actionError && <ErrorBox message={actionError} />}
 
@@ -148,9 +154,17 @@ export function RiskListPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <Badge tone="teal">{t.risk.template}</Badge>
-              <p className="mt-2 text-lg font-extrabold text-ink" dir="auto">
-                {template.title}
-              </p>
+              {pickText(lang, template.title, template.title_ar).map((part, i) => (
+                <p
+                  key={i}
+                  className={
+                    i === 0 ? 'mt-2 text-lg font-extrabold text-ink' : 'font-bold text-mute'
+                  }
+                  dir={part.ar ? 'rtl' : 'auto'}
+                >
+                  {part.text}
+                </p>
+              ))}
               <p className="mt-0.5 text-sm text-mute">
                 {hazardCount(template)} {t.risk.hazards} · {t.risk.templateHint}
               </p>
@@ -185,10 +199,20 @@ export function RiskListPage() {
               <Card key={a.id} className="p-4">
                 <div className="flex items-start justify-between gap-3">
                   <Link to={`/risk/${a.id}`} className="min-w-0 flex-1">
-                    <p className="font-bold text-ink" dir="auto">
-                      <span className="me-1.5 text-faint">#{a.doc_no}</span>
-                      {a.title}
-                    </p>
+                    {pickText(lang, a.title, a.title_ar).map((part, i) => (
+                      <p
+                        key={i}
+                        className={i === 0 ? 'font-bold text-ink' : 'text-sm font-semibold text-mute'}
+                        dir={part.ar ? 'rtl' : 'auto'}
+                      >
+                        {i === 0 && (
+                          <span className="me-1.5 text-faint" dir="ltr">
+                            #{a.doc_no}
+                          </span>
+                        )}
+                        {part.text}
+                      </p>
+                    ))}
                     <p className="mt-0.5 text-sm text-mute" dir="auto">
                       {[a.project_name, a.location].filter(Boolean).join(' · ')}
                     </p>

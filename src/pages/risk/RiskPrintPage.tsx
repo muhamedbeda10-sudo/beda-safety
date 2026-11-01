@@ -11,6 +11,9 @@ import { RISK_BAND_CLASS, riskBand } from '../../lib/domain'
 import { formatDateOnly } from '../../lib/format'
 import { Spinner, ErrorBox, btnPrimary, btnSecondary } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
+import { pickLists, pickText, useRiskLang } from '../../lib/riskLang'
+import { docLabel, docLabelParts } from '../../i18n/riskDoc'
+import { RiskLangToggle } from './RiskLangToggle'
 
 async function fetchAll(id: string) {
   const [head, rows, sections] = await Promise.all([
@@ -52,6 +55,7 @@ const cell = 'border border-slate-900 p-1 align-top'
  */
 export function RiskPrintPage() {
   const { id } = useParams<{ id: string }>()
+  const lang = useRiskLang()
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['risk-print', id],
     queryFn: () => fetchAll(id!),
@@ -80,42 +84,46 @@ export function RiskPrintPage() {
         <Link to={`/risk/${id}`} className={btnSecondary}>
           {t.common.back}
         </Link>
-        <button type="button" className={btnPrimary} onClick={() => window.print()}>
-          {t.common.print}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <RiskLangToggle />
+          <button type="button" className={btnPrimary} onClick={() => window.print()}>
+            {t.common.print}
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white p-4 text-slate-900 print:p-0">
+      <div className="bg-white p-4 text-slate-900 print:p-0" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
         <header className="border-b-4 border-double border-slate-900 pb-2">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-lg font-extrabold">{t.appName}</p>
-              <p className="text-sm font-bold">{head.title}</p>
-              {head.title_ar && (
-                <p className="text-sm font-bold" dir="rtl">
-                  {head.title_ar}
+              <p className="text-lg font-extrabold" dir="ltr">
+                {t.appName}
+              </p>
+              {pickText(lang, head.title, head.title_ar).map((part, i) => (
+                <p key={i} className="text-sm font-bold" dir={part.ar ? 'rtl' : 'auto'}>
+                  {part.text}
                 </p>
-              )}
+              ))}
             </div>
             <table className="text-xs">
               <tbody>
                 <tr>
-                  <td className="pe-2 font-bold">{t.risk.docNo}</td>
+                  <td className="pe-2 font-bold">{docLabel(lang, 'docNo')}</td>
                   <td>{head.doc_no}</td>
                 </tr>
                 <tr>
-                  <td className="pe-2 font-bold">{t.risk.assessedOn}</td>
+                  <td className="pe-2 font-bold">{docLabel(lang, 'assessedOn')}</td>
                   <td dir="ltr">{formatDateOnly(head.assessed_on)}</td>
                 </tr>
                 {head.project_name && (
                   <tr>
-                    <td className="pe-2 font-bold">{t.risk.projectName}</td>
+                    <td className="pe-2 font-bold">{docLabel(lang, 'projectName')}</td>
                     <td dir="auto">{head.project_name}</td>
                   </tr>
                 )}
                 {head.location && (
                   <tr>
-                    <td className="pe-2 font-bold">{t.risk.location}</td>
+                    <td className="pe-2 font-bold">{docLabel(lang, 'location')}</td>
                     <td dir="auto">{head.location}</td>
                   </tr>
                 )}
@@ -128,13 +136,25 @@ export function RiskPrintPage() {
           <thead>
             <tr className="bg-slate-100 text-center font-bold">
               <th className={`${cell} w-6`}>#</th>
-              <th className={`${cell} w-28`}>{t.risk.task}</th>
-              <th className={`${cell} w-28`}>{t.risk.hazard}</th>
-              <th className={`${cell} w-28`}>{t.risk.riskCol}</th>
-              <th className={`${cell} w-28`}>{t.risk.effect}</th>
-              <th className={`${cell} w-10`}>{t.risk.initial}</th>
-              <th className={cell}>{t.risk.controls}</th>
-              <th className={`${cell} w-10`}>{t.risk.residual}</th>
+              {(
+                [
+                  ['task', 'w-28'],
+                  ['hazard', 'w-28'],
+                  ['risk', 'w-28'],
+                  ['effect', 'w-28'],
+                  ['initial', 'w-12'],
+                  ['controls', ''],
+                  ['residual', 'w-12'],
+                ] as const
+              ).map(([key, w]) => (
+                <th key={key} className={`${cell} ${w}`}>
+                  {docLabelParts(lang, key).map((label, i) => (
+                    <span key={i} className="block" dir={i === 1 || lang === 'ar' ? 'rtl' : 'ltr'}>
+                      {label}
+                    </span>
+                  ))}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -143,14 +163,21 @@ export function RiskPrintPage() {
                 {group.section && (
                   <tr className="break-inside-avoid bg-slate-100">
                     <th colSpan={8} className={`${cell} text-start text-[10px]`}>
-                      <span dir="auto">
-                        {group.section.ref_no ? `${group.section.ref_no}. ` : ''}
-                        {group.section.title}
-                      </span>
-                      {group.section.title_ar && (
-                        <span className="float-end" dir="rtl">
-                          {group.section.title_ar}
+                      {group.section.ref_no && (
+                        <span className="me-1">
+                          {group.section.ref_no}.
                         </span>
+                      )}
+                      {pickText(lang, group.section.title, group.section.title_ar).map(
+                        (part, i) => (
+                          <span
+                            key={i}
+                            className={i > 0 ? 'float-end' : undefined}
+                            dir={part.ar ? 'rtl' : 'auto'}
+                          >
+                            {part.text}
+                          </span>
+                        ),
                       )}
                     </th>
                   </tr>
@@ -169,17 +196,17 @@ export function RiskPrintPage() {
                   ] as const
                 ).map(([en, ar], i) => (
                   <td key={i} className={cell}>
-                    <span className="block whitespace-pre-line" dir="auto">
-                      {en}
-                    </span>
-                    {ar && (
+                    {pickText(lang, en, ar).map((part, j) => (
                       <span
-                        className="mt-0.5 block whitespace-pre-line border-t border-dotted border-slate-300 pt-0.5"
-                        dir="rtl"
+                        key={j}
+                        className={`block whitespace-pre-line ${
+                          j > 0 ? 'mt-0.5 border-t border-dotted border-slate-300 pt-0.5' : ''
+                        }`}
+                        dir={part.ar ? 'rtl' : 'auto'}
                       >
-                        {ar}
+                        {part.text}
                       </span>
-                    )}
+                    ))}
                   </td>
                 ))}
                 <td className={`${cell} text-center`}>
@@ -189,18 +216,20 @@ export function RiskPrintPage() {
                   </span>
                 </td>
                 <td className={cell}>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <ol className="list-decimal ps-3" dir="auto">
-                      {r.controls.map((c, i) => (
-                        <li key={i}>{c}</li>
-                      ))}
-                    </ol>
-                    <ol className="list-decimal ps-3" dir="rtl">
-                      {r.controls_ar.map((c, i) => (
-                        <li key={i}>{c}</li>
-                      ))}
-                    </ol>
-                  </div>
+                  {(() => {
+                    const lists = pickLists(lang, r.controls, r.controls_ar)
+                    return (
+                      <div className={`grid gap-1.5 ${lists.length > 1 ? 'grid-cols-2' : ''}`}>
+                        {lists.map((list, li) => (
+                          <ol key={li} className="list-decimal ps-3" dir={list.ar ? 'rtl' : 'ltr'}>
+                            {list.items.map((c, i) => (
+                              <li key={i}>{c}</li>
+                            ))}
+                          </ol>
+                        ))}
+                      </div>
+                    )
+                  })()}
                 </td>
                 <td className={`${cell} text-center`}>
                   <Score rating={r.residual_r ?? 0} />
@@ -216,11 +245,11 @@ export function RiskPrintPage() {
         </table>
 
         <div className="mt-4 grid grid-cols-2 gap-10 text-xs">
-          {[t.risk.assessedBy, t.risk.approvedBy].map((label) => (
+          {[docLabel(lang, 'assessedBy'), docLabel(lang, 'approvedBy')].map((label) => (
             <div key={label}>
               <p className="font-bold">{label}</p>
               <p className="mt-8 border-t border-slate-900 pt-1 text-[10px] text-slate-500">
-                {t.common.name} / {t.common.date}
+                {docLabel(lang, 'name', ' · ')} / {docLabel(lang, 'date', ' · ')}
               </p>
             </div>
           ))}
