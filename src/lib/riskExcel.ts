@@ -68,7 +68,11 @@ function colWidth(from: number, to = from): number {
   return w
 }
 
-export async function exportRiskExcel(model: FormModel, lang: RiskLang): Promise<void> {
+export async function exportRiskExcel(
+  model: FormModel,
+  lang: RiskLang,
+  { onePage = true }: { onePage?: boolean } = {},
+): Promise<void> {
   const ExcelJS = (await import('exceljs')).default
   const wb = new ExcelJS.Workbook()
   wb.creator = 'Linkmisr Safety'
@@ -81,7 +85,8 @@ export async function exportRiskExcel(model: FormModel, lang: RiskLang): Promise
       orientation: 'landscape',
       fitToPage: true,
       fitToWidth: 1,
-      fitToHeight: 0,
+      // one sheet of paper, or as many pages tall as it needs
+      fitToHeight: onePage ? 1 : 0,
       horizontalCentered: true,
       margins: { left: 0.25, right: 0.25, top: 0.3, bottom: 0.3, header: 0.2, footer: 0.2 },
     },

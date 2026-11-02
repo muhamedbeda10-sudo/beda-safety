@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
@@ -159,7 +159,7 @@ function FormTable({ lang, model }: { lang: RiskLang; model: FormModel }) {
               const first = ci === 0
               const span = h.controls.length
               return (
-                <tr key={`${h.id}-${ci}`} className="break-inside-avoid">
+                <tr key={`${h.id}-${ci}`}>
                   {hi === 0 && first && (
                     <td rowSpan={sec.lines} className={`${cell} text-center font-bold`}>
                       {sec.no}
@@ -377,6 +377,54 @@ function FormMatrix({ lang }: { lang: RiskLang }) {
   )
 }
 
+// A4 landscape less the 7 mm margins, in CSS pixels (96 per inch)
+const MM = 96 / 25.4
+const PAGE_W = (297 - 14) * MM
+// a little short of the full height, so rounding never spills one line over
+const PAGE_H = (210 - 14) * MM - 6
+const ONE_PAGE_KEY = 'linkmisr.riskOnePage'
+// below this the text is too small to read on paper, so print across pages instead
+export const MIN_FIT_SCALE = 0.4
+// print renders text a hair wider than the screen does; leave room for it
+const SAFETY = 0.96
+
+function readOnePage(): boolean {
+  try {
+    return localStorage.getItem(ONE_PAGE_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+
+/**
+ * How far the sheet has to shrink to fit one page. Shrinking the sheet also
+ * widens it in CSS pixels, so its text rewraps into fewer lines and it gets
+ * shorter again — settle that by repeating the measurement a few times.
+ */
+function fitScale(sheet: HTMLElement): { scale: number; height: number } {
+  const before = sheet.style.cssText
+  sheet.style.padding = '0'
+  sheet.style.minWidth = '0'
+  let scale = 1
+  for (let i = 0; i < 5; i++) {
+    sheet.style.width = `${PAGE_W / scale}px`
+    const next = Math.min(1, PAGE_H / sheet.scrollHeight)
+    if (Math.abs(next - scale) < 0.005) {
+      scale = next
+      break
+    }
+    scale = next
+  }
+  // one more check at the settled width, so the result is never too tall
+  sheet.style.width = `${PAGE_W / scale}px`
+  scale = Math.min(scale, PAGE_H / sheet.scrollHeight, 1)
+  scale = Math.floor(scale * SAFETY * 1000) / 1000
+  sheet.style.width = `${PAGE_W / scale}px`
+  const height = sheet.scrollHeight
+  sheet.style.cssText = before
+  return { scale, height }
+}
+
 /**
  * The register as the company form (F-HSE-01-01): the sheet to print or save
  * as PDF, and the same layout as an Excel file. Either comes out in English,
@@ -388,11 +436,68 @@ export function RiskPrintPage() {
   const lang = useRiskLang()
   const [excelBusy, setExcelBusy] = useState(false)
   const [excelError, setExcelError] = useState<string | null>(null)
+  const [onePage, setOnePageState] = useState(readOnePage)
+  const sheetRef = useRef<HTMLDivElement>(null)
+  const fitStyleRef = useRef<HTMLStyleElement>(null)
+  const onePageRef = useRef(onePage)
+  onePageRef.current = onePage
+  // what one page would cost, shown before anyone prints
+  const [fit, setFit] = useState<number | null>(null)
+
+  function setOnePage(v: boolean) {
+    setOnePageState(v)
+    try {
+      localStorage.setItem(ONE_PAGE_KEY, v ? '1' : '0')
+    } catch {
+      /* private mode — it lasts until the tab closes */
+    }
+  }
+
+  // Written straight into the style tag rather than through state: the browser
+  // takes its snapshot as soon as beforeprint returns, before React would render.
+  function applyFit() {
+    const tag = fitStyleRef.current
+    const sheet = sheetRef.current
+    if (!tag || !sheet) return
+    if (!onePageRef.current) {
+      tag.textContent = ''
+      return
+    }
+    const { scale: s, height } = fitScale(sheet)
+    // A transform, not zoom: Chrome decides page breaks on a zoomed element's
+    // unzoomed height. The box around it is cut to the shrunk height, so the
+    // printer only ever sees something one page tall.
+    tag.textContent =
+      s >= 1 || s < MIN_FIT_SCALE
+        ? ''
+        : `@media print {
+            .risk-fit { width: ${PAGE_W.toFixed(1)}px; height: ${Math.ceil(height * s) + 1}px; overflow: hidden !important; }
+            .risk-sheet { width: ${(PAGE_W / s).toFixed(1)}px !important; transform: scale(${s}); transform-origin: top left; }
+          }`
+  }
+
+  // Ctrl+P and the browser's own print menu go through here too
+  useEffect(() => {
+    window.addEventListener('beforeprint', applyFit)
+    return () => window.removeEventListener('beforeprint', applyFit)
+  })
+
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['risk-print', id],
     queryFn: () => fetchAll(id!),
     enabled: !!id,
   })
+
+  const loaded = !!data
+  useEffect(() => {
+    if (!loaded) return
+    const raf = requestAnimationFrame(() => {
+      if (sheetRef.current) setFit(fitScale(sheetRef.current).scale)
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [loaded, lang])
+
+  const fitsOnePage = fit !== null && fit >= MIN_FIT_SCALE
 
   // "Save as PDF" names the file after the page title
   const docNo = data?.head.doc_no
@@ -414,7 +519,7 @@ export function RiskPrintPage() {
     setExcelError(null)
     setExcelBusy(true)
     try {
-      await exportRiskExcel(model, lang)
+      await exportRiskExcel(model, lang, { onePage: onePage && fit !== null && fit >= MIN_FIT_SCALE })
     } catch (e) {
       setExcelError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -424,8 +529,12 @@ export function RiskPrintPage() {
 
   return (
     <div className="space-y-4">
-      {/* the register is wide — give the printer the long edge of the page */}
-      <style>{'@media print { @page { size: A4 landscape; margin: 7mm } }'}</style>
+      {/* the register is wide — give the printer the long edge of the page, and
+          drop the app frame's padding so the sheet starts at the margin */}
+      <style>
+        {'@media print { @page { size: A4 landscape; margin: 7mm } main { padding: 0 !important; } }'}
+      </style>
+      <style ref={fitStyleRef} />
 
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
         <Link to={`/risk/${id}`} className={btnSecondary}>
@@ -441,17 +550,42 @@ export function RiskPrintPage() {
           >
             {excelBusy ? t.risk.exporting : t.risk.exportExcel}
           </button>
-          <button type="button" className={btnPrimary} onClick={() => window.print()}>
+          <button
+            type="button"
+            className={btnPrimary}
+            onClick={() => {
+              applyFit()
+              window.print()
+            }}
+          >
             {t.risk.exportPdf}
           </button>
         </div>
       </div>
+      <label className="no-print flex items-center gap-2 text-sm font-semibold text-body">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-teal-700"
+          checked={onePage}
+          onChange={(e) => setOnePage(e.target.checked)}
+        />
+        {t.risk.onePage}
+        <span className="font-normal text-faint">
+          ·{' '}
+          {!onePage || fit === null
+            ? t.risk.onePageHint
+            : fitsOnePage
+              ? t.risk.onePageAt(Math.round(Math.min(1, fit) * 100))
+              : t.risk.onePageTooLong}
+        </span>
+      </label>
       <p className="no-print text-xs text-mute">{t.risk.exportHint}</p>
       {excelError && <ErrorBox message={excelError} />}
 
-      <div className="overflow-x-auto print:overflow-visible">
+      <div className="risk-fit overflow-x-auto print:overflow-visible" dir="ltr">
         <div
-          className="min-w-[60rem] bg-white p-3 text-slate-900 print:min-w-0 print:p-0"
+          ref={sheetRef}
+          className="risk-sheet min-w-[60rem] bg-white p-3 text-slate-900 print:min-w-0 print:p-0"
           dir={lang === 'ar' ? 'rtl' : 'ltr'}
         >
           <FormHeader lang={lang} model={model} />

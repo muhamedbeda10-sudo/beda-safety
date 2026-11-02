@@ -689,6 +689,10 @@ export const t = {
     exportPdf: 'PDF / Print',
     exportExcel: 'Excel',
     exporting: 'Preparing…',
+    onePage: 'Fit to one page',
+    onePageHint: 'shrinks the form and matrix onto a single A4 sheet',
+    onePageAt: (pct: number) => (pct >= 100 ? 'fits on one A4 sheet as it is' : `prints on one A4 sheet at ${pct}%`),
+    onePageTooLong: 'too long to fit one sheet and stay readable — it will print across several pages',
     exportHint:
       'Laid out like form F-HSE-01-01, in the language picked above. For a PDF, choose "Save as PDF" in the print window.',
     category: 'Risk category',
