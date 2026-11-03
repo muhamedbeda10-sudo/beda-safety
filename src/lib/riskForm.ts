@@ -1,5 +1,5 @@
 import type { RiskAssessment, RiskAssessmentRow, RiskAssessmentSection } from './domain'
-import { cleanControlType, rowCategories } from './domain'
+import { cleanControlType, rowCategories, sectionEnabled } from './domain'
 import { pickText, type RiskLang } from './riskLang'
 
 /**
@@ -76,6 +76,10 @@ export function buildFormModel(
   sections: RiskAssessmentSection[],
   formatDate: (d: string) => string,
 ): FormModel {
+  // a switched-off main point stays off the sheet, hazards and all
+  const off = new Set(sections.filter((s) => !sectionEnabled(s)).map((s) => s.id))
+  sections = sections.filter((s) => sectionEnabled(s))
+  rows = rows.filter((r) => !r.section_id || !off.has(r.section_id))
   const known = new Set(sections.map((s) => s.id))
   const groups: { section: RiskAssessmentSection | null; rows: RiskAssessmentRow[] }[] = [
     ...sections.map((section) => ({

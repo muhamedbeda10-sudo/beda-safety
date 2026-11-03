@@ -12,8 +12,10 @@ import {
   RISK_CATEGORIES,
   RISK_LIKELIHOOD,
   RISK_SEVERITY,
+  activeRows,
   cleanControlType,
   rowCategories,
+  sectionEnabled,
 } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatDateOnly } from '../../lib/format'
@@ -645,6 +647,41 @@ function HazardCard({
   )
 }
 
+/** On / off for a main point: on keeps it in the form, off keeps it out. */
+function SectionSwitch({
+  on,
+  busy,
+  onChange,
+}: {
+  on: boolean
+  busy: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      disabled={busy}
+      onClick={() => onChange(!on)}
+      className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-xs font-bold text-body hover:bg-sunken disabled:opacity-50"
+    >
+      <span
+        className={`relative h-5 w-9 shrink-0 rounded-full transition ${
+          on ? 'bg-teal-700' : 'bg-edge'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${
+            on ? 'start-[1.125rem]' : 'start-0.5'
+          }`}
+        />
+      </span>
+      {on ? t.risk.sectionOn : t.risk.sectionOff}
+    </button>
+  )
+}
+
 /** A main point's number and title, in the register's language. */
 function SectionHeading({
   lang,
@@ -697,6 +734,7 @@ export function RiskAssessmentPage() {
   const [editSection, setEditSection] = useState<RiskAssessmentSection | null>(null)
   const [worstFirst, setWorstFirst] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [switching, setSwitching] = useState<string | null>(null)
   const lang = useRiskLang()
 
   const head = useQuery({
@@ -769,14 +807,37 @@ export function RiskAssessmentPage() {
     await Promise.all([sections.refetch(), rows.refetch()])
   }
 
+  // Switching a main point off keeps everything in it — it only stops counting.
+  async function setSectionEnabled(section: RiskAssessmentSection, on: boolean) {
+    setActionError(null)
+    setSwitching(section.id)
+    const { error: err } = await supabase
+      .from('risk_assessment_sections')
+      .update({ is_enabled: on })
+      .eq('id', section.id)
+    if (err) {
+      setSwitching(null)
+      setActionError(
+        err.code === 'PGRST204' || /is_enabled/.test(err.message ?? '')
+          ? t.risk.pendingEnable
+          : dbErrorMessage(err),
+      )
+      return
+    }
+    await sections.refetch()
+    setSwitching(null)
+  }
+
   const a = head.data
+  const counted = activeRows(rows.data, sections.data)
+  const pointsOff = sections.data.filter((x) => !sectionEnabled(x)).length
   const nextOrder = rows.data.reduce((m, r) => Math.max(m, r.sort_order), 0) + 1
   const nextSectionOrder = sections.data.reduce((m, x) => Math.max(m, x.sort_order), 0) + 1
-  const worst = rows.data.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
+  const worst = counted.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
 
   // Worst-first cuts across the main points on purpose: the question it answers
   // is what to fix before anyone goes near the job, not what order the job runs in.
-  const byRating = [...rows.data].sort((x, y) => (y.initial_r ?? 0) - (x.initial_r ?? 0))
+  const byRating = [...counted].sort((x, y) => (y.initial_r ?? 0) - (x.initial_r ?? 0))
   const unfiled = rows.data.filter((r) => !r.section_id || !sections.data.some((x) => x.id === r.section_id))
   const groups: { section: RiskAssessmentSection | null; rows: RiskAssessmentRow[] }[] = [
     ...sections.data.map((section) => ({
@@ -873,8 +934,9 @@ export function RiskAssessmentPage() {
             </div>
           }
         >
-          {t.risk.rowsTitle} · {sections.data.length} {t.risk.points} · {rows.data.length}{' '}
-          {t.risk.hazards}
+          {t.risk.rowsTitle} · {sections.data.length - pointsOff} {t.risk.points} ·{' '}
+          {counted.length} {t.risk.hazards}
+          {pointsOff > 0 && <> · {t.risk.pointsOff(pointsOff)}</>}
         </SectionTitle>
 
         {rows.data.length === 0 && sections.data.length === 0 ? (
@@ -895,22 +957,33 @@ export function RiskAssessmentPage() {
           <div className="space-y-6">
             {groups.map((group) => {
               const groupWorst = group.rows.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
+              const on = sectionEnabled(group.section)
               return (
                 <section
                   key={group.section?.id ?? 'unfiled'}
                   className="space-y-2"
                   dir={lang === 'ar' ? 'rtl' : undefined}
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2 border-s-4 border-accent ps-3">
-                    <div className="min-w-0">
+                  <div
+                    className={`flex flex-wrap items-start justify-between gap-2 border-s-4 ps-3 ${
+                      on ? 'border-accent' : 'border-edge'
+                    }`}
+                  >
+                    <div className={`min-w-0 ${on ? '' : 'opacity-60'}`}>
                       <SectionHeading lang={lang} section={group.section} />
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-faint">
                         {group.rows.length} {t.risk.hazards}
-                        {groupWorst > 0 && <RatingCell rating={groupWorst} />}
+                        {on && groupWorst > 0 && <RatingCell rating={groupWorst} />}
+                        {!on && <Badge tone="slate">{t.risk.sectionOff}</Badge>}
                       </p>
                     </div>
                     {canEdit && group.section && (
-                      <div className="flex shrink-0 gap-1">
+                      <div className="flex shrink-0 flex-wrap items-center gap-1">
+                        <SectionSwitch
+                          on={on}
+                          busy={switching === group.section.id}
+                          onChange={(next) => void setSectionEnabled(group.section!, next)}
+                        />
                         <button
                           type="button"
                           className="rounded-lg px-2 py-1 text-xs font-bold text-accent hover:bg-accent/10"
@@ -936,7 +1009,11 @@ export function RiskAssessmentPage() {
                     )}
                   </div>
 
-                  {group.rows.length === 0 ? (
+                  {!on ? (
+                    <p className="ps-3 text-sm text-faint">
+                      {t.risk.hiddenHazards(group.rows.length)} · {t.risk.sectionOffHint}
+                    </p>
+                  ) : group.rows.length === 0 ? (
                     <p className="ps-3 text-sm text-faint">{t.risk.noRowsInSection}</p>
                   ) : (
                     group.rows.map((row) => (
