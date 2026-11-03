@@ -804,6 +804,7 @@ export type Database = {
           sort_order: number
           title: string
           title_ar: string
+          is_enabled: boolean
         }
         Insert: {
           assessment_id: string
@@ -813,6 +814,7 @@ export type Database = {
           sort_order?: number
           title?: string
           title_ar?: string
+          is_enabled?: boolean
         }
         Update: {
           assessment_id?: string
@@ -822,6 +824,7 @@ export type Database = {
           sort_order?: number
           title?: string
           title_ar?: string
+          is_enabled?: boolean
         }
         Relationships: [
           {

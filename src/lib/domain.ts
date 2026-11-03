@@ -252,3 +252,20 @@ export function formBandColor(rating: number): string {
   if (rating <= 12) return 'FFFF00'
   return 'FF0000'
 }
+
+/**
+ * Whether a main point is switched on. A main point that predates the switch
+ * (or a database the migration has not reached yet) counts as on.
+ */
+export function sectionEnabled(section: { is_enabled?: boolean | null } | null | undefined): boolean {
+  return section?.is_enabled !== false
+}
+
+/** The hazards that count: everything except those under a switched-off main point. */
+export function activeRows<R extends { section_id: string | null }>(
+  rows: R[],
+  sections: { id: string; is_enabled?: boolean | null }[],
+): R[] {
+  const off = new Set(sections.filter((s) => !sectionEnabled(s)).map((s) => s.id))
+  return rows.filter((r) => !r.section_id || !off.has(r.section_id))
+}

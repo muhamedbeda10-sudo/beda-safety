@@ -689,6 +689,13 @@ export const t = {
     exportPdf: 'PDF / Print',
     exportExcel: 'Excel',
     exporting: 'Preparing…',
+    sectionOn: 'Included',
+    sectionOff: 'Switched off',
+    sectionOffHint: 'Not in the print, the Excel file or the ratings. Nothing is deleted — switch it back on any time.',
+    hiddenHazards: (n: number) => `${n} hazard${n === 1 ? '' : 's'} hidden while this point is off`,
+    pointsOff: (n: number) => `${n} switched off`,
+    pendingEnable:
+      'The database has not been updated for switching main points on and off yet. Run the latest migration.',
     onePage: 'Fit to one page',
     onePageHint: 'shrinks the form and matrix onto a single A4 sheet',
     onePageAt: (pct: number) => (pct >= 100 ? 'fits on one A4 sheet as it is' : `prints on one A4 sheet at ${pct}%`),
