@@ -846,6 +846,7 @@ export type Database = {
           created_at: string
           effect: string
           effect_ar: string
+          is_enabled: boolean
           hazard: string
           hazard_ar: string
           id: string
@@ -872,6 +873,7 @@ export type Database = {
           created_at?: string
           effect?: string
           effect_ar?: string
+          is_enabled?: boolean
           hazard?: string
           hazard_ar?: string
           id?: string
@@ -896,6 +898,7 @@ export type Database = {
           created_at?: string
           effect?: string
           effect_ar?: string
+          is_enabled?: boolean
           hazard?: string
           hazard_ar?: string
           id?: string

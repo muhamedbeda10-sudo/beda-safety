@@ -261,11 +261,19 @@ export function sectionEnabled(section: { is_enabled?: boolean | null } | null |
   return section?.is_enabled !== false
 }
 
-/** The hazards that count: everything except those under a switched-off main point. */
-export function activeRows<R extends { section_id: string | null }>(
+/** Whether a single hazard is switched on; one from before the switch counts as on. */
+export function rowEnabled(row: { is_enabled?: boolean | null }): boolean {
+  return row.is_enabled !== false
+}
+
+/**
+ * The hazards that count: everything except a switched-off hazard and the
+ * hazards under a switched-off main point.
+ */
+export function activeRows<R extends { section_id: string | null; is_enabled?: boolean | null }>(
   rows: R[],
   sections: { id: string; is_enabled?: boolean | null }[],
 ): R[] {
   const off = new Set(sections.filter((s) => !sectionEnabled(s)).map((s) => s.id))
-  return rows.filter((r) => !r.section_id || !off.has(r.section_id))
+  return rows.filter((r) => rowEnabled(r) && (!r.section_id || !off.has(r.section_id)))
 }

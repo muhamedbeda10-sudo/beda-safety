@@ -15,6 +15,7 @@ import {
   activeRows,
   cleanControlType,
   rowCategories,
+  rowEnabled,
   sectionEnabled,
 } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
@@ -489,6 +490,8 @@ function HazardCard({
   canEdit,
   onEdit,
   onDelete,
+  onSwitch,
+  switching = false,
 }: {
   row: RiskAssessmentRow
   /** the heading this card sits under, so the card does not repeat it */
@@ -496,9 +499,13 @@ function HazardCard({
   canEdit: boolean
   onEdit: () => void
   onDelete: () => void
+  /** switching a hazard off keeps it, out of the form and the ratings */
+  onSwitch?: (on: boolean) => void
+  switching?: boolean
 }) {
   const lang = useRiskLang()
   const [open, setOpen] = useState(false)
+  const on = rowEnabled(row)
   const repeatsHeading = !!sectionTitle && sectionTitle.trim() === row.task.trim()
   const task = pickText(lang, row.task, row.task_ar)
   const lists = pickLists(lang, row.controls, row.controls_ar)
@@ -509,10 +516,11 @@ function HazardCard({
   return (
     <Card className="p-4">
       <div dir={lang === 'ar' ? 'rtl' : undefined}>
-      <div className="flex items-start justify-between gap-3">
+      <div className={`flex items-start justify-between gap-3 ${on ? '' : 'opacity-60'}`}>
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-faint">
             {row.sort_order}
+            {!on && <Badge tone="slate">{t.risk.sectionOff}</Badge>}
             {categories.map((c) => (
               <span
                 key={c}
@@ -551,6 +559,14 @@ function HazardCard({
         </div>
       </div>
 
+      {!on ? (
+        <p className="mt-3 border-t border-hair pt-3 text-sm text-faint">
+          <span className="text-mute" dir="auto">
+            {pickOne(lang, row.hazard, row.hazard_ar) || '—'}
+          </span>{' '}
+          · {t.risk.hazardOffHint}
+        </p>
+      ) : (
       <dl className="mt-3 grid gap-2 border-t border-hair pt-3 text-sm sm:grid-cols-3">
         {(
           [
@@ -582,17 +598,23 @@ function HazardCard({
           )
         })}
       </dl>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-hair pt-3">
-        <button
-          type="button"
-          className="text-sm font-bold text-accent hover:underline"
-          onClick={() => setOpen((v) => !v)}
-        >
-          {docLabel(lang, 'controls')} ({controlCount}) {open ? '▲' : '▼'}
-        </button>
+        {on ? (
+          <button
+            type="button"
+            className="text-sm font-bold text-accent hover:underline"
+            onClick={() => setOpen((v) => !v)}
+          >
+            {docLabel(lang, 'controls')} ({controlCount}) {open ? '▲' : '▼'}
+          </button>
+        ) : (
+          <span />
+        )}
         {canEdit && (
-          <span className="flex gap-2">
+          <span className="flex flex-wrap items-center gap-2">
+            {onSwitch && <OnOffSwitch on={on} busy={switching} onChange={onSwitch} />}
             <button
               type="button"
               className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
@@ -611,7 +633,7 @@ function HazardCard({
         )}
       </div>
 
-      {open && (
+      {on && open && (
         <div
           className={`mt-3 grid gap-4 border-t border-hair pt-3 ${lists.length > 1 ? 'sm:grid-cols-2' : ''}`}
         >
@@ -647,8 +669,8 @@ function HazardCard({
   )
 }
 
-/** On / off for a main point: on keeps it in the form, off keeps it out. */
-function SectionSwitch({
+/** On / off for a main point or a hazard: on keeps it in the form, off keeps it out. */
+function OnOffSwitch({
   on,
   busy,
   onChange,
@@ -828,6 +850,26 @@ export function RiskAssessmentPage() {
     setSwitching(null)
   }
 
+  async function setRowEnabled(row: RiskAssessmentRow, on: boolean) {
+    setActionError(null)
+    setSwitching(row.id)
+    const { error: err } = await supabase
+      .from('risk_assessment_rows')
+      .update({ is_enabled: on })
+      .eq('id', row.id)
+    if (err) {
+      setSwitching(null)
+      setActionError(
+        err.code === 'PGRST204' || /is_enabled/.test(err.message ?? '')
+          ? t.risk.pendingEnable
+          : dbErrorMessage(err),
+      )
+      return
+    }
+    await rows.refetch()
+    setSwitching(null)
+  }
+
   const a = head.data
   const counted = activeRows(rows.data, sections.data)
   const pointsOff = sections.data.filter((x) => !sectionEnabled(x)).length
@@ -956,7 +998,9 @@ export function RiskAssessmentPage() {
         ) : (
           <div className="space-y-6">
             {groups.map((group) => {
-              const groupWorst = group.rows.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
+              const groupOn = group.rows.filter(rowEnabled)
+              const groupOff = group.rows.length - groupOn.length
+              const groupWorst = groupOn.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
               const on = sectionEnabled(group.section)
               return (
                 <section
@@ -972,14 +1016,15 @@ export function RiskAssessmentPage() {
                     <div className={`min-w-0 ${on ? '' : 'opacity-60'}`}>
                       <SectionHeading lang={lang} section={group.section} />
                       <p className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-faint">
-                        {group.rows.length} {t.risk.hazards}
+                        {groupOn.length} {t.risk.hazards}
+                        {groupOff > 0 && <> · {t.risk.hazardsOff(groupOff)}</>}
                         {on && groupWorst > 0 && <RatingCell rating={groupWorst} />}
                         {!on && <Badge tone="slate">{t.risk.sectionOff}</Badge>}
                       </p>
                     </div>
                     {canEdit && group.section && (
                       <div className="flex shrink-0 flex-wrap items-center gap-1">
-                        <SectionSwitch
+                        <OnOffSwitch
                           on={on}
                           busy={switching === group.section.id}
                           onChange={(next) => void setSectionEnabled(group.section!, next)}
@@ -1024,6 +1069,8 @@ export function RiskAssessmentPage() {
                         canEdit={canEdit}
                         onEdit={() => setEditTarget(row)}
                         onDelete={() => void removeRow(row)}
+                        onSwitch={(next) => void setRowEnabled(row, next)}
+                        switching={switching === row.id}
                       />
                     ))
                   )}

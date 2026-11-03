@@ -694,6 +694,8 @@ export const t = {
     sectionOffHint: 'Not in the print, the Excel file or the ratings. Nothing is deleted — switch it back on any time.',
     hiddenHazards: (n: number) => `${n} hazard${n === 1 ? '' : 's'} hidden while this point is off`,
     pointsOff: (n: number) => `${n} switched off`,
+    hazardOffHint: 'Not in the print, the Excel file or the ratings.',
+    hazardsOff: (n: number) => `${n} off`,
     pendingEnable:
       'The database has not been updated for switching main points on and off yet. Run the latest migration.',
     onePage: 'Fit to one page',
