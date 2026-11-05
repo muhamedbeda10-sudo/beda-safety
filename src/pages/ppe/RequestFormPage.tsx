@@ -77,13 +77,41 @@ export function RequestFormPage() {
         className="mx-auto w-full max-w-3xl border border-slate-900 bg-white p-6 text-slate-900 print:border-0 print:p-0"
       >
         <div className="relative mb-4 flex min-h-12 items-center justify-center">
-          <span dir="ltr" className="absolute left-0 top-0 text-xl font-black leading-none tracking-tight">
-            <span className="text-[#1f2a5a]">LINK</span>
-            <span className="text-red-600">MISR</span>
-            <span className="mt-1 block text-[8px] font-bold tracking-[0.3em] text-slate-500">
+          {/* Both lines are forced to the same width (textLength) so the
+              wordmark sits exactly over the tagline, on screen and in print. */}
+          <svg
+            dir="ltr"
+            direction="ltr"
+            className="absolute left-0 top-0 h-12 w-[170px]"
+            viewBox="0 0 170 48"
+            role="img"
+            aria-label="LINKMISR — Advanced Storage Solutions"
+          >
+            <text
+              x="0"
+              y="30"
+              textLength="170"
+              lengthAdjust="spacingAndGlyphs"
+              fontSize="32"
+              fontWeight="900"
+              fontFamily="Arial, Helvetica, sans-serif"
+            >
+              <tspan fill="#1f2a5a">LINK</tspan>
+              <tspan fill="#dc2626">MISR</tspan>
+            </text>
+            <text
+              x="0"
+              y="44"
+              textLength="170"
+              lengthAdjust="spacing"
+              fontSize="8.5"
+              fontWeight="700"
+              fontFamily="Arial, Helvetica, sans-serif"
+              fill="#64748b"
+            >
               ADVANCED STORAGE SOLUTIONS
-            </span>
-          </span>
+            </text>
+          </svg>
           <h1 className="text-xl font-extrabold">طلب صرف</h1>
         </div>
 
