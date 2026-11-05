@@ -80,8 +80,7 @@ export function RequestFormPage() {
           {/* Both lines are forced to the same width (textLength) so the
               wordmark sits exactly over the tagline, on screen and in print. */}
           <svg
-            dir="ltr"
-            direction="ltr"
+            style={{ direction: 'ltr' }}
             className="absolute left-0 top-0 h-12 w-[170px]"
             viewBox="0 0 170 48"
             role="img"
