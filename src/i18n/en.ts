@@ -309,6 +309,9 @@ export const t = {
 
   requests: {
     title: 'Issue Requests',
+    formOrientation: 'Page orientation',
+    formLandscape: 'Landscape',
+    formPortrait: 'Portrait',
     subtitle: 'Approve holds the stock; Done takes it off the shelf',
     newTitle: 'New request',
     editTitle: 'Edit request',
