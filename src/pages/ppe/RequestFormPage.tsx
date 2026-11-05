@@ -8,6 +8,14 @@ import { t, dbErrorMessage } from '../../i18n/ar'
 /** The paper has fourteen ruled lines; print the empty ones too. */
 const FORM_ROWS = 14
 
+/** Document-control block printed at the foot of the paper form. */
+const DOC_CONTROL = {
+  docId: 'F-ST-01-19',
+  issueNo: '00',
+  revNo: '00',
+  revDate: '01-03-07',
+}
+
 async function fetchRequest(id: string) {
   const { data, error } = await supabase
     .from('v_ppe_request_lines')
@@ -30,8 +38,9 @@ function arabicDate(iso: string | null) {
 /**
  * F-ST-01-19 — the store's own issue-request form, filled in. Laid out to
  * match the paper so a printed copy drops straight into the same file: the
- * same columns in the same order, the same three signature blocks, the same
- * document id in the footer. Arabic and right-to-left regardless of the app
+ * same columns in the same order, the same three signature blocks
+ * (القسم الطالب / إدارة المتابعة والتخطيط / مراقبة المخازن), the same
+ * document-control block in the footer. Arabic and right-to-left regardless of the app
  * language, because the paper is.
  */
 export function RequestFormPage() {
@@ -67,19 +76,16 @@ export function RequestFormPage() {
         lang="ar"
         className="mx-auto w-full max-w-3xl border border-slate-900 bg-white p-6 text-slate-900 print:border-0 print:p-0"
       >
-        <div className="flex items-center justify-between border-b-4 border-double border-slate-900 pb-2">
-          <span className="text-xl font-black tracking-tight">
-            LINK<span className="text-red-600">MISR</span>
-            <span className="block text-[9px] font-bold tracking-[0.25em] text-slate-500">
+        <div className="relative mb-4 flex min-h-12 items-center justify-center">
+          <span dir="ltr" className="absolute left-0 top-0 text-xl font-black leading-none tracking-tight">
+            <span className="text-[#1f2a5a]">LINK</span>
+            <span className="text-red-600">MISR</span>
+            <span className="mt-1 block text-[8px] font-bold tracking-[0.3em] text-slate-500">
               ADVANCED STORAGE SOLUTIONS
             </span>
           </span>
-          <span className="text-[11px] font-bold text-slate-600">
-            لصناعة أنظمة التخزين
-          </span>
+          <h1 className="text-xl font-extrabold">طلب صرف</h1>
         </div>
-
-        <h1 className="my-4 text-center text-xl font-extrabold">طلب صرف</h1>
 
         <div className="mb-3 grid grid-cols-2 gap-x-8 gap-y-1.5 text-sm">
           <p>
@@ -102,7 +108,7 @@ export function RequestFormPage() {
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-slate-100">
-              <th className="w-10 border border-slate-800 px-1 py-1.5 font-bold">م</th>
+              <th className="w-14 border border-slate-800 px-1 py-1.5 font-bold">مسلسل</th>
               <th className="border border-slate-800 px-2 py-1.5 font-bold">الصنف</th>
               <th className="w-24 border border-slate-800 px-1 py-1.5 font-bold">رقم العملية</th>
               <th className="w-16 border border-slate-800 px-1 py-1.5 font-bold">الوحدة</th>
@@ -162,7 +168,7 @@ export function RequestFormPage() {
             <p className="mt-1 text-[11px] text-slate-500">{head.requested_by_name ?? ''}</p>
           </div>
           <div>
-            <p className="font-bold">المدير المسئول</p>
+            <p className="font-bold">إدارة المتابعة والتخطيط</p>
             <p className="mt-6 border-b border-dotted border-slate-600" />
             <p className="mt-1 text-[11px] text-slate-500">
               {approved ? (head.approved_by_name ?? '') : ''}
@@ -175,9 +181,20 @@ export function RequestFormPage() {
           </div>
         </div>
 
-        <div className="mt-8 flex items-center justify-between border-t border-slate-400 pt-1 text-[11px] font-bold text-slate-600">
-          <span dir="ltr">F-ST-01-19</span>
-          <span dir="ltr">Page 1 of 1</span>
+        <div
+          dir="ltr"
+          className="mt-10 flex items-start justify-between text-[11px] leading-snug font-semibold text-slate-700"
+        >
+          <div>
+            <p>Doc. ID: {DOC_CONTROL.docId}</p>
+            <p>Iss. No: {DOC_CONTROL.issueNo}</p>
+            <p>Rev. Date: {DOC_CONTROL.revDate}</p>
+          </div>
+          <div>
+            <p>Pages: 1 OF 1</p>
+            <p>Rev. No: {DOC_CONTROL.revNo}</p>
+            <p>Re. Date: {DOC_CONTROL.revDate}</p>
+          </div>
         </div>
       </div>
     </div>
