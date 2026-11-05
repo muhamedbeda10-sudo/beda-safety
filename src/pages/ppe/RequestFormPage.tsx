@@ -183,12 +183,7 @@ export function RequestFormPage() {
           </p>
         )}
 
-        <div className="relative mt-10 grid grid-cols-3 gap-4 text-center text-sm">
-          {approved && (
-            <span className="absolute -top-14 end-6 -rotate-12 rounded-lg border-4 border-emerald-600 px-4 py-1 text-lg font-black uppercase tracking-widest text-emerald-600 opacity-80">
-              APPROVED
-            </span>
-          )}
+        <div className="mt-10 grid grid-cols-3 gap-4 text-center text-sm">
           <div>
             <p className="font-bold">القسم الطالب</p>
             <p className="mt-6 border-b border-dotted border-slate-600" />
