@@ -17,6 +17,9 @@ import { UpdatesPage } from './pages/admin/UpdatesPage'
 import { RiskListPage } from './pages/risk/RiskListPage'
 import { RiskAssessmentPage } from './pages/risk/RiskAssessmentPage'
 import { RiskPrintPage } from './pages/risk/RiskPrintPage'
+import { ObservationListPage } from './pages/observations/ObservationListPage'
+import { ObservationFormPage } from './pages/observations/ObservationFormPage'
+import { ObservationReportPage } from './pages/observations/ObservationReportPage'
 import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
@@ -131,6 +134,40 @@ export default function App() {
                     element={
                       <RequirePermission any={['risk.view']}>
                         <RiskPrintPage />
+                      </RequirePermission>
+                    }
+                  />
+
+                  {/* HSE observations */}
+                  <Route
+                    path="/observations"
+                    element={
+                      <RequirePermission any={['observations.view']}>
+                        <ObservationListPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/observations/new"
+                    element={
+                      <RequirePermission any={['observations.edit']}>
+                        <ObservationFormPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/observations/:id"
+                    element={
+                      <RequirePermission any={['observations.view']}>
+                        <ObservationReportPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/observations/:id/edit"
+                    element={
+                      <RequirePermission any={['observations.edit']}>
+                        <ObservationFormPage key="edit" />
                       </RequirePermission>
                     }
                   />
