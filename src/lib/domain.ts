@@ -70,6 +70,7 @@ export const PERMISSION_GROUPS = [
     ],
   },
   { key: 'risk', permissions: ['risk.view', 'risk.edit'] },
+  { key: 'observations', permissions: ['observations.view', 'observations.edit'] },
   { key: 'settings', permissions: ['holidays.manage', 'updates.manage'] },
 ] as const
 
@@ -91,6 +92,7 @@ export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {
   'store.catalogue': 'store.view',
   'store.employees': 'store.view',
   'risk.edit': 'risk.view',
+  'observations.edit': 'observations.view',
 }
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'every_n_days'
 export const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days']
@@ -121,6 +123,7 @@ export type PpeRequestLineRow = Tables<'v_ppe_request_lines'>
 export type RiskAssessment = Tables<'risk_assessments'>
 export type RiskAssessmentRow = Tables<'risk_assessment_rows'>
 export type RiskAssessmentSection = Tables<'risk_assessment_sections'>
+export type HseObservation = Tables<'hse_observations'>
 
 /** Where an issue request has got to. Approved holds stock; done releases it. */
 export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'
@@ -276,4 +279,48 @@ export function activeRows<R extends { section_id: string | null; is_enabled?: b
 ): R[] {
   const off = new Set(sections.filter((s) => !sectionEnabled(s)).map((s) => s.id))
   return rows.filter((r) => rowEnabled(r) && (!r.section_id || !off.has(r.section_id)))
+}
+
+/* ------------------------------------------------------------------ *
+ * HSE observations — the walk-round report (one finding per sheet).
+ * ------------------------------------------------------------------ */
+
+export type ObsShift = 'first' | 'second' | 'third'
+export const OBS_SHIFTS: readonly ObsShift[] = ['first', 'second', 'third']
+export type ObsStatus = 'open' | 'closed'
+export type ObsLevel = 'low' | 'medium' | 'high'
+export const OBS_LEVELS: readonly ObsLevel[] = ['high', 'medium', 'low']
+
+/** Photos kept per side of the report — the sheet has room for no more. */
+export const OBS_MAX_PHOTOS = 4
+
+/**
+ * The 3 x 3 matrix the observation is scored on. The database computes the same
+ * level as a generated column; this is for the form while it is being filled.
+ *   1-2 low · 3-4 medium · 6-9 high
+ */
+export function obsLevel(likelihood: number, severity: number): ObsLevel {
+  const r = likelihood * severity
+  if (r >= 6) return 'high'
+  if (r >= 3) return 'medium'
+  return 'low'
+}
+
+/** Tailwind classes for a level, shared by the matrix, badges and lists. */
+export const OBS_LEVEL_CLASS: Record<ObsLevel, string> = {
+  low: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-100',
+  medium: 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-100',
+  high: 'bg-red-200 text-red-900 dark:bg-red-500/30 dark:text-red-100',
+}
+
+/** Fill colours for the printed sheet and the Excel file (RRGGBB). */
+export const OBS_LEVEL_HEX: Record<ObsLevel, string> = {
+  low: '92D050',
+  medium: 'FFC000',
+  high: 'FF4D4D',
+}
+
+/** Whether an open observation is past the date it was due to be fixed. */
+export function obsOverdue(o: Pick<HseObservation, 'status' | 'due_date'>, today: string): boolean {
+  return o.status === 'open' && !!o.due_date && o.due_date < today
 }

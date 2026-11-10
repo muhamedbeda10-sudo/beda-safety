@@ -795,6 +795,107 @@ export type Database = {
         }
         Relationships: []
       }
+      hse_observations: {
+        Row: {
+          id: string
+          created_at: string
+          updated_at: string
+          created_by: string | null
+          updated_by: string | null
+          observer_name: string
+          obs_year: number
+          seq: number
+          report_no: string
+          observed_on: string
+          shift: string
+          factory: string
+          location: string
+          description: string
+          immediate_action: string
+          corrective_action: string
+          likelihood: number
+          severity: number
+          responsible: string
+          due_date: string | null
+          distribution: string[]
+          status: string
+          closed_on: string | null
+          closed_by: string | null
+          after_location: string
+          after_description: string
+          after_likelihood: number | null
+          after_severity: number | null
+          before_photos: string[]
+          after_photos: string[]
+          risk_score: number
+          risk_level: string
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          observer_name?: string
+          obs_year?: number
+          seq?: number
+          report_no?: string
+          observed_on?: string
+          shift?: string
+          factory?: string
+          location?: string
+          description: string
+          immediate_action?: string
+          corrective_action?: string
+          likelihood?: number
+          severity?: number
+          responsible?: string
+          due_date?: string | null
+          distribution?: string[]
+          status?: string
+          closed_on?: string | null
+          closed_by?: string | null
+          after_location?: string
+          after_description?: string
+          after_likelihood?: number | null
+          after_severity?: number | null
+          before_photos?: string[]
+          after_photos?: string[]
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          observer_name?: string
+          obs_year?: number
+          seq?: number
+          report_no?: string
+          observed_on?: string
+          shift?: string
+          factory?: string
+          location?: string
+          description?: string
+          immediate_action?: string
+          corrective_action?: string
+          likelihood?: number
+          severity?: number
+          responsible?: string
+          due_date?: string | null
+          distribution?: string[]
+          status?: string
+          closed_on?: string | null
+          closed_by?: string | null
+          after_location?: string
+          after_description?: string
+          after_likelihood?: number | null
+          after_severity?: number | null
+          before_photos?: string[]
+          after_photos?: string[]
+        }
+        Relationships: []
+      }
       risk_assessment_sections: {
         Row: {
           assessment_id: string

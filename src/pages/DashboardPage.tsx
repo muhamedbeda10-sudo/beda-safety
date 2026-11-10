@@ -5,6 +5,7 @@ import { todayRiyadh, riyadhDayRangeUtc, riyadhDateOf, datePlusDays } from '../l
 import { useAuth } from '../auth/AuthProvider'
 import { Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
+import { ObservationsDashboardCard } from './observations/ObservationsDashboardCard'
 
 /**
  * Chart palette. Status hues (overdue / due today / on track) are a reserved
@@ -216,7 +217,9 @@ export function DashboardPage() {
       {/* Somebody whose account is brand new, or who was only given the store,
           would otherwise be looking at a page of zeroes and wondering what
           broke. Say what is actually going on. */}
-      {!canSeeInspections && (
+      {can('observations.view') && <ObservationsDashboardCard />}
+
+      {!canSeeInspections && !can('observations.view') && (
         <Card>
           <p className="font-bold text-ink">{t.dashboard.nothingHereTitle}</p>
           <p className="mt-1 text-sm text-mute">{t.dashboard.nothingHereHint}</p>
