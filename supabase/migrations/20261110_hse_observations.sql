@@ -11,7 +11,7 @@
 -- Photos live in a PRIVATE bucket and are read through signed URLs, so a hazard
 -- photo is never reachable by someone who cannot see the observation.
 --
--- Safe to run more than once.
+-- Safe to run more than once. Applied to the live project on 2026-12-15.
 
 -- ---------------------------------------------------------------- table
 create table if not exists public.hse_observations (
@@ -165,6 +165,9 @@ create trigger trg_hse_observation_audit
 
 revoke all on function public.fn_hse_observation_stamp() from public, anon;
 revoke all on function public.fn_hse_observation_audit() from public, anon;
+-- trigger functions only: nobody needs to call them through the API
+revoke all on function public.fn_hse_observation_stamp() from authenticated;
+revoke all on function public.fn_hse_observation_audit() from authenticated;
 
 -- ---------------------------------------------------------------- row level security
 alter table public.hse_observations enable row level security;
