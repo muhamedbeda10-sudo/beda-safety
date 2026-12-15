@@ -16,6 +16,7 @@ import {
   Chip,
   inputCls,
   btnPrimary,
+  btnSecondary,
 } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -105,12 +106,17 @@ export function EquipmentListPage() {
         }
         action={
           canAdd ? (
-            <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
-              <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              {t.equipment.addEquipment}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/equipment/labels" className={btnSecondary}>
+                {t.qrSheet.open}
+              </Link>
+              <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
+                <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                {t.equipment.addEquipment}
+              </button>
+            </div>
           ) : undefined
         }
       />
