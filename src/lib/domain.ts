@@ -9,10 +9,60 @@ import type { Tables } from './database.types'
  */
 export type Role = 'owner' | 'admin' | 'user'
 export const ASSIGNABLE_ROLES: Role[] = ['admin', 'user']
-export type EquipmentCategory = 'extinguisher' | 'panel' | 'hose' | 'other'
+export type EquipmentCategory = 'extinguisher' | 'panel' | 'hose' | 'department' | 'other'
+
+/** Categories in the order the forms and filters offer them. */
+export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
+  'extinguisher',
+  'panel',
+  'hose',
+  'department',
+  'other',
+]
 
 /** Extinguisher agent types, as written on the physical units. */
 export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى', 'مياه'] as const
+
+/**
+ * Form F-HSE-06-11 — the daily department walk-round (B.O.S). Items 1–21 are
+ * the same for every department; a department adds its own after them.
+ */
+export const BOS_FORM = { code: 'F-HSE-06-11', issueNo: '2', issueDate: '2025-02-01' } as const
+
+export const BOS_GENERAL_ITEMS: string[] = [
+  'كابلات الكهرباء والبرايز والمفاتيح بحالة جيدة — Electrical cables, sockets and switches in good condition',
+  'لا يوجد توصيلات كهربائية عشوائية أو ممتدة على الأرض — No improvised or floor-run electrical connections',
+  'الأرضيات والممرات خالية من الزيوت والمياه لمنع خطر التزحلق — Floors and aisles free of oil and water (slip hazard)',
+  'المواد مخزنة بطريقة سليمة — Materials stored properly',
+  'يوجد جميع اللافتات الإرشادية بالقسم — All safety signs present in the department',
+  'مهمات الوقاية الشخصية سليمة ومستخدمة طبقًا لنوع الخطر — PPE in good condition and used according to the hazard',
+  'مستلزمات الإنتاج والنصف مشغول مخزنة في الأماكن المخصصة لذلك — Production supplies and WIP stored in designated areas',
+  'مخلفات الإنتاج في المكان المخصص وتنقل بشكل دوري لمنطقة المخلفات — Production waste in its place and moved regularly to the waste area',
+  'تعليمات الأمان للمعدات موجودة ومحدثة — Equipment safety instructions present and up to date',
+  'تعليمات الأمان للكيماويات موجودة ومحدثة في أماكن الاستخدام والتخزين وعلى البراميل والعبوات — Chemical safety instructions present and up to date at use/storage points and on drums and containers',
+  'التهوية بالقسم جيدة وجميع وحدات الشفط تعمل بكفاءة — Good ventilation; all extraction units working',
+  'أجهزة الإطفاء سليمة ونظيفة وبحالة جيدة — Fire extinguishers intact, clean and in good condition',
+  'يمكن الوصول لأجهزة الإطفاء بسهولة ولا يوجد تخزين أمامها — Extinguishers easy to reach, nothing stored in front',
+  'ممرات الهروب بالقسم محددة وخالية من أي عوائق — Escape routes marked and clear of obstructions',
+  'أبواب الهروب تفتح بسرعة وسهولة للخارج ولا يوجد عوائق أمامها أو خلفها — Emergency exits open outward quickly, unobstructed on both sides',
+  'صناديق الإسعافات الأولية موجودة وبها الأدوات اللازمة ويمكن فتحها بسهولة — First-aid boxes present, stocked and easy to open',
+  'يتم تطبيق نظام غلق مصادر الطاقة بالقسم — Lock-out / tag-out applied in the department',
+  'يتم تطبيق إجراء تصاريح العمل لأعمال الصيانة والتركيبات — Permit-to-work applied for maintenance and installation jobs',
+  'وحدة غسيل العين تعمل وبحالة جيدة — Eye-wash unit working and in good condition',
+  'مرايات النقط العمياء سليمة وبحالة جيدة — Blind-spot mirrors intact and in good condition',
+  'لا توجد عوائق أو تلفيات تؤثر على ركن السيارات بشكل آمن — No obstructions or damage affecting safe vehicle parking',
+]
+
+/** The department-specific items printed on the plant's sample sheet — a
+ *  starting point for a new department, edited per department. */
+export const BOS_SAMPLE_DEPT_ITEMS: string[] = [
+  'الخلايا الضوئية بحالة جيدة — Photo-cells in good condition',
+  'معدات السلامة اليدوية متوفرة — Manual safety equipment available',
+  'وجود حواجز حماية جانبية وخلفية — Side and rear protection barriers in place',
+  'جميع الطلمبات في الوضع الطبيعي — All pumps in normal position',
+  'جميع لوحات الإنذار في الوضع الطبيعي — All alarm panels in normal state',
+  'جميع السلالم سليمة وليس بها عيوب — All ladders sound and free of defects',
+]
 
 /** Default checklist per category (from the plant's inspection sheets). */
 export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
@@ -36,6 +86,7 @@ export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
     'الكاوتشات — Rubber Gaskets',
     'القاذف — Nozzle',
   ],
+  department: [...BOS_GENERAL_ITEMS, ...BOS_SAMPLE_DEPT_ITEMS],
   other: [],
 }
 

@@ -8,7 +8,14 @@ import type {
   Frequency,
   InspectionMode,
 } from '../lib/domain'
-import { CATEGORY_CHECKLISTS, EXT_TYPES, FACTORIES, FREQUENCIES, generateQrCode } from '../lib/domain'
+import {
+  CATEGORY_CHECKLISTS,
+  EQUIPMENT_CATEGORIES,
+  EXT_TYPES,
+  FACTORIES,
+  FREQUENCIES,
+  generateQrCode,
+} from '../lib/domain'
 import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdaysOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
@@ -122,6 +129,8 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   function onCategoryChange(next: EquipmentCategory) {
     setCategory(next)
     if (existing) return
+    // the BOS walk-round is a daily form
+    if (next === 'department') setFrequency('daily')
     const current = checks.map((c) => c.text.trim()).filter(Boolean)
     const untouched =
       current.length === 0 ||
@@ -217,7 +226,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       manufacture_year:
         category === 'extinguisher' || category === 'hose' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
-      serial_no: category === 'other' ? '' : serialNo.trim(),
+      serial_no: category === 'other' || category === 'department' ? '' : serialNo.trim(),
       schedule_weekday: frequency === 'weekly' || frequency === 'biweekly' ? weekday : null,
       schedule_monthdays: frequency === 'monthly' ? sortedMonthdays : null,
       interval_days: frequency === 'every_n_days' ? intervalDays : null,
@@ -318,7 +327,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               value={category}
               onChange={(e) => onCategoryChange(e.target.value as EquipmentCategory)}
             >
-              {(['extinguisher', 'panel', 'hose', 'other'] as EquipmentCategory[]).map((c) => (
+              {EQUIPMENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
                   {t.equipment.categories[c]}
                 </option>
@@ -411,7 +420,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 className={inputCls}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="First aid box"
+                placeholder={category === 'department' ? 'Welding department' : 'First aid box'}
               />
             </Field>
           )}
@@ -555,6 +564,9 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               <span className="block text-sm font-bold text-body">
                 {t.equipment.checklistItems}
               </span>
+              {category === 'department' && (
+                <p className="text-xs font-semibold text-mute">{t.bos.checklistHint}</p>
+              )}
               {checks.map((c, i) => (
                 <div key={i} className="flex items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
