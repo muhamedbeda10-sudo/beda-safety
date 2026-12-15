@@ -286,6 +286,15 @@ export const t = {
     checklistEmpty: 'Add at least one checklist item',
   },
 
+  qrSheet: {
+    title: 'QR Codes',
+    open: 'QR codes list',
+    size: 'Sticker size',
+    small: 'Small — 5 per row',
+    large: 'Large — 3 per row',
+    hint: 'Filter by factory or type, then press "Print" (or save as PDF). Each sticker shows its tag number so it goes on the right unit.',
+  },
+
   label: {
     title: 'Equipment Label',
     printHint: 'Press "Print" — the label is sized for an A6 sticker',

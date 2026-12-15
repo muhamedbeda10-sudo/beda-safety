@@ -10,6 +10,7 @@ import { InspectionFormPage } from './pages/InspectionFormPage'
 import { EquipmentListPage } from './pages/EquipmentListPage'
 import { EquipmentDetailPage } from './pages/EquipmentDetailPage'
 import { QrLabelPage } from './pages/QrLabelPage'
+import { QrSheetPage } from './pages/QrSheetPage'
 import { DailyReportPage } from './pages/DailyReportPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { HolidaysPage } from './pages/admin/HolidaysPage'
@@ -91,6 +92,14 @@ export default function App() {
                     element={
                       <RequirePermission any={[...SEE_INSPECTIONS]}>
                         <EquipmentDetailPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/equipment/labels"
+                    element={
+                      <RequirePermission any={['equipment.manage']}>
+                        <QrSheetPage />
                       </RequirePermission>
                     }
                   />
