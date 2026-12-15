@@ -198,6 +198,12 @@ export function EquipmentDetailPage() {
         </div>
       </Card>
 
+      {equipment.category === 'department' && (
+        <Link to={`/equipment/${equipment.id}/bos`} className={`${btnPrimary} w-full`}>
+          {t.bos.weeklySheet}
+        </Link>
+      )}
+
       {canManage && (
         <div className="grid grid-cols-2 gap-2">
           <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>

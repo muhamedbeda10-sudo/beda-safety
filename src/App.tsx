@@ -12,6 +12,7 @@ import { EquipmentDetailPage } from './pages/EquipmentDetailPage'
 import { QrLabelPage } from './pages/QrLabelPage'
 import { QrSheetPage } from './pages/QrSheetPage'
 import { DailyReportPage } from './pages/DailyReportPage'
+import { BosWeeklyPage } from './pages/BosWeeklyPage'
 import { UsersPage } from './pages/admin/UsersPage'
 import { HolidaysPage } from './pages/admin/HolidaysPage'
 import { UpdatesPage } from './pages/admin/UpdatesPage'
@@ -100,6 +101,14 @@ export default function App() {
                     element={
                       <RequirePermission any={['equipment.manage']}>
                         <QrSheetPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/equipment/:id/bos"
+                    element={
+                      <RequirePermission any={[...SEE_INSPECTIONS]}>
+                        <BosWeeklyPage />
                       </RequirePermission>
                     }
                   />

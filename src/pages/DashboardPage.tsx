@@ -276,8 +276,8 @@ export function DashboardPage() {
                 />
               ))}
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-3 border-t border-hair pt-4">
-            {(['extinguisher', 'hose', 'panel'] as const).map((cat) => (
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-hair pt-4 sm:grid-cols-4">
+            {(['extinguisher', 'hose', 'panel', 'department'] as const).map((cat) => (
               <div key={cat}>
                 <p className="text-xl font-extrabold text-ink">
                   {units.filter((u) => u.category === cat).length}
