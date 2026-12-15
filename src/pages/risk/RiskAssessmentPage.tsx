@@ -492,6 +492,10 @@ function HazardCard({
   onDelete,
   onSwitch,
   switching = false,
+  onMove,
+  canMoveUp = false,
+  canMoveDown = false,
+  moving = false,
 }: {
   row: RiskAssessmentRow
   /** the heading this card sits under, so the card does not repeat it */
@@ -502,6 +506,11 @@ function HazardCard({
   /** switching a hazard off keeps it, out of the form and the ratings */
   onSwitch?: (on: boolean) => void
   switching?: boolean
+  /** move the hazard one place up (-1) or down (+1) inside its main point */
+  onMove?: (dir: -1 | 1) => void
+  canMoveUp?: boolean
+  canMoveDown?: boolean
+  moving?: boolean
 }) {
   const lang = useRiskLang()
   const [open, setOpen] = useState(false)
@@ -614,6 +623,14 @@ function HazardCard({
         )}
         {canEdit && (
           <span className="flex flex-wrap items-center gap-2">
+            {onMove && (
+              <MoveButtons
+                busy={moving}
+                canUp={canMoveUp}
+                canDown={canMoveDown}
+                onMove={onMove}
+              />
+            )}
             {onSwitch && <OnOffSwitch on={on} busy={switching} onChange={onSwitch} />}
             <button
               type="button"
@@ -666,6 +683,46 @@ function HazardCard({
       )}
       </div>
     </Card>
+  )
+}
+
+/** Up / down arrows: move a main point or a hazard one place without re-entering it. */
+function MoveButtons({
+  busy,
+  canUp,
+  canDown,
+  onMove,
+}: {
+  busy: boolean
+  canUp: boolean
+  canDown: boolean
+  onMove: (dir: -1 | 1) => void
+}) {
+  const cls =
+    'flex h-8 w-8 items-center justify-center rounded-lg border border-edge text-sm font-bold text-body hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-30'
+  return (
+    <span className="flex items-center gap-1" aria-busy={busy}>
+      <button
+        type="button"
+        className={cls}
+        disabled={busy || !canUp}
+        onClick={() => onMove(-1)}
+        title={t.risk.moveUp}
+        aria-label={t.risk.moveUp}
+      >
+        ▲
+      </button>
+      <button
+        type="button"
+        className={cls}
+        disabled={busy || !canDown}
+        onClick={() => onMove(1)}
+        title={t.risk.moveDown}
+        aria-label={t.risk.moveDown}
+      >
+        ▼
+      </button>
+    </span>
   )
 }
 
@@ -757,6 +814,8 @@ export function RiskAssessmentPage() {
   const [worstFirst, setWorstFirst] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const [switching, setSwitching] = useState<string | null>(null)
+  // one move at a time: the next one must start from the order the last one saved
+  const [moving, setMoving] = useState(false)
   const lang = useRiskLang()
 
   const head = useQuery({
@@ -868,6 +927,70 @@ export function RiskAssessmentPage() {
     }
     await rows.refetch()
     setSwitching(null)
+  }
+
+  /**
+   * Write a new order as 1..n, touching only the rows whose number changed.
+   * Numbers are rewritten rather than swapped so that duplicates or gaps left
+   * by older data cannot make a move silently do nothing.
+   */
+  async function saveOrder(
+    table: 'risk_assessment_rows' | 'risk_assessment_sections',
+    ordered: { id: string; sort_order: number; ref_no?: string }[],
+    renumberRefs = false,
+  ) {
+    const changed = ordered
+      .map((item, i) => ({
+        id: item.id,
+        patch: {
+          sort_order: i + 1,
+          ...(renumberRefs ? { ref_no: String(i + 1) } : {}),
+        },
+        same: item.sort_order === i + 1 && (!renumberRefs || item.ref_no === String(i + 1)),
+      }))
+      .filter((x) => !x.same)
+    const results = await Promise.all(
+      changed.map((x) => supabase.from(table).update(x.patch).eq('id', x.id)),
+    )
+    return results.find((r) => r.error)?.error ?? null
+  }
+
+  function swapped<T>(list: T[], index: number, dir: -1 | 1) {
+    const next = [...list]
+    const j = index + dir
+    if (j < 0 || j >= next.length) return null
+    ;[next[index], next[j]] = [next[j], next[index]]
+    return next
+  }
+
+  async function moveSection(section: RiskAssessmentSection, dir: -1 | 1) {
+    if (moving) return
+    const list = swapped(sections.data!, sections.data!.findIndex((x) => x.id === section.id), dir)
+    if (!list) return
+    // Main points numbered 1, 2, 3… in order keep that numbering after a move;
+    // numbers typed any other way (1.1, A, …) are left exactly as typed.
+    const sequential = sections.data!.every((x, i) => x.ref_no.trim() === String(i + 1))
+    setActionError(null)
+    setMoving(true)
+    const err = await saveOrder('risk_assessment_sections', list, sequential)
+    if (err) setActionError(dbErrorMessage(err))
+    await sections.refetch()
+    setMoving(false)
+  }
+
+  // A hazard moves inside its own main point; the whole register is then
+  // renumbered in reading order, so the number on each card stays sequential.
+  async function moveRow(row: RiskAssessmentRow, groupRows: RiskAssessmentRow[], dir: -1 | 1) {
+    if (moving) return
+    const inGroup = swapped(groupRows, groupRows.findIndex((r) => r.id === row.id), dir)
+    if (!inGroup) return
+    const ordered = groups.flatMap((g) => (g.rows === groupRows ? inGroup : g.rows))
+    setActionError(null)
+    setMoving(true)
+    const err = await saveOrder('risk_assessment_rows', ordered)
+    if (err) setActionError(dbErrorMessage(err))
+    await rows.refetch()
+    setMoving(false)
   }
 
   const a = head.data
@@ -1002,6 +1125,9 @@ export function RiskAssessmentPage() {
               const groupOff = group.rows.length - groupOn.length
               const groupWorst = groupOn.reduce((m, r) => Math.max(m, r.initial_r ?? 0), 0)
               const on = sectionEnabled(group.section)
+              const sectionIndex = group.section
+                ? sections.data.findIndex((x) => x.id === group.section!.id)
+                : -1
               return (
                 <section
                   key={group.section?.id ?? 'unfiled'}
@@ -1024,6 +1150,12 @@ export function RiskAssessmentPage() {
                     </div>
                     {canEdit && group.section && (
                       <div className="flex shrink-0 flex-wrap items-center gap-1">
+                        <MoveButtons
+                          busy={moving}
+                          canUp={sectionIndex > 0}
+                          canDown={sectionIndex < sections.data.length - 1}
+                          onMove={(d) => void moveSection(group.section!, d)}
+                        />
                         <OnOffSwitch
                           on={on}
                           busy={switching === group.section.id}
@@ -1061,7 +1193,7 @@ export function RiskAssessmentPage() {
                   ) : group.rows.length === 0 ? (
                     <p className="ps-3 text-sm text-faint">{t.risk.noRowsInSection}</p>
                   ) : (
-                    group.rows.map((row) => (
+                    group.rows.map((row, ri) => (
                       <HazardCard
                         key={row.id}
                         row={row}
@@ -1071,6 +1203,10 @@ export function RiskAssessmentPage() {
                         onDelete={() => void removeRow(row)}
                         onSwitch={(next) => void setRowEnabled(row, next)}
                         switching={switching === row.id}
+                        onMove={(d) => void moveRow(row, group.rows, d)}
+                        canMoveUp={ri > 0}
+                        canMoveDown={ri < group.rows.length - 1}
+                        moving={moving}
                       />
                     ))
                   )}
