@@ -329,7 +329,15 @@ export const t = {
     size: 'Sticker size',
     small: 'Small — 5 per row',
     large: 'Large — 3 per row',
-    hint: 'Filter by factory or type, then press "Print" (or save as PDF). Each sticker shows its tag number so it goes on the right unit.',
+    hint: 'Narrow the list with the filters, or tick the units you want (tap a sticker). With a selection only the ticked units print; otherwise everything shown prints. To export, choose "Save as PDF" in the print window.',
+    addedSince: 'Added since',
+    printShown: 'Print shown',
+    printPicked: 'Print selected',
+    pickAllShown: 'Select all shown',
+    clearPicked: 'Clear selection',
+    pickedCount: 'selected — only these will print',
+    nonePicked: 'Nothing selected — everything shown will print',
+    pick: 'Select',
   },
 
   label: {

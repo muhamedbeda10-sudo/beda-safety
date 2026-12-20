@@ -14,12 +14,13 @@ type Unit = {
   location: string
   area: string | null
   category: string | null
+  created_at: string
 }
 
 async function fetchUnits(): Promise<Unit[]> {
   const { data, error } = await supabase
     .from('equipment')
-    .select('id, name, tag_number, qr_code, location, area, category')
+    .select('id, name, tag_number, qr_code, location, area, category, created_at')
     .eq('is_active', true)
     .order('location')
     .order('tag_number')
@@ -44,6 +45,10 @@ export function QrSheetPage() {
   const [category, setCategory] = useState('')
   const [search, setSearch] = useState('')
   const [size, setSize] = useState<Size>('small')
+  // only units added on or after this day — for labelling new units alone
+  const [since, setSince] = useState('')
+  // hand-picked units; when any of the shown units is picked, only those print
+  const [picked, setPicked] = useState<Set<string>>(() => new Set())
   const [svgs, setSvgs] = useState<Record<string, string>>({})
 
   const { data, isPending, error, refetch } = useQuery({
@@ -57,13 +62,34 @@ export function QrSheetPage() {
     return data.filter((u) => {
       if (factory && u.location !== factory) return false
       if (category && (u.category ?? 'other') !== category) return false
+      if (since && u.created_at.slice(0, 10) < since) return false
       if (terms.length) {
         const hay = [u.tag_number, u.name, u.area, u.location].join(' ').toLowerCase()
         if (!terms.every((w) => hay.includes(w))) return false
       }
       return true
     })
-  }, [data, factory, category, search])
+  }, [data, factory, category, search, since])
+
+  const pickedShown = useMemo(() => filtered.filter((u) => picked.has(u.id)), [filtered, picked])
+  const printCount = pickedShown.length || filtered.length
+
+  function togglePick(id: string) {
+    setPicked((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function pickAllShown() {
+    setPicked((prev) => new Set([...prev, ...filtered.map((u) => u.id)]))
+  }
+
+  function clearPicked() {
+    setPicked(new Set())
+  }
 
   // SVG prints sharp at any sticker size; codes are made once and kept.
   useEffect(() => {
@@ -113,12 +139,12 @@ export function QrSheetPage() {
                 disabled={filtered.length === 0}
                 onClick={() => window.print()}
               >
-                {t.common.print}
+                {pickedShown.length > 0 ? t.qrSheet.printPicked : t.qrSheet.printShown} ({printCount})
               </button>
             </div>
           }
         />
-        <div className="grid gap-2.5 sm:grid-cols-4">
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <input
             type="search"
             className={inputCls}
@@ -162,30 +188,66 @@ export function QrSheetPage() {
             <option value="small">{t.qrSheet.small}</option>
             <option value="large">{t.qrSheet.large}</option>
           </select>
+          <label className="flex min-w-0 items-center gap-2 text-sm text-mute">
+            <span className="shrink-0">{t.qrSheet.addedSince}</span>
+            <input
+              type="date"
+              className={`${inputCls} min-w-0`}
+              value={since}
+              onChange={(e) => setSince(e.target.value)}
+            />
+          </label>
         </div>
         <p className="text-sm text-mute">{t.qrSheet.hint}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className={btnSecondary} disabled={filtered.length === 0} onClick={pickAllShown}>
+            {t.qrSheet.pickAllShown}
+          </button>
+          <button type="button" className={btnSecondary} disabled={picked.size === 0} onClick={clearPicked}>
+            {t.qrSheet.clearPicked}
+          </button>
+          <span className="text-sm font-bold text-body" aria-live="polite">
+            {pickedShown.length > 0
+              ? `${pickedShown.length} ${t.qrSheet.pickedCount}`
+              : t.qrSheet.nonePicked}
+          </span>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState message={t.equipment.noMatches} />
       ) : (
         <div className={`grid ${layout.cols} gap-2 bg-white p-2 text-slate-900 print:gap-1 print:p-0`} dir="ltr">
-          {filtered.map((u) => (
-            <div
-              key={u.id}
-              className="flex break-inside-avoid flex-col items-center rounded-lg border border-slate-300 p-1.5 text-center"
-            >
-              {svgs[u.qr_code] ? (
-                <img src={svgs[u.qr_code]} alt={u.qr_code} className={`${layout.qr} aspect-square max-w-full`} />
-              ) : (
-                <span className={`${layout.qr} aspect-square max-w-full animate-pulse rounded bg-slate-100`} />
-              )}
-              <p className="mt-1 font-mono text-[11px] font-extrabold leading-tight">{u.tag_number}</p>
-              <p className="w-full truncate text-[9px] leading-tight text-slate-600" dir="auto">
-                {[u.location, u.area].filter(Boolean).join(' · ')}
-              </p>
-            </div>
-          ))}
+          {filtered.map((u) => {
+            const isPicked = picked.has(u.id)
+            // with a selection, the rest stay on screen (faded) but drop out of the print
+            const left = pickedShown.length > 0 && !isPicked
+            return (
+              <label
+                key={u.id}
+                className={`relative flex cursor-pointer break-inside-avoid flex-col items-center rounded-lg border p-1.5 text-center print:border-slate-300 ${
+                  isPicked ? 'border-accent ring-2 ring-accent print:ring-0' : 'border-slate-300'
+                } ${left ? 'opacity-40 print:hidden' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  className="no-print absolute top-1 left-1 h-4 w-4 accent-accent"
+                  checked={isPicked}
+                  onChange={() => togglePick(u.id)}
+                  aria-label={`${t.qrSheet.pick} ${u.tag_number}`}
+                />
+                {svgs[u.qr_code] ? (
+                  <img src={svgs[u.qr_code]} alt={u.qr_code} className={`${layout.qr} aspect-square max-w-full`} />
+                ) : (
+                  <span className={`${layout.qr} aspect-square max-w-full animate-pulse rounded bg-slate-100`} />
+                )}
+                <p className="mt-1 font-mono text-[11px] font-extrabold leading-tight">{u.tag_number}</p>
+                <p className="w-full truncate text-[9px] leading-tight text-slate-600" dir="auto">
+                  {[u.location, u.area].filter(Boolean).join(' · ')}
+                </p>
+              </label>
+            )
+          })}
         </div>
       )}
     </div>
