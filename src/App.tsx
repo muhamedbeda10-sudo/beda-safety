@@ -99,7 +99,7 @@ export default function App() {
                   <Route
                     path="/equipment/labels"
                     element={
-                      <RequirePermission any={['equipment.manage']}>
+                      <RequirePermission any={['equipment.print_labels']}>
                         <QrSheetPage />
                       </RequirePermission>
                     }
@@ -115,7 +115,7 @@ export default function App() {
                   <Route
                     path="/equipment/:id/label"
                     element={
-                      <RequirePermission any={['equipment.manage']}>
+                      <RequirePermission any={['equipment.print_labels']}>
                         <QrLabelPage />
                       </RequirePermission>
                     }

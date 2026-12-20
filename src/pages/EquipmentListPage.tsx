@@ -92,6 +92,7 @@ export function EquipmentListPage() {
   }
 
   const canAdd = can('equipment.manage')
+  const canPrint = can('equipment.print_labels')
 
   return (
     <div className="space-y-4">
@@ -105,17 +106,21 @@ export function EquipmentListPage() {
             : undefined
         }
         action={
-          canAdd ? (
+          canAdd || canPrint ? (
             <div className="flex flex-wrap gap-2">
-              <Link to="/equipment/labels" className={btnSecondary}>
-                {t.qrSheet.open}
-              </Link>
-              <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
-                <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                {t.equipment.addEquipment}
-              </button>
+              {canPrint && (
+                <Link to="/equipment/labels" className={btnSecondary}>
+                  {t.qrSheet.open}
+                </Link>
+              )}
+              {canAdd && (
+                <button type="button" className={btnPrimary} onClick={() => setShowAdd(true)}>
+                  <svg viewBox="0 0 24 24" {...s} className="h-5 w-5">
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  {t.equipment.addEquipment}
+                </button>
+              )}
             </div>
           ) : undefined
         }

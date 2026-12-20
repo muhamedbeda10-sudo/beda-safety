@@ -70,9 +70,11 @@ export function EquipmentDetailPage() {
 
   const { equipment, inspections } = data
   const status = dueStatus(equipment.next_due_date, todayRiyadh())
-  // equipment/QR management and log curation belong to supervisor + admin;
-  // inspectors only inspect and never see the QR value
+  // equipment management and log curation need equipment.manage; the QR value
+  // shows only to people who manage units or print their labels
   const canManage = can('equipment.manage')
+  // printing labels is its own permission, apart from managing the units
+  const canPrint = can('equipment.print_labels')
 
   async function onToggleActive(active: boolean) {
     if (!active && !window.confirm(t.equipment.deactivateConfirm)) return
@@ -190,7 +192,7 @@ export function EquipmentDetailPage() {
             {t.equipment.nextDue}:{' '}
             <b className="text-body">{formatDateOnly(equipment.next_due_date)}</b>
           </p>
-          {canManage && (
+          {(canManage || canPrint) && (
             <p className="text-mute">
               {t.equipment.qrCode}: <b className="font-mono text-body">{equipment.qr_code}</b>
             </p>
@@ -204,11 +206,19 @@ export function EquipmentDetailPage() {
         </Link>
       )}
 
+      {canPrint && !canManage && (
+        <Link to={`/equipment/${equipment.id}/label`} className={`${btnSecondary} w-full`}>
+          {t.equipment.printLabel}
+        </Link>
+      )}
+
       {canManage && (
         <div className="grid grid-cols-2 gap-2">
-          <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
-            {t.equipment.printLabel}
-          </Link>
+          {canPrint && (
+            <Link to={`/equipment/${equipment.id}/label`} className={btnSecondary}>
+              {t.equipment.printLabel}
+            </Link>
+          )}
           <button type="button" className={btnSecondary} onClick={() => setShowEdit(true)}>
             {t.common.edit}
           </button>
