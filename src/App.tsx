@@ -22,6 +22,8 @@ import { RiskPrintPage } from './pages/risk/RiskPrintPage'
 import { ObservationListPage } from './pages/observations/ObservationListPage'
 import { ObservationFormPage } from './pages/observations/ObservationFormPage'
 import { ObservationReportPage } from './pages/observations/ObservationReportPage'
+import { PermitListPage } from './pages/permits/PermitListPage'
+import { PermitFormPage } from './pages/permits/PermitFormPage'
 import { StoreShell } from './pages/ppe/StoreShell'
 import { StockPage } from './pages/ppe/StockPage'
 import { PpeItemsPage } from './pages/ppe/PpeItemsPage'
@@ -186,6 +188,32 @@ export default function App() {
                     element={
                       <RequirePermission any={['observations.edit']}>
                         <ObservationFormPage key="edit" />
+                      </RequirePermission>
+                    }
+                  />
+
+                  {/* permit-to-work log */}
+                  <Route
+                    path="/permits"
+                    element={
+                      <RequirePermission any={['permits.view']}>
+                        <PermitListPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/permits/new"
+                    element={
+                      <RequirePermission any={['permits.edit']}>
+                        <PermitFormPage />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/permits/:id"
+                    element={
+                      <RequirePermission any={['permits.view']}>
+                        <PermitFormPage key="view" />
                       </RequirePermission>
                     }
                   />

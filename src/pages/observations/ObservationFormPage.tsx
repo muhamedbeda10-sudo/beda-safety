@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
@@ -191,7 +191,27 @@ export function ObservationFormPage() {
     enabled: !isNew,
   })
 
+  // raised from a department walk-round (BOS): the department is linked and
+  // pre-fills where the finding is
+  const [params] = useSearchParams()
+  const fromEquipment = isNew ? params.get('equipment') : null
+  const dept = useQuery({
+    queryKey: ['observation-department', fromEquipment],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('equipment')
+        .select('id, name, location, area')
+        .eq('id', fromEquipment!)
+        .maybeSingle()
+      if (error) throw error
+      return data
+    },
+    enabled: !!fromEquipment,
+  })
+  const linkedId = isNew ? (dept.data?.id ?? null) : (query.data?.equipment_id ?? null)
+
   const [form, setForm] = useState<FormState | null>(isNew ? toForm(null) : null)
+  const [prefilled, setPrefilled] = useState(false)
   const [busySide, setBusySide] = useState<'before' | 'after' | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -203,6 +223,21 @@ export function ObservationFormPage() {
   useEffect(() => {
     if (!isNew && query.data && !form) setForm(toForm(query.data))
   }, [isNew, query.data, form])
+
+  useEffect(() => {
+    if (!isNew || prefilled || !dept.data) return
+    const d = dept.data
+    setForm((f) =>
+      f
+        ? {
+            ...f,
+            factory: d.location || f.factory,
+            location: f.location || [d.name, d.area].filter(Boolean).join(' — '),
+          }
+        : f,
+    )
+    setPrefilled(true)
+  }, [isNew, prefilled, dept.data])
 
   if (!isNew && query.isPending) return <Spinner />
   if (!isNew && query.error) {
@@ -305,7 +340,11 @@ export function ObservationFormPage() {
     const res = isNew
       ? await supabase
           .from('hse_observations')
-          .insert({ ...payload, observer_name: memberName ?? profile?.name ?? '' })
+          .insert({
+            ...payload,
+            observer_name: memberName ?? profile?.name ?? '',
+            equipment_id: linkedId,
+          })
           .select('id')
           .single()
       : await supabase.from('hse_observations').update(payload).eq('id', id!).select('id').single()
@@ -349,6 +388,13 @@ export function ObservationFormPage() {
           </Link>
         }
       />
+
+      {linkedId && (dept.data || query.data) && (
+        <p className="rounded-xl border border-accent/20 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent">
+          {t.bos.linkedObservation}
+          {dept.data ? `: ${dept.data.name}` : ''}
+        </p>
+      )}
 
       {/* head of the sheet */}
       <Card>

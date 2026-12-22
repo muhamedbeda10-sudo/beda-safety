@@ -20,6 +20,7 @@ interface InspectionRow {
 interface FailedAnswer {
   inspection_id: string
   item_text_snapshot: string
+  value: string | null
   note: string | null
   inspections: { equipment: { name: string; tag_number: string } | null } | null
 }
@@ -59,7 +60,7 @@ async function fetchDailyReport(from: string, to: string) {
     supabase
       .from('inspection_answers')
       .select(
-        'inspection_id, item_text_snapshot, note, inspections!inner(inspected_at, equipment(name, tag_number))',
+        'inspection_id, item_text_snapshot, value, note, inspections!inner(inspected_at, equipment(name, tag_number))',
       )
       .eq('result', 'not_ok')
       .gte('inspections.inspected_at', start)
@@ -300,7 +301,14 @@ function ReportBody({
                         {f.inspections?.equipment?.tag_number}
                       </span>
                     </p>
-                    <p className="text-danger">✗ {f.item_text_snapshot}</p>
+                    <p className="text-danger">
+                      ✗ {f.item_text_snapshot}
+                      {f.value && (
+                        <span className="ms-1 font-bold" dir="auto">
+                          ({f.value})
+                        </span>
+                      )}
+                    </p>
                     {f.note && <p className="text-xs text-mute">{f.note}</p>}
                   </div>
                 ))}

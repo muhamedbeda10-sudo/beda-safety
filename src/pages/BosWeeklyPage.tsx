@@ -1,5 +1,6 @@
 import { Fragment, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../auth/AuthProvider'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment, EquipmentChecklistItem } from '../lib/domain'
@@ -48,10 +49,20 @@ function dm(date: string): string {
   return `${Number(date.slice(8, 10))}/${Number(date.slice(5, 7))}`
 }
 
-async function fetchWeek(id: string, weekStart: string) {
+interface LinkedObservation {
+  id: string
+  report_no: string
+  observed_on: string
+  description: string
+  corrective_action: string
+  responsible: string
+  status: string
+}
+
+async function fetchWeek(id: string, weekStart: string, withObservations: boolean) {
   const start = riyadhDayRangeUtc(weekStart).start
   const end = riyadhDayRangeUtc(datePlusDays(weekStart, 6)).end
-  const [eqRes, itemsRes, insRes] = await Promise.all([
+  const [eqRes, itemsRes, insRes, obsRes] = await Promise.all([
     supabase.from('equipment').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('equipment_checklist_items')
@@ -68,6 +79,16 @@ async function fetchWeek(id: string, weekStart: string) {
       .gte('inspected_at', start)
       .lt('inspected_at', end)
       .order('inspected_at', { ascending: true }),
+    // observations raised from this department's walk-rounds that week
+    withObservations
+      ? supabase
+          .from('hse_observations')
+          .select('id, report_no, observed_on, description, corrective_action, responsible, status')
+          .eq('equipment_id', id)
+          .gte('observed_on', weekStart)
+          .lte('observed_on', datePlusDays(weekStart, 6))
+          .order('observed_on')
+      : Promise.resolve({ data: [], error: null }),
   ])
   const err = eqRes.error ?? itemsRes.error ?? insRes.error
   if (err) throw err
@@ -76,6 +97,8 @@ async function fetchWeek(id: string, weekStart: string) {
     equipment: eqRes.data as Equipment,
     items: (itemsRes.data ?? []) as EquipmentChecklistItem[],
     inspections: (insRes.data ?? []) as unknown as InspectionRow[],
+    // a missing permission or an older database only hides this part
+    observations: (obsRes.error ? [] : (obsRes.data ?? [])) as LinkedObservation[],
   }
 }
 
@@ -164,6 +187,8 @@ function buildSheet(
   }
 }
 
+const datesIndex = (dates: string[], d: string) => dates.indexOf(d)
+
 const cell = 'border border-slate-900 px-1 py-0.5 align-middle leading-tight print:py-0'
 const head = `${cell} bg-slate-100 text-center font-bold`
 
@@ -184,10 +209,12 @@ export function BosWeeklyPage() {
   const requested = params.get('week')
   const weekStart = saturdayOf(isIsoDate(requested) ? requested : todayRiyadh())
   const thisWeek = saturdayOf(todayRiyadh())
+  const { can } = useAuth()
+  const withObs = can('observations.view')
 
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['bos-week', id, weekStart],
-    queryFn: () => fetchWeek(id!, weekStart),
+    queryKey: ['bos-week', id, weekStart, withObs],
+    queryFn: () => fetchWeek(id!, weekStart, withObs),
     enabled: !!id,
   })
 
@@ -260,9 +287,16 @@ export function BosWeeklyPage() {
           <Link to={`/equipment/${equipment.id}`} className={btnSecondary}>
             {t.common.back}
           </Link>
-          <button type="button" className={btnPrimary} onClick={() => window.print()}>
-            {t.common.print}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {can('observations.edit') && (
+              <Link to={`/observations/new?equipment=${equipment.id}`} className={btnSecondary}>
+                {t.bos.addObservation}
+              </Link>
+            )}
+            <button type="button" className={btnPrimary} onClick={() => window.print()}>
+              {t.common.print}
+            </button>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={btnSecondary} onClick={() => goTo(datePlusDays(weekStart, -7))}>
@@ -373,6 +407,31 @@ export function BosWeeklyPage() {
                       {x}
                     </span>
                   ))}
+                </td>
+              </tr>
+            )}
+            {withObs && (
+              <tr>
+                <td colSpan={17} className={`${cell} py-1 text-right`}>
+                  <b>{t.bos.observationsTitle}:</b>{' '}
+                  {data.observations.length === 0 ? (
+                    <span className="text-slate-600">{t.bos.noObservations}</span>
+                  ) : (
+                    <ol className="mt-0.5 list-inside list-decimal space-y-0.5">
+                      {data.observations.map((o) => (
+                        <li key={o.id}>
+                          <Link to={`/observations/${o.id}`} className="font-bold underline print:no-underline">
+                            {o.report_no}
+                          </Link>{' '}
+                          ({DAY_NAMES[datesIndex(sheet.dates, o.observed_on)] ?? o.observed_on}) — {o.description}
+                          {o.corrective_action && <> · <b>{t.obs.correctiveAction}:</b> {o.corrective_action}</>}
+                          {o.responsible && <> · <b>{t.obs.responsible}:</b> {o.responsible}</>}
+                          {' · '}
+                          <b>{o.status === 'closed' ? t.obs.closed : t.obs.open}</b>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
                 </td>
               </tr>
             )}

@@ -59,6 +59,11 @@ const icons = {
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
     </svg>
   ),
+  permits: (
+    <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
+      <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1ZM8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2M9 12l2 2 4-4M9 17h6" />
+    </svg>
+  ),
   settings: (
     <svg viewBox="0 0 24 24" {...stroke} className="h-[22px] w-[22px]">
       <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -90,6 +95,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       icon: icons.observations,
     })
   }
+  if (can('permits.view')) {
+    items.push({ to: '/permits', label: t.nav.permits, short: t.nav.permitsShort, icon: icons.permits })
+  }
   if (can('store.view')) items.push({ to: '/store', label: t.nav.stock, icon: icons.store })
 
   // settings sit apart from the main tabs — a gear pinned to the far right
@@ -115,8 +123,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                     key={item.to}
                     to={item.to}
                     end={item.to === '/'}
+                    title={item.label}
+                    aria-label={item.label}
                     className={({ isActive }) =>
-                      `flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
+                      `flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition 2xl:px-4 ${
                         isActive
                           ? 'bg-white text-teal-800 shadow-sm'
                           : 'text-white/75 hover:bg-white/10 hover:text-white'
@@ -124,7 +134,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                     }
                   >
                     {item.icon}
-                    {item.label}
+                    {/* with every tab granted the labels only fit on a wide screen */}
+                    <span className="hidden xl:inline">{item.label}</span>
                   </NavLink>
                 ))}
               </div>

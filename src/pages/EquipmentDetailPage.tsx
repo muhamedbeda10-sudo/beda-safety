@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment } from '../lib/domain'
-import { dueStatus, scheduleSummary } from '../lib/domain'
+import { answerLabel, dueStatus, scheduleSummary } from '../lib/domain'
 import { todayRiyadh, formatDateOnly, formatDateTime } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
 import { EquipmentFormModal } from '../components/EquipmentFormModal'
@@ -30,6 +30,8 @@ interface InspectionRow {
   note: string | null
   photo_url: string | null
   profiles: { name: string } | null
+  /** readings only (number / date / text), plus anything Not OK */
+  inspection_answers?: { item_text_snapshot: string; result: string; value: string | null }[]
 }
 
 async function fetchDetail(id: string) {
@@ -37,7 +39,9 @@ async function fetchDetail(id: string) {
     supabase.from('equipment').select('*').eq('id', id).maybeSingle(),
     supabase
       .from('inspections')
-      .select('id, inspected_at, overall_result, inspector_name, note, photo_url, profiles(name)')
+      .select(
+        'id, inspected_at, overall_result, inspector_name, note, photo_url, profiles(name), inspection_answers(item_text_snapshot, result, value)',
+      )
       .eq('equipment_id', id)
       .order('inspected_at', { ascending: false })
       .limit(50),
@@ -161,6 +165,17 @@ export function EquipmentDetailPage() {
               )}
             </>
           )}
+          {equipment.category === 'wire' && (
+            <>
+              <p className="text-mute">
+                {t.equipment.wireType}:{' '}
+                <b className="text-body">{t.equipment.wireTypes[equipment.ext_type] ?? equipment.ext_type}</b>
+              </p>
+              <p className="text-mute">
+                {t.equipment.swl}: <b className="text-body">{equipment.capacity || '—'}</b>
+              </p>
+            </>
+          )}
           {equipment.category === 'panel' && equipment.model && (
             <p className="text-mute">
               {t.equipment.model}: <b className="text-body">{equipment.model}</b>
@@ -201,9 +216,16 @@ export function EquipmentDetailPage() {
       </Card>
 
       {equipment.category === 'department' && (
-        <Link to={`/equipment/${equipment.id}/bos`} className={`${btnPrimary} w-full`}>
-          {t.bos.weeklySheet}
-        </Link>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Link to={`/equipment/${equipment.id}/bos`} className={`${btnPrimary} w-full`}>
+            {t.bos.weeklySheet}
+          </Link>
+          {can('observations.edit') && (
+            <Link to={`/observations/new?equipment=${equipment.id}`} className={`${btnSecondary} w-full`}>
+              {t.bos.addObservation}
+            </Link>
+          )}
+        </div>
       )}
 
       {canPrint && !canManage && (
@@ -253,6 +275,7 @@ export function EquipmentDetailPage() {
                     {t.equipment.inspector}: {ins.inspector_name || ins.profiles?.name || '—'}
                   </p>
                   {ins.note && <p className="mt-1 text-sm text-body">{ins.note}</p>}
+                  <AnswerChips answers={ins.inspection_answers} />
                   {ins.photo_url && (
                     <a href={ins.photo_url} target="_blank" rel="noreferrer">
                       <img
@@ -396,5 +419,27 @@ function EditInspectionModal({
         </div>
       </div>
     </Modal>
+  )
+}
+
+/** Readings and failed items of one inspection, as small chips. */
+function AnswerChips({ answers }: { answers?: InspectionRow['inspection_answers'] }) {
+  const shown = (answers ?? []).filter((a) => a.value || a.result === 'not_ok')
+  if (!shown.length) return null
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-1">
+      {shown.map((a, i) => (
+        <span
+          key={i}
+          dir="auto"
+          className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
+            a.result === 'not_ok' ? 'bg-danger/10 text-danger' : 'bg-raised text-body'
+          }`}
+        >
+          {a.result === 'not_ok' ? '✗ ' : ''}
+          {answerLabel(a)}
+        </span>
+      ))}
+    </div>
   )
 }
