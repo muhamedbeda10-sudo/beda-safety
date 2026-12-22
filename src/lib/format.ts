@@ -130,3 +130,16 @@ export function shortDayLabel(dateStr: string): string {
     day: 'numeric',
   }).format(new Date(dateStr + 'T12:00:00Z'))
 }
+
+/** Riyadh is UTC+3 all year (no daylight saving). */
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000
+
+/** A timestamptz as the value of a datetime-local input, in Asia/Riyadh. */
+export function riyadhLocalInput(iso: string): string {
+  return new Date(new Date(iso).getTime() + RIYADH_OFFSET_MS).toISOString().slice(0, 16)
+}
+
+/** The value of a datetime-local input (Asia/Riyadh) as an ISO timestamp. */
+export function riyadhLocalToIso(local: string): string {
+  return new Date(`${local}:00+03:00`).toISOString()
+}

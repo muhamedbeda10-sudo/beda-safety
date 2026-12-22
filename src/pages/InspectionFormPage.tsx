@@ -4,16 +4,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
 import type { AnswerResult, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
+import { readingOutOfRange } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
 import { uploadInspectionPhoto } from '../lib/photos'
-import { formatDateOnly, formatDateTime } from '../lib/format'
-import { Card, Spinner, ErrorBox, Badge, btnPrimary, inputCls } from '../components/ui'
+import { formatDateOnly, formatDateTime, todayRiyadh } from '../lib/format'
+import { Card, Spinner, ErrorBox, Badge, btnPrimary, btnSecondary, inputCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 async function fetchEquipment(equipmentId: string) {
   const { data, error } = await supabase
     .from('equipment')
-    .select('id, name, tag_number, location, area, frequency, inspection_mode')
+    .select('id, name, tag_number, location, area, frequency, inspection_mode, category')
     .eq('id', equipmentId)
     .eq('is_active', true)
     .maybeSingle()
@@ -44,7 +45,7 @@ export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const { memberName } = useAuth()
+  const { memberName, can } = useAuth()
   // inspections may ONLY be opened from a real QR scan
   const viaScan = (location.state as { viaScan?: boolean } | null)?.viaScan === true
 
@@ -59,6 +60,8 @@ export function InspectionFormPage() {
   // checklist mode
   const [answers, setAnswers] = useState<Record<string, AnswerResult>>({})
   const [itemNotes, setItemNotes] = useState<Record<string, string>>({})
+  // reading items: the number / date / text typed in
+  const [values, setValues] = useState<Record<string, string>>({})
   // shared
   const [note, setNote] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
@@ -85,8 +88,34 @@ export function InspectionFormPage() {
     }
   }
 
+  const isCheck = (it: EquipmentChecklistItem) => (it.kind ?? 'check') === 'check'
+  // numbers and dates must be filled in; a text note may stay empty
   const allAnswered =
-    !isChecklist || (data?.checklist.length ? data.checklist.every((it) => answers[it.id]) : false)
+    !isChecklist ||
+    (data?.checklist.length
+      ? data.checklist.every((it) =>
+          isCheck(it) ? answers[it.id] : it.kind === 'text' || !!values[it.id]?.trim(),
+        )
+      : false)
+
+  const today = todayRiyadh()
+  /** What the server will make of a reading, shown before saving. */
+  function readingFails(it: EquipmentChecklistItem) {
+    const v = values[it.id]?.trim()
+    if (!v) return false
+    if (it.kind === 'number') return readingOutOfRange(v, it.min_value, it.max_value)
+    if (it.kind === 'date') return v < today
+    return false
+  }
+  const willFail = isChecklist
+    ? (data?.checklist ?? []).some((it) => (isCheck(it) ? answers[it.id] === 'not_ok' : readingFails(it)))
+    : result === 'not_ok'
+  const NUMBER_RE = /^-?\d+([.,]\d+)?$/
+  const badNumber = (it: EquipmentChecklistItem) =>
+    it.kind === 'number' && !!values[it.id]?.trim() && !NUMBER_RE.test(values[it.id].trim())
+  const anyBadNumber = isChecklist && (data?.checklist ?? []).some(badNumber)
+  const isWire = data?.equipment.category === 'wire'
+  const reasonMissing = isWire && willFail && !note.trim()
 
   async function onSubmit() {
     if (!data) return
@@ -94,14 +123,25 @@ export function InspectionFormPage() {
     setSubmitting(true)
 
     let rpcErr
+    let newId: string | null = null
     if (isChecklist) {
-      const payload: EquipmentAnswerInput[] = data.checklist.map((it) => ({
-        equipment_checklist_item_id: it.id,
-        item_text_snapshot: it.item_text,
-        result: answers[it.id],
-        note: itemNotes[it.id]?.trim() || undefined,
-      }))
-      ;({ error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
+      const payload: EquipmentAnswerInput[] = data.checklist.map((it) =>
+        isCheck(it)
+          ? {
+              equipment_checklist_item_id: it.id,
+              item_text_snapshot: it.item_text,
+              result: answers[it.id],
+              note: itemNotes[it.id]?.trim() || undefined,
+            }
+          : {
+              equipment_checklist_item_id: it.id,
+              item_text_snapshot: it.item_text,
+              // the server judges a reading; this is only a placeholder
+              result: 'na',
+              value: values[it.id]?.trim() || undefined,
+            },
+      )
+      ;({ data: newId, error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
         p_equipment_id: data.equipment.id,
         p_answers: payload as unknown as Json,
         p_note: note.trim() || undefined,
@@ -109,7 +149,7 @@ export function InspectionFormPage() {
         p_inspector_name: who || undefined,
       }))
     } else {
-      ;({ error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
+      ;({ data: newId, error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
         p_equipment_id: data.equipment.id,
         p_result: result ?? undefined,
         p_note: note.trim() || undefined,
@@ -124,18 +164,20 @@ export function InspectionFormPage() {
       return
     }
 
-    const { data: updated } = await supabase
-      .from('equipment')
-      .select('next_due_date')
-      .eq('id', data.equipment.id)
-      .maybeSingle()
+    const [{ data: updated }, { data: saved }] = await Promise.all([
+      supabase.from('equipment').select('next_due_date').eq('id', data.equipment.id).maybeSingle(),
+      // the server has the last word on pass / fail once readings are judged
+      newId
+        ? supabase.from('inspections').select('overall_result').eq('id', newId).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ])
 
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-detail'] })
     await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
 
-    const pass = isChecklist ? !data.checklist.some((it) => answers[it.id] === 'not_ok') : result === 'ok'
+    const pass = saved ? saved.overall_result === 'pass' : !willFail
     setSubmitting(false)
     setOutcome({ pass, savedAt: new Date().toISOString(), nextDue: updated?.next_due_date ?? null })
   }
@@ -192,12 +234,20 @@ export function InspectionFormPage() {
             {t.inspection.scanAnother}
           </Link>
         </div>
+        {equipment.category === 'department' && can('observations.edit') && (
+          <Link
+            to={`/observations/new?equipment=${equipment.id}`}
+            className={`${btnSecondary} w-full`}
+          >
+            {t.bos.addObservation}
+          </Link>
+        )}
       </div>
     )
   }
 
   const submitDisabled =
-    submitting || uploading || (isChecklist ? !allAnswered : !result)
+    submitting || uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)
 
   return (
     <div className="space-y-4">
@@ -242,6 +292,16 @@ export function InspectionFormPage() {
                   </span>
                   <p className="flex-1 font-semibold text-ink">{item.item_text}</p>
                 </div>
+                {!isCheck(item) ? (
+                  <ReadingInput
+                    item={item}
+                    value={values[item.id] ?? ''}
+                    fails={readingFails(item)}
+                    invalid={badNumber(item)}
+                    onChange={(v) => setValues((cur) => ({ ...cur, [item.id]: v }))}
+                  />
+                ) : (
+                <>
                 <div className="grid grid-cols-3 gap-2">
                   {(
                     [
@@ -278,6 +338,8 @@ export function InspectionFormPage() {
                     value={itemNotes[item.id] ?? ''}
                     onChange={(e) => setItemNotes((n) => ({ ...n, [item.id]: e.target.value }))}
                   />
+                )}
+                </>
                 )}
               </Card>
             ))}
@@ -320,9 +382,16 @@ export function InspectionFormPage() {
       )}
 
       <Card className="space-y-3">
+        {isWire && willFail && (
+          <label htmlFor="insp-note" className="block text-sm font-bold text-danger">
+            {t.inspection.rejectReason}
+          </label>
+        )}
         <textarea
-          className={`${inputCls} min-h-20`}
-          placeholder={t.inspection.generalNote}
+          id="insp-note"
+          className={`${inputCls} min-h-20 ${reasonMissing ? 'border-danger' : ''}`}
+          placeholder={isWire && willFail ? t.inspection.rejectReasonHint : t.inspection.generalNote}
+          aria-required={isWire && willFail}
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
@@ -371,6 +440,68 @@ export function InspectionFormPage() {
       )}
       {!isChecklist && !result && (
         <p className="text-center text-sm font-semibold text-mute">{t.inspection.pickCondition}</p>
+      )}
+      {reasonMissing && (
+        <p className="text-center text-sm font-semibold text-danger">{t.inspection.rejectReasonMissing}</p>
+      )}
+    </div>
+  )
+}
+
+/** A number, date or text reading, with its unit and limits beside it. */
+function ReadingInput({
+  item,
+  value,
+  fails,
+  invalid,
+  onChange,
+}: {
+  item: EquipmentChecklistItem
+  value: string
+  fails: boolean
+  invalid: boolean
+  onChange: (v: string) => void
+}) {
+  const limits =
+    item.kind === 'number' && (item.min_value != null || item.max_value != null)
+      ? `${t.inspection.allowed}: ${item.min_value ?? '…'} – ${item.max_value ?? '…'} ${item.unit ?? ''}`
+      : null
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        {item.kind === 'text' ? (
+          <input
+            className={inputCls}
+            aria-label={item.item_text}
+            placeholder={t.inspection.readingTextHint}
+            maxLength={500}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        ) : (
+          <input
+            type={item.kind === 'date' ? 'date' : 'text'}
+            inputMode={item.kind === 'number' ? 'decimal' : undefined}
+            dir="ltr"
+            aria-label={item.item_text}
+            aria-invalid={fails || invalid}
+            className={`${inputCls} ${fails || invalid ? 'border-danger ring-1 ring-danger/40' : ''}`}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+          />
+        )}
+        {item.kind === 'number' && item.unit && (
+          <span className="shrink-0 text-sm font-bold text-mute" dir="ltr">
+            {item.unit}
+          </span>
+        )}
+      </div>
+      {limits && <p className="text-xs text-mute" dir="auto">{limits}</p>}
+      {invalid && <p className="text-xs font-bold text-danger">{t.inspection.notANumber}</p>}
+      {fails && (
+        <p className="text-xs font-bold text-danger">
+          {item.kind === 'date' ? t.inspection.expired : t.inspection.outOfRange}
+        </p>
       )}
     </div>
   )

@@ -2,14 +2,21 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type {
+  CheckKind,
+  CheckTemplate,
   Equipment,
   EquipmentCategory,
+  WireType,
   EquipmentChecklistItem,
   Frequency,
   InspectionMode,
 } from '../lib/domain'
 import {
   CATEGORY_CHECKLISTS,
+  CATEGORY_FREQUENCY,
+  CHECK_KINDS,
+  WIRE_CHECKLISTS,
+  WIRE_TYPES,
   EQUIPMENT_CATEGORIES,
   EXT_TYPES,
   FACTORIES,
@@ -29,6 +36,33 @@ interface Props {
 interface CheckRow {
   id?: string
   text: string
+  kind: CheckKind
+  unit: string
+  /** kept as typed; parsed on save */
+  min: string
+  max: string
+}
+
+const blankRow = (): CheckRow => ({ text: '', kind: 'check', unit: '', min: '', max: '' })
+
+const fromTemplate = (tpl: CheckTemplate): CheckRow => ({
+  text: tpl.text,
+  kind: tpl.kind ?? 'check',
+  unit: tpl.unit ?? '',
+  min: tpl.min == null ? '' : String(tpl.min),
+  max: tpl.max == null ? '' : String(tpl.max),
+})
+
+/** Every stock checklist, to tell whether the editor still holds one untouched. */
+const STOCK_LISTS: CheckTemplate[][] = [
+  ...Object.values(CATEGORY_CHECKLISTS),
+  ...Object.values(WIRE_CHECKLISTS),
+].filter((l) => l.length > 0)
+
+const parseLimit = (v: string): number | null | 'bad' => {
+  const x = v.trim().replace(',', '.')
+  if (!x) return null
+  return /^-?\d+(\.\d+)?$/.test(x) ? Number(x) : 'bad'
 }
 
 /** Default equipment type used for units registered from the app. */
@@ -81,7 +115,9 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
   const [category, setCategory] = useState<EquipmentCategory>(
     (existing?.category as EquipmentCategory) ?? 'other',
   )
-  const [extType, setExtType] = useState(existing?.ext_type || EXT_TYPES[0])
+  const [extType, setExtType] = useState(
+    existing?.ext_type || (existing?.category === 'wire' ? WIRE_TYPES[0] : EXT_TYPES[0]),
+  )
   const [capacity, setCapacity] = useState(existing?.capacity ?? '')
   const [manufactureYear, setManufactureYear] = useState(existing?.manufacture_year ?? '')
   const [model, setModel] = useState(existing?.model ?? '')
@@ -100,14 +136,21 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     existing?.schedule_monthdays ?? [Number(initialDue.slice(8, 10))],
   )
   const [intervalDays, setIntervalDays] = useState<number>(existing?.interval_days ?? 14)
-  const [checks, setChecks] = useState<CheckRow[]>([{ text: '' }])
+  const [checks, setChecks] = useState<CheckRow[]>([blankRow()])
   const [seeded, setSeeded] = useState(false)
 
   // seed the checklist editor once the existing items load
   useEffect(() => {
     if (existing && !seeded && checklistQuery.data) {
-      const rows = checklistQuery.data.map((it) => ({ id: it.id, text: it.item_text }))
-      setChecks(rows.length ? rows : [{ text: '' }])
+      const rows: CheckRow[] = checklistQuery.data.map((it) => ({
+        id: it.id,
+        text: it.item_text,
+        kind: (it.kind as CheckKind) ?? 'check',
+        unit: it.unit ?? '',
+        min: it.min_value == null ? '' : String(it.min_value),
+        max: it.max_value == null ? '' : String(it.max_value),
+      }))
+      setChecks(rows.length ? rows : [blankRow()])
       setSeeded(true)
     }
   }, [existing, seeded, checklistQuery.data])
@@ -126,29 +169,45 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
    * checklist (still editable). A checklist the user already customised is
    * left alone.
    */
-  function onCategoryChange(next: EquipmentCategory) {
-    setCategory(next)
-    if (existing) return
-    // the BOS walk-round is a daily form
-    if (next === 'department') setFrequency('daily')
+  function checklistUntouched() {
     const current = checks.map((c) => c.text.trim()).filter(Boolean)
-    const untouched =
+    return (
       current.length === 0 ||
-      Object.values(CATEGORY_CHECKLISTS).some(
-        (list) => list.length > 0 && list.join('|') === current.join('|'),
-      )
-    const defaults = CATEGORY_CHECKLISTS[next]
-    if (defaults.length && untouched) {
-      setMode('checklist')
-      setChecks(defaults.map((text) => ({ text })))
-    }
+      STOCK_LISTS.some((list) => list.map((x) => x.text).join('|') === current.join('|'))
+    )
   }
 
-  function setCheck(i: number, text: string) {
-    setChecks((cur) => cur.map((c, idx) => (idx === i ? { ...c, text } : c)))
+  function loadDefaults(defaults: CheckTemplate[]) {
+    if (!defaults.length || !checklistUntouched()) return
+    setMode('checklist')
+    setChecks(defaults.map(fromTemplate))
+  }
+
+  function onCategoryChange(next: EquipmentCategory) {
+    setCategory(next)
+    // an extinguisher's agent type makes no sense on a wire, and back
+    const wireType = WIRE_TYPES.includes(extType as WireType) ? (extType as WireType) : 'Steel'
+    if (next === 'wire') setExtType(wireType)
+    if ((next === 'extinguisher' || next === 'hose') && !(EXT_TYPES as readonly string[]).includes(extType)) {
+      setExtType(EXT_TYPES[0])
+    }
+    if (existing) return
+    // each round has its own rhythm (BOS daily, the new rounds weekly)
+    const freq = CATEGORY_FREQUENCY[next]
+    if (freq) setFrequency(freq)
+    loadDefaults(next === 'wire' ? WIRE_CHECKLISTS[wireType] : CATEGORY_CHECKLISTS[next])
+  }
+
+  function onWireTypeChange(next: WireType) {
+    setExtType(next)
+    if (!existing) loadDefaults(WIRE_CHECKLISTS[next])
+  }
+
+  function setCheck(i: number, patch: Partial<CheckRow>) {
+    setChecks((cur) => cur.map((c, idx) => (idx === i ? { ...c, ...patch } : c)))
   }
   function addCheck() {
-    setChecks((cur) => [...cur, { text: '' }])
+    setChecks((cur) => [...cur, blankRow()])
   }
   function removeCheck(i: number) {
     setChecks((cur) => (cur.length <= 1 ? cur : cur.filter((_, idx) => idx !== i)))
@@ -173,16 +232,26 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     // upsert current rows in order
     for (let i = 0; i < cleaned.length; i++) {
       const row = cleaned[i]
-      if (row.id) {
-        await supabase
-          .from('equipment_checklist_items')
-          .update({ item_text: row.text, sort_order: i, is_active: true })
-          .eq('id', row.id)
-      } else {
-        await supabase
-          .from('equipment_checklist_items')
-          .insert({ equipment_id: equipmentId, item_text: row.text, sort_order: i })
+      const reading = row.kind === 'number'
+      const min = reading ? parseLimit(row.min) : null
+      const max = reading ? parseLimit(row.max) : null
+      const fields = {
+        item_text: row.text,
+        sort_order: i,
+        kind: row.kind,
+        unit: reading ? row.unit.trim() : '',
+        min_value: typeof min === 'number' ? min : null,
+        max_value: typeof max === 'number' ? max : null,
       }
+      const { error: err } = row.id
+        ? await supabase
+            .from('equipment_checklist_items')
+            .update({ ...fields, is_active: true })
+            .eq('id', row.id)
+        : await supabase
+            .from('equipment_checklist_items')
+            .insert({ ...fields, equipment_id: equipmentId })
+      if (err) throw err
     }
     if (toDeactivate.length) {
       await supabase
@@ -200,6 +269,17 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       setError(t.equipment.checklistEmpty)
       return
     }
+    if (mode === 'checklist') {
+      for (const c of checks) {
+        if (!c.text.trim() || c.kind !== 'number') continue
+        const lo = parseLimit(c.min)
+        const hi = parseLimit(c.max)
+        if (lo === 'bad' || hi === 'bad' || (lo !== null && hi !== null && lo > hi)) {
+          setError(`${t.equipment.badLimits}: ${c.text.trim()}`)
+          return
+        }
+      }
+    }
 
     const sortedMonthdays = [...monthdays].sort((a, b) => a - b)
     if (frequency === 'monthly' && sortedMonthdays.length === 0) {
@@ -214,19 +294,25 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
         ? `طفاية ${extType} ${capacity.trim()}`.trim()
         : category === 'hose'
           ? `صندوق حريق ${extType} ${capacity.trim()}`.trim()
-          : name.trim()
+          : category === 'wire'
+            ? `${extType === 'Fabric' ? 'سلينج قماش' : 'واير صلب'} ${capacity.trim()}`.trim()
+            : name.trim()
+    const hasType = category === 'extinguisher' || category === 'hose' || category === 'wire'
     const base = {
       tag_number: tagNumber.trim(),
       name: finalName,
       location,
       area: area.trim(),
       category,
-      ext_type: category === 'extinguisher' || category === 'hose' ? extType : '',
-      capacity: category === 'extinguisher' || category === 'hose' ? capacity.trim() : '',
+      ext_type: hasType ? extType : '',
+      capacity: hasType ? capacity.trim() : '',
       manufacture_year:
         category === 'extinguisher' || category === 'hose' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
-      serial_no: category === 'other' || category === 'department' ? '' : serialNo.trim(),
+      serial_no:
+        category === 'extinguisher' || category === 'hose' || category === 'panel'
+          ? serialNo.trim()
+          : '',
       schedule_weekday: frequency === 'weekly' || frequency === 'biweekly' ? weekday : null,
       schedule_monthdays: frequency === 'monthly' ? sortedMonthdays : null,
       interval_days: frequency === 'every_n_days' ? intervalDays : null,
@@ -310,14 +396,14 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
         />
       ) : (
         <form onSubmit={onSubmit} className="space-y-4">
-          <Field label={t.equipment.code}>
+          <Field label={category === 'wire' ? t.equipment.wireNo : t.equipment.code}>
             <input
               required
               dir="ltr"
               className={inputCls}
               value={tagNumber}
               onChange={(e) => setTagNumber(e.target.value)}
-              placeholder="FE-001"
+              placeholder={category === 'wire' ? 'W-001' : 'FE-001'}
             />
           </Field>
 
@@ -382,6 +468,31 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 </Field>
               </div>
             </>
+          ) : category === 'wire' ? (
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t.equipment.wireType}>
+                <select
+                  className={inputCls}
+                  value={extType}
+                  onChange={(e) => onWireTypeChange(e.target.value as WireType)}
+                >
+                  {WIRE_TYPES.map((x) => (
+                    <option key={x} value={x}>
+                      {t.equipment.wireTypes[x]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t.equipment.swl}>
+                <input
+                  required
+                  className={inputCls}
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  placeholder="2 Ton"
+                />
+              </Field>
+            </div>
           ) : category === 'panel' ? (
             <>
               <Field label={t.equipment.name}>
@@ -420,7 +531,13 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 className={inputCls}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={category === 'department' ? 'Welding department' : 'First aid box'}
+                placeholder={
+                  category === 'department'
+                    ? 'Welding department'
+                    : category === 'pump_room'
+                      ? 'Fire pump room'
+                      : 'First aid box'
+                }
               />
             </Field>
           )}
@@ -568,26 +685,74 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 <p className="text-xs font-semibold text-mute">{t.bos.checklistHint}</p>
               )}
               {checks.map((c, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
-                    {i + 1}
-                  </span>
-                  <input
-                    className={inputCls}
-                    placeholder={t.equipment.checkItemPlaceholder}
-                    value={c.text}
-                    onChange={(e) => setCheck(i, e.target.value)}
-                  />
-                  <button
-                    type="button"
-                    aria-label={t.common.delete}
-                    onClick={() => removeCheck(i)}
-                    className="shrink-0 rounded p-1.5 text-danger hover:bg-danger/10"
-                  >
-                    ✕
-                  </button>
+                <div key={i} className="space-y-1.5 rounded-lg border border-hair bg-surface p-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
+                      {i + 1}
+                    </span>
+                    <input
+                      className={inputCls}
+                      placeholder={t.equipment.checkItemPlaceholder}
+                      aria-label={`${t.equipment.checkItemPlaceholder} ${i + 1}`}
+                      value={c.text}
+                      onChange={(e) => setCheck(i, { text: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      aria-label={t.common.delete}
+                      onClick={() => removeCheck(i)}
+                      className="shrink-0 rounded p-1.5 text-danger hover:bg-danger/10"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 ps-8">
+                    <select
+                      className={`${inputCls} w-auto py-1.5 text-xs`}
+                      aria-label={t.equipment.itemKind}
+                      value={c.kind}
+                      onChange={(e) => setCheck(i, { kind: e.target.value as CheckKind })}
+                    >
+                      {CHECK_KINDS.map((k) => (
+                        <option key={k} value={k}>
+                          {t.equipment.kinds[k]}
+                        </option>
+                      ))}
+                    </select>
+                    {c.kind === 'number' && (
+                      <>
+                        <input
+                          className={`${inputCls} w-20 py-1.5 text-xs`}
+                          aria-label={t.equipment.unit}
+                          placeholder={t.equipment.unit}
+                          maxLength={20}
+                          value={c.unit}
+                          onChange={(e) => setCheck(i, { unit: e.target.value })}
+                        />
+                        <input
+                          dir="ltr"
+                          inputMode="decimal"
+                          className={`${inputCls} w-20 py-1.5 text-xs`}
+                          aria-label={t.equipment.minValue}
+                          placeholder={t.equipment.minValue}
+                          value={c.min}
+                          onChange={(e) => setCheck(i, { min: e.target.value })}
+                        />
+                        <input
+                          dir="ltr"
+                          inputMode="decimal"
+                          className={`${inputCls} w-20 py-1.5 text-xs`}
+                          aria-label={t.equipment.maxValue}
+                          placeholder={t.equipment.maxValue}
+                          value={c.max}
+                          onChange={(e) => setCheck(i, { max: e.target.value })}
+                        />
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
+              <p className="text-xs text-mute">{t.equipment.kindsHint}</p>
               <button type="button" onClick={addCheck} className={`${btnSecondary} w-full`}>
                 + {t.equipment.addCheckItem}
               </button>

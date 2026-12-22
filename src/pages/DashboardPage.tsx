@@ -6,6 +6,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 import { ObservationsDashboardCard } from './observations/ObservationsDashboardCard'
+import { PermitsDashboardCard } from './permits/PermitsDashboardCard'
+import { EQUIPMENT_CATEGORIES } from '../lib/domain'
 
 /**
  * Chart palette. Status hues (overdue / due today / on track) are a reserved
@@ -218,8 +220,9 @@ export function DashboardPage() {
           would otherwise be looking at a page of zeroes and wondering what
           broke. Say what is actually going on. */}
       {can('observations.view') && <ObservationsDashboardCard />}
+      {can('permits.view') && <PermitsDashboardCard />}
 
-      {!canSeeInspections && !can('observations.view') && (
+      {!canSeeInspections && !can('observations.view') && !can('permits.view') && (
         <Card>
           <p className="font-bold text-ink">{t.dashboard.nothingHereTitle}</p>
           <p className="mt-1 text-sm text-mute">{t.dashboard.nothingHereHint}</p>
@@ -277,7 +280,12 @@ export function DashboardPage() {
               ))}
           </div>
           <div className="mt-5 grid grid-cols-2 gap-3 border-t border-hair pt-4 sm:grid-cols-4">
-            {(['extinguisher', 'hose', 'panel', 'department'] as const).map((cat) => (
+            {EQUIPMENT_CATEGORIES.filter(
+              (cat) =>
+                cat !== 'other' &&
+                (['extinguisher', 'hose', 'panel', 'department'].includes(cat) ||
+                  units.some((u) => u.category === cat)),
+            ).map((cat) => (
               <div key={cat}>
                 <p className="text-xl font-extrabold text-ink">
                   {units.filter((u) => u.category === cat).length}

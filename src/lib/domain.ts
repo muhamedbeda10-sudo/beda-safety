@@ -9,7 +9,15 @@ import type { Tables } from './database.types'
  */
 export type Role = 'owner' | 'admin' | 'user'
 export const ASSIGNABLE_ROLES: Role[] = ['admin', 'user']
-export type EquipmentCategory = 'extinguisher' | 'panel' | 'hose' | 'department' | 'other'
+export type EquipmentCategory =
+  | 'extinguisher'
+  | 'panel'
+  | 'hose'
+  | 'department'
+  | 'first_aid'
+  | 'wire'
+  | 'pump_room'
+  | 'other'
 
 /** Categories in the order the forms and filters offer them. */
 export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
@@ -17,8 +25,39 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
   'panel',
   'hose',
   'department',
+  'first_aid',
+  'wire',
+  'pump_room',
   'other',
 ]
+
+/** How often a new unit of each category is inspected, unless changed. */
+export const CATEGORY_FREQUENCY: Partial<Record<EquipmentCategory, Frequency>> = {
+  department: 'daily',
+  first_aid: 'weekly',
+  wire: 'weekly',
+  pump_room: 'weekly',
+}
+
+/**
+ * What a checklist item asks for. `check` is OK / Not OK / N.A; the others are
+ * readings. The server judges readings: a number outside min/max, or a date
+ * already past, makes the item Not OK. Text is kept as a record only.
+ */
+export type CheckKind = 'check' | 'number' | 'date' | 'text'
+export const CHECK_KINDS: CheckKind[] = ['check', 'number', 'date', 'text']
+
+export interface CheckTemplate {
+  text: string
+  kind?: CheckKind
+  unit?: string
+  min?: number | null
+  max?: number | null
+}
+
+/** Lifting wires and slings: the type decides the checklist. */
+export const WIRE_TYPES = ['Steel', 'Fabric'] as const
+export type WireType = (typeof WIRE_TYPES)[number]
 
 /** Extinguisher agent types, as written on the physical units. */
 export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى', 'مياه'] as const
@@ -64,29 +103,72 @@ export const BOS_SAMPLE_DEPT_ITEMS: string[] = [
   'جميع السلالم سليمة وليس بها عيوب — All ladders sound and free of defects',
 ]
 
+const WIRE_STEEL_ITEMS: CheckTemplate[] = [
+  { text: 'لا يوجد قطع في الأسلاك أو تفكك في الجدائل — No broken wires or loose strands' },
+  { text: 'لا يوجد التواء أو انضغاط أو تشوه (Birdcage) — No kinks, crushing or birdcaging' },
+  { text: 'لا يوجد صدأ أو تآكل — No rust or corrosion' },
+  { text: 'العروة والجلبة (Ferrule) سليمة — Eyes and ferrules intact' },
+  { text: 'بطاقة التعريف والحمولة الآمنة وكود اللون موجودين — ID tag, SWL and colour code present' },
+]
+
+const WIRE_FABRIC_ITEMS: CheckTemplate[] = [
+  { text: 'لا يوجد قطع أو تمزق أو احتكاك — No cuts, tears or abrasion' },
+  { text: 'الخياطة سليمة — Stitching intact' },
+  { text: 'لا يوجد تلف حراري أو كيميائي — No heat or chemical damage' },
+  { text: 'لا يوجد عقد أو التواء — No knots or twists' },
+  { text: 'البطاقة مقروءة وعليها الحمولة الآمنة وكود اللون — Label legible with SWL and colour code' },
+]
+
+export const WIRE_CHECKLISTS: Record<WireType, CheckTemplate[]> = {
+  Steel: WIRE_STEEL_ITEMS,
+  Fabric: WIRE_FABRIC_ITEMS,
+}
+
+const plain = (items: string[]): CheckTemplate[] => items.map((text) => ({ text }))
+
 /** Default checklist per category (from the plant's inspection sheets). */
-export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, string[]> = {
-  extinguisher: [
+export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, CheckTemplate[]> = {
+  first_aid: [
+    { text: 'الصندوق نظيف وسليم ومقفول — Box clean, undamaged and closed' },
+    { text: 'الصندوق في مكانه وسهل الوصول إليه وعليه علامة — Box in place, accessible and signed' },
+    { text: 'المحتويات كاملة حسب القائمة — Contents complete per the list' },
+    { text: 'لا توجد مواد منتهية الصلاحية — No expired items' },
+    { text: 'أقرب تاريخ انتهاء صلاحية — Nearest expiry date', kind: 'date' },
+    { text: 'النواقص — Shortages', kind: 'text' },
+  ],
+  wire: WIRE_STEEL_ITEMS,
+  pump_room: [
+    { text: 'الطلمبة الكهربائية سليمة — Electric pump in good condition' },
+    { text: 'طلمبة الديزل سليمة — Diesel pump in good condition' },
+    { text: 'طلمبة الجوكي سليمة — Jockey pump in good condition' },
+    { text: 'لوحات التحكم على وضع التشغيل الأوتوماتيك — Controllers set to AUTO' },
+    { text: 'المحابس الرئيسية مفتوحة ولا يوجد تسريب — Main valves open, no leaks' },
+    { text: 'ضغط الشبكة — System pressure', kind: 'number', unit: 'bar' },
+    { text: 'مستوى خزان المياه — Water tank level', kind: 'number', unit: '%', min: 0, max: 100 },
+    { text: 'مستوى السولار — Diesel fuel level', kind: 'number', unit: '%', min: 0, max: 100 },
+    { text: 'الأعطال — Faults', kind: 'text' },
+  ],
+  extinguisher: plain([
     'ضغط الطفاية — Pressure',
     'الضاغط — Operating Lever',
     'القاذف — Nozzle',
     'البدن — Cylinder Body',
-  ],
-  panel: [
+  ]),
+  panel: plain([
     'إنذار الحريق — Fire Alarm',
     'حساسات غير نظيفة — Detector Dirty',
     'كواسر إنذار — Alarm Call Points',
     'حالة البطارية جيدة — Battery Condition Good',
-  ],
-  hose: [
+  ]),
+  hose: plain([
     'الصندوق — Fire Hose Cabinet',
     'الحنفية — Hose Reel Valve',
     'الخرطوم — Fire Hose Reel',
     'اللاواكير — Couplings',
     'الكاوتشات — Rubber Gaskets',
     'القاذف — Nozzle',
-  ],
-  department: [...BOS_GENERAL_ITEMS, ...BOS_SAMPLE_DEPT_ITEMS],
+  ]),
+  department: plain([...BOS_GENERAL_ITEMS, ...BOS_SAMPLE_DEPT_ITEMS]),
   other: [],
 }
 
@@ -123,6 +205,7 @@ export const PERMISSION_GROUPS = [
   },
   { key: 'risk', permissions: ['risk.view', 'risk.edit'] },
   { key: 'observations', permissions: ['observations.view', 'observations.edit'] },
+  { key: 'permits', permissions: ['permits.view', 'permits.edit'] },
   { key: 'settings', permissions: ['holidays.manage', 'updates.manage'] },
 ] as const
 
@@ -146,6 +229,7 @@ export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {
   'store.employees': 'store.view',
   'risk.edit': 'risk.view',
   'observations.edit': 'observations.view',
+  'permits.edit': 'permits.view',
 }
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'every_n_days'
 export const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days']
@@ -177,6 +261,7 @@ export type RiskAssessment = Tables<'risk_assessments'>
 export type RiskAssessmentRow = Tables<'risk_assessment_rows'>
 export type RiskAssessmentSection = Tables<'risk_assessment_sections'>
 export type HseObservation = Tables<'hse_observations'>
+export type WorkPermit = Tables<'work_permits'>
 
 /** Where an issue request has got to. Approved holds stock; done releases it. */
 export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'
@@ -194,6 +279,8 @@ export interface EquipmentAnswerInput {
   equipment_checklist_item_id: string
   item_text_snapshot: string
   result: AnswerResult
+  /** readings only: the number, date (YYYY-MM-DD) or text; the server sets the result */
+  value?: string
   note?: string
   photo_url?: string
 }
@@ -376,4 +463,21 @@ export const OBS_LEVEL_HEX: Record<ObsLevel, string> = {
 /** Whether an open observation is past the date it was due to be fixed. */
 export function obsOverdue(o: Pick<HseObservation, 'status' | 'due_date'>, today: string): boolean {
   return o.status === 'open' && !!o.due_date && o.due_date < today
+}
+
+/** A number reading outside its min / max, the same rule the server applies. */
+export function readingOutOfRange(
+  raw: string,
+  min: number | null | undefined,
+  max: number | null | undefined,
+): boolean {
+  const v = Number(raw.trim().replace(',', '.'))
+  if (!raw.trim() || Number.isNaN(v)) return false
+  return (min != null && v < min) || (max != null && v > max)
+}
+
+/** One answer as stored, short enough for a history line: "Pressure 7.5 bar ✗". */
+export function answerLabel(a: { item_text_snapshot: string; value?: string | null }) {
+  const name = a.item_text_snapshot.split(' — ')[1] ?? a.item_text_snapshot
+  return a.value ? `${name}: ${a.value}` : name
 }

@@ -246,6 +246,10 @@ export type Database = {
           is_active: boolean
           item_text: string
           sort_order: number
+          kind: string
+          unit: string
+          min_value: number | null
+          max_value: number | null
         }
         Insert: {
           created_at?: string
@@ -254,6 +258,10 @@ export type Database = {
           is_active?: boolean
           item_text: string
           sort_order?: number
+          kind?: string
+          unit?: string
+          min_value?: number | null
+          max_value?: number | null
         }
         Update: {
           created_at?: string
@@ -262,6 +270,10 @@ export type Database = {
           is_active?: boolean
           item_text?: string
           sort_order?: number
+          kind?: string
+          unit?: string
+          min_value?: number | null
+          max_value?: number | null
         }
         Relationships: [
           {
@@ -294,6 +306,87 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+        }
+        Relationships: []
+      }
+      work_permits: {
+        Row: {
+          id: string
+          created_at: string
+          updated_at: string
+          created_by: string | null
+          updated_by: string | null
+          permit_year: number
+          seq: number
+          permit_no: string
+          issued_on: string
+          permit_types: string[]
+          factory: string
+          location: string
+          work_description: string
+          contractor: string
+          performer: string
+          workers_count: number | null
+          issuer: string
+          valid_from: string
+          valid_to: string
+          precautions: string
+          status: string
+          closed_at: string | null
+          closed_by: string | null
+          close_note: string
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          permit_year?: number
+          seq?: number
+          permit_no?: string
+          issued_on?: string
+          permit_types?: string[]
+          factory?: string
+          location?: string
+          work_description: string
+          contractor?: string
+          performer?: string
+          workers_count?: number | null
+          issuer?: string
+          valid_from: string
+          valid_to: string
+          precautions?: string
+          status?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          close_note?: string
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          permit_year?: number
+          seq?: number
+          permit_no?: string
+          issued_on?: string
+          permit_types?: string[]
+          factory?: string
+          location?: string
+          work_description?: string
+          contractor?: string
+          performer?: string
+          workers_count?: number | null
+          issuer?: string
+          valid_from?: string
+          valid_to?: string
+          precautions?: string
+          status?: string
+          closed_at?: string | null
+          closed_by?: string | null
+          close_note?: string
         }
         Relationships: []
       }
@@ -335,6 +428,7 @@ export type Database = {
           note: string | null
           photo_url: string | null
           result: string
+          value: string | null
         }
         Insert: {
           checklist_item_id?: string | null
@@ -346,6 +440,7 @@ export type Database = {
           note?: string | null
           photo_url?: string | null
           result: string
+          value?: string | null
         }
         Update: {
           checklist_item_id?: string | null
@@ -357,6 +452,7 @@ export type Database = {
           note?: string | null
           photo_url?: string | null
           result?: string
+          value?: string | null
         }
         Relationships: [
           {
@@ -826,6 +922,7 @@ export type Database = {
           after_likelihood: number | null
           after_severity: number | null
           before_photos: string[]
+          equipment_id: string | null
           after_photos: string[]
           risk_score: number
           risk_level: string
@@ -860,6 +957,7 @@ export type Database = {
           after_likelihood?: number | null
           after_severity?: number | null
           before_photos?: string[]
+          equipment_id?: string | null
           after_photos?: string[]
         }
         Update: {
@@ -892,6 +990,7 @@ export type Database = {
           after_likelihood?: number | null
           after_severity?: number | null
           before_photos?: string[]
+          equipment_id?: string | null
           after_photos?: string[]
         }
         Relationships: []
