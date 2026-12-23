@@ -10,7 +10,7 @@ import {
   PageHeader,
   EmptyState,
   Field,
-  inputCls,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -104,7 +104,7 @@ export function ReturnsPage() {
       <Card>
         <Field label={t.issue.employee}>
           <select
-            className={inputCls}
+            className={selectCls}
             value={employeeId}
             onChange={(e) => setEmployeeId(e.target.value)}
           >
@@ -123,7 +123,7 @@ export function ReturnsPage() {
 
       {employeeId && (
         <>
-          <h2 className="text-base font-bold text-body">{t.returns.outstanding}</h2>
+          <h2 className="hd-title-2 text-ink">{t.returns.outstanding}</h2>
           {outstandingQuery.isPending ? (
             <Spinner />
           ) : outstandingQuery.error ? (
@@ -155,7 +155,7 @@ export function ReturnsPage() {
                   <button
                     type="button"
                     disabled={busyLine === line.id}
-                    className="rounded-lg bg-emerald-600 px-2 py-2.5 text-sm font-extrabold text-white active:scale-[0.97] disabled:opacity-50"
+                    className="hd-btn text-good"
                     onClick={() => void onAction(line.id, 'returned')}
                   >
                     {t.returns.markReturned}
@@ -163,7 +163,7 @@ export function ReturnsPage() {
                   <button
                     type="button"
                     disabled={busyLine === line.id}
-                    className="rounded-lg bg-amber-500 px-2 py-2.5 text-sm font-extrabold text-white active:scale-[0.97] disabled:opacity-50"
+                    className="hd-btn text-warn"
                     onClick={() => void onAction(line.id, 'damaged')}
                   >
                     {t.returns.markDamaged}
@@ -171,7 +171,7 @@ export function ReturnsPage() {
                   <button
                     type="button"
                     disabled={busyLine === line.id}
-                    className="rounded-lg bg-red-600 px-2 py-2.5 text-sm font-extrabold text-white active:scale-[0.97] disabled:opacity-50"
+                    className="hd-btn text-danger"
                     onClick={() => void onAction(line.id, 'lost')}
                   >
                     {t.returns.markLost}

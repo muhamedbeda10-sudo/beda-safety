@@ -357,10 +357,10 @@ export function riskBand(rating: number): RiskBand {
 
 /** Tailwind classes for a rating cell, so the matrix and the register agree. */
 export const RISK_BAND_CLASS: Record<RiskBand, string> = {
-  low: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-100',
-  medium: 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-100',
-  high: 'bg-orange-200 text-orange-900 dark:bg-orange-500/30 dark:text-orange-100',
-  extreme: 'bg-red-200 text-red-900 dark:bg-red-500/30 dark:text-red-100',
+  low: 'bg-good-tint text-good',
+  medium: 'bg-warn-tint text-warn',
+  high: 'bg-warn text-surface',
+  extreme: 'bg-danger text-surface',
 }
 
 /**
@@ -448,9 +448,9 @@ export function obsLevel(likelihood: number, severity: number): ObsLevel {
 
 /** Tailwind classes for a level, shared by the matrix, badges and lists. */
 export const OBS_LEVEL_CLASS: Record<ObsLevel, string> = {
-  low: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-100',
-  medium: 'bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-100',
-  high: 'bg-red-200 text-red-900 dark:bg-red-500/30 dark:text-red-100',
+  low: 'bg-good-tint text-good',
+  medium: 'bg-warn-tint text-warn',
+  high: 'bg-danger-tint text-danger',
 }
 
 /** Fill colours for the printed sheet and the Excel file (RRGGBB). */

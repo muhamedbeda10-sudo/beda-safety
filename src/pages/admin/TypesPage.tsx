@@ -14,6 +14,8 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  btnQuiet,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -69,7 +71,7 @@ function TypeFormModal({
           <input required className={inputCls} value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <Field label={t.types.defaultFrequency}>
-          <select className={inputCls} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
+          <select className={selectCls} value={frequency} onChange={(e) => setFrequency(e.target.value)}>
             {FREQUENCIES.map((f) => (
               <option key={f} value={f}>
                 {t.frequency[f]}
@@ -81,7 +83,7 @@ function TypeFormModal({
           <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-teal-700"
+              className="h-5 w-5 accent-brand"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
@@ -201,14 +203,14 @@ function ChecklistEditor({ typeId, items }: { typeId: string; items: ChecklistIt
                 setEditing(item)
                 setEditText(item.item_text)
               }}
-              className="rounded p-1 text-accent hover:bg-accent/10"
+              className="rounded p-1 text-accent hover:bg-brand-tint"
             >
               {t.common.edit}
             </button>
             <button
               type="button"
               onClick={() => void deactivate(item)}
-              className="rounded p-1 text-danger hover:bg-danger/10"
+              className="rounded p-1 text-danger hover:bg-danger-tint"
             >
               {t.common.delete}
             </button>
@@ -294,7 +296,7 @@ export function TypesPage() {
                 {!ty.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+                  className={btnQuiet}
                   onClick={() => setEditType(ty)}
                 >
                   {t.common.edit}

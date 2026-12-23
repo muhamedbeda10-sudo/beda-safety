@@ -144,7 +144,7 @@ export function ScanPage() {
   }, [navigate])
 
   return (
-    <div className="flex h-dvh flex-col bg-slate-950">
+    <div className="flex h-dvh flex-col bg-black">
       <div className="relative flex-1" onClick={focusAt}>
         <video
           ref={videoRef}
@@ -175,7 +175,7 @@ export function ScanPage() {
           )}
         </div>
         {error && (
-          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-red-600/95 p-3 text-center font-bold text-white">
+          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-danger p-3 text-center font-bold text-surface">
             {error}
           </div>
         )}

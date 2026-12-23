@@ -3,23 +3,23 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { todayRiyadh, riyadhDayRangeUtc, riyadhDateOf, datePlusDays } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
-import { Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../components/ui'
+import { Badge, Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 import { ObservationsDashboardCard } from './observations/ObservationsDashboardCard'
 import { PermitsDashboardCard } from './permits/PermitsDashboardCard'
 import { EQUIPMENT_CATEGORIES } from '../lib/domain'
 
 /**
- * Chart palette. Status hues (overdue / due today / on track) are a reserved
- * status set — validated for colour-vision separation and 3:1 contrast against
- * the card surface. Magnitude bars use a single sequential hue (brand navy).
+ * Chart palette, from Hadi's tokens so it follows the theme. Status hues
+ * (overdue / due today / on track) are the state fills; magnitude bars use the
+ * brand colour.
  */
 const C = {
-  overdue: '#b91c1c',
-  dueToday: '#d97706',
-  ok: '#047857',
-  navy: '#153d7a',
-  track: '#e2e8f0',
+  overdue: 'var(--hd-danger-fill)',
+  dueToday: 'var(--hd-warning-fill)',
+  ok: 'var(--hd-success-fill)',
+  navy: 'var(--hd-brand)',
+  track: 'var(--hd-border)',
 }
 
 const TREND_DAYS = 14
@@ -213,7 +213,7 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div>
         <p className="text-sm text-mute">{t.dashboard.welcome}</p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{profile?.name}</h1>
+        <h1 className="page-title">{profile?.name}</h1>
       </div>
 
       {/* Somebody whose account is brand new, or who was only given the store,
@@ -234,14 +234,14 @@ export function DashboardPage() {
       {/* Hero: compliance, with the status split beside it */}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Card>
-          <p className="text-xs font-bold uppercase tracking-wider text-faint">
+          <p className="text-sm font-bold text-ink">
             {t.dashboard.compliance}
           </p>
-          <p className="mt-1 text-5xl font-extrabold text-ink">{compliance}%</p>
+          <p className="hd-figure hd-figure-lg mt-1 text-ink">{compliance}%</p>
           <p className="mt-1 text-sm text-mute">
             {total - overdue} / {total} {t.dashboard.onSchedule}
           </p>
-          <div className="mt-4 h-3 overflow-hidden rounded-full" style={{ background: C.track }}>
+          <div className="mt-4 h-2 overflow-hidden rounded-full" style={{ background: C.track }}>
             <div
               className="h-full rounded-full transition-all"
               style={{
@@ -254,7 +254,7 @@ export function DashboardPage() {
 
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-faint">
+            <p className="text-sm font-bold text-ink">
               {t.dashboard.statusSplit}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -264,7 +264,7 @@ export function DashboardPage() {
             </div>
           </div>
           {/* segmented bar — 2px surface gaps do the separating */}
-          <div className="mt-4 flex h-4 gap-[2px] overflow-hidden rounded-full">
+          <div className="mt-4 flex h-2.5 gap-[3px] overflow-hidden rounded-full">
             {[
               { v: overdue, c: C.overdue, l: t.dueStatus.overdue },
               { v: dueToday, c: C.dueToday, l: t.dueStatus.due_today },
@@ -356,7 +356,7 @@ export function DashboardPage() {
                         <div style={{ height: 3, background: C.track, borderRadius: 2 }} />
                       )}
                     </div>
-                    <span className="text-[9px] font-semibold tabular-nums text-faint">
+                    <span className="text-[10px] tabular-nums text-faint">
                       {d.date.slice(8)}
                     </span>
                   </div>
@@ -376,14 +376,14 @@ export function DashboardPage() {
                   <span className="font-semibold text-body">{f.name}</span>
                   <span className="flex items-baseline gap-2">
                     {f.overdue > 0 && (
-                      <span className="text-xs font-bold" style={{ color: C.overdue }}>
+                      <span className="text-xs font-bold text-danger">
                         {f.overdue} {t.dueStatus.overdue.toLowerCase()}
                       </span>
                     )}
                     <b className="tabular-nums text-ink">{f.total}</b>
                   </span>
                 </div>
-                <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.track }}>
+                <div className="h-2 overflow-hidden rounded-full" style={{ background: C.track }}>
                   <div
                     className="h-full rounded-full"
                     style={{ width: `${(f.total / factoryMax) * 100}%`, background: C.navy }}
@@ -411,7 +411,7 @@ export function DashboardPage() {
                     <span className="truncate font-semibold text-body">{f.text}</span>
                     <b className="tabular-nums text-ink">{f.count}</b>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full" style={{ background: C.track }}>
+                  <div className="h-2 overflow-hidden rounded-full" style={{ background: C.track }}>
                     <div
                       className="h-full rounded-full"
                       style={{ width: `${(f.count / failMax) * 100}%`, background: C.overdue }}
@@ -455,12 +455,9 @@ export function DashboardPage() {
                           {u.tag_number} · {u.location}
                         </p>
                       </div>
-                      <span
-                        className="shrink-0 rounded-full px-2.5 py-1 text-xs font-bold text-white"
-                        style={{ background: C.overdue }}
-                      >
+                      <Badge tone="red">
                         {daysLate(u.next_due_date, today)} {t.dashboard.daysLate}
-                      </span>
+                      </Badge>
                     </Link>
                   </li>
                 ))}

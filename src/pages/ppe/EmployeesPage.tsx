@@ -13,6 +13,9 @@ import {
   Field,
   inputCls,
   btnPrimary,
+  btnQuiet,
+  selectCls,
+  btnSecondary,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -146,7 +149,7 @@ function EmployeeFormModal({ existing, onClose }: { existing?: Employee; onClose
           <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-teal-700"
+              className="h-5 w-5 accent-brand"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
@@ -238,7 +241,8 @@ export function EmployeesPage() {
           }}
         />
         <select
-          className={inputCls}
+          aria-label={t.dailyReport.factory}
+          className={selectCls}
           value={factory}
           onChange={(e) => {
             setFactory(e.target.value)
@@ -281,7 +285,7 @@ export function EmployeesPage() {
                 {(
                   <button
                     type="button"
-                    className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+                    className={btnQuiet}
                     onClick={() => setEditTarget(emp)}
                   >
                     {t.common.edit}
@@ -304,7 +308,7 @@ export function EmployeesPage() {
       {filtered.length > shown.length && (
         <button
           type="button"
-          className="w-full rounded-xl bg-surface py-3 text-sm font-bold text-accent ring-1 ring-edge"
+          className={`${btnSecondary} w-full`}
           onClick={() => setLimit((n) => n + PAGE)}
         >
           {t.employees.showMore} ({filtered.length - shown.length})

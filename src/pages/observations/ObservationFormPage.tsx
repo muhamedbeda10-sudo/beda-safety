@@ -30,6 +30,7 @@ import {
   btnPrimary,
   btnSecondary,
   inputCls,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 import { ObsRiskMatrix } from './ObsRiskMatrix'
@@ -131,7 +132,7 @@ function PhotoSlots({
               onClick={() => onRemove(p)}
               aria-label={t.obs.removePhoto}
               title={t.obs.removePhoto}
-              className="absolute end-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-red-600"
+              className="absolute end-1.5 top-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white hover:bg-danger hover:text-surface"
             >
               <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden>
                 <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -148,7 +149,7 @@ function PhotoSlots({
           >
             {busy ? (
               <>
-                <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />
+                <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-brand border-t-transparent" />
                 {t.obs.uploading}
               </>
             ) : (
@@ -390,7 +391,7 @@ export function ObservationFormPage() {
       />
 
       {linkedId && (dept.data || query.data) && (
-        <p className="rounded-xl border border-accent/20 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent">
+        <p className="rounded-xl border border-accent/20 bg-brand-tint px-4 py-2.5 text-sm font-semibold text-accent">
           {t.bos.linkedObservation}
           {dept.data ? `: ${dept.data.name}` : ''}
         </p>
@@ -410,7 +411,7 @@ export function ObservationFormPage() {
             />
           </Field>
           <Field label={t.obs.shift}>
-            <select className={inputCls} value={form.shift} onChange={(e) => set('shift', e.target.value as ObsShift)}>
+            <select className={selectCls} value={form.shift} onChange={(e) => set('shift', e.target.value as ObsShift)}>
               {OBS_SHIFTS.map((s) => (
                 <option key={s} value={s}>
                   {t.obs.shifts[s]}
@@ -420,7 +421,7 @@ export function ObservationFormPage() {
           </Field>
           <Field label={t.obs.factory}>
             <select
-              className={inputCls}
+              className={selectCls}
               value={form.factory}
               onChange={(e) => set('factory', e.target.value)}
               disabled={!isNew}
@@ -436,20 +437,13 @@ export function ObservationFormPage() {
             </select>
           </Field>
           <Field label={t.obs.status}>
-            <div className="grid h-12 grid-cols-2 gap-1 rounded-xl border border-edge bg-sunken p-1">
+            <div className="hd-segmented w-full [&>*]:flex-1">
               {(['open', 'closed'] as const).map((s) => (
                 <button
                   key={s}
                   type="button"
                   aria-pressed={form.status === s}
                   onClick={() => set('status', s)}
-                  className={`rounded-lg text-sm font-bold transition ${
-                    form.status === s
-                      ? s === 'open'
-                        ? 'bg-red-600 text-white shadow-sm'
-                        : 'bg-emerald-700 text-white shadow-sm'
-                      : 'text-mute hover:text-ink'
-                  }`}
                 >
                   {s === 'open' ? t.obs.open : t.obs.closed}
                 </button>
@@ -461,7 +455,7 @@ export function ObservationFormPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* BEFORE */}
-        <Card className="space-y-4 border-t-4 border-t-red-600">
+        <Card className="space-y-4 border-t-4 border-t-danger-fill">
           <SectionTitle>{t.obs.before}</SectionTitle>
           <PhotoSlots
             label={t.obs.beforePhotos}
@@ -492,7 +486,7 @@ export function ObservationFormPage() {
         </Card>
 
         {/* AFTER */}
-        <Card className="space-y-4 border-t-4 border-t-emerald-600">
+        <Card className="space-y-4 border-t-4 border-t-good-fill">
           <SectionTitle>{t.obs.after}</SectionTitle>
           <PhotoSlots
             label={t.obs.afterPhotos}
@@ -563,7 +557,7 @@ export function ObservationFormPage() {
 
       {error && <ErrorBox message={error} />}
 
-      <div className="sticky bottom-24 z-10 -mx-2 flex justify-end gap-3 rounded-2xl border border-hair bg-surface/90 p-2 shadow-soft backdrop-blur md:bottom-4">
+      <div className="sticky bottom-24 z-10 -mx-2 flex justify-end gap-3 rounded-2xl border border-hair bg-surface p-2 shadow-pop md:bottom-4">
         <button type="button" className={btnSecondary} onClick={cancel} disabled={saving}>
           {t.common.cancel}
         </button>

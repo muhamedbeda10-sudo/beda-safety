@@ -565,7 +565,7 @@ export function RiskPrintPage() {
       <label className="no-print flex items-center gap-2 text-sm font-semibold text-body">
         <input
           type="checkbox"
-          className="h-5 w-5 accent-teal-700"
+          className="h-5 w-5 accent-brand"
           checked={onePage}
           onChange={(e) => setOnePage(e.target.checked)}
         />

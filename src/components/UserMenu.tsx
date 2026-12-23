@@ -47,7 +47,7 @@ export function UserMenu() {
   }, [open])
 
   const itemCls =
-    'flex w-full items-center gap-2.5 px-3 py-2.5 text-sm font-semibold text-body transition hover:bg-sunken'
+    'hd-menu-item w-full hover:bg-sunken'
 
   return (
     <div className="relative" ref={boxRef}>
@@ -56,13 +56,13 @@ export function UserMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="flex items-center gap-2.5 rounded-full py-1 pe-1 ps-2 transition hover:bg-white/10"
+        className="flex items-center gap-2.5 rounded-lg py-1 pe-1 ps-2 transition-colors hover:bg-sunken"
       >
         <span className="hidden text-end leading-tight sm:block">
           <span className="block text-sm font-bold">{profile?.name}</span>
-          <span className="block text-[11px] text-white/70">{t.roles[role ?? ''] ?? ''}</span>
+          <span className="block text-xs text-mute">{t.roles[role ?? ''] ?? ''}</span>
         </span>
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-xs font-extrabold ring-1 ring-white/25">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-tint text-xs font-extrabold text-accent">
           {initials(profile?.name)}
         </span>
       </button>
@@ -70,9 +70,10 @@ export function UserMenu() {
       {open && (
         <div
           role="menu"
-          className="animate-sheet absolute end-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-hair bg-surface shadow-pop"
+          data-state="open"
+          className="hd-float hd-menu absolute end-0 top-full z-50 mt-1 w-60"
         >
-          <div className="border-b border-hair px-3 py-3">
+          <div className="mb-1 border-b border-hair px-2.5 pb-2.5 pt-1.5">
             <p className="truncate text-sm font-extrabold text-ink">{profile?.name}</p>
             <p className="text-xs text-mute">{t.roles[role ?? ''] ?? ''}</p>
           </div>
@@ -109,10 +110,11 @@ export function UserMenu() {
             {t.account.changePassword}
           </button>
 
+          <div className="hd-menu-line" />
           <button
             type="button"
             onClick={() => void signOut()}
-            className="flex w-full items-center gap-2.5 border-t border-hair px-3 py-2.5 text-sm font-bold text-danger transition hover:bg-danger/10"
+            className={`${itemCls} hd-danger`}
           >
             <svg viewBox="0 0 24 24" {...s} className="h-4.5 w-4.5">
               <path d="M15 12H3m0 0 4-4m-4 4 4 4M11 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5" />
@@ -159,7 +161,7 @@ function EditNameModal({ current, onClose }: { current: string; onClose: () => v
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
+        {err && <p className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.account.save}
@@ -205,7 +207,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     <Modal title={t.account.changePassword} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-xl bg-good/10 p-3 text-sm font-semibold text-good">
+          <p className="rounded-xl bg-good-tint p-3 text-sm font-semibold text-good">
             {t.account.changed}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -236,7 +238,7 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
               onChange={(e) => setConfirm(e.target.value)}
             />
           </Field>
-          {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
+          {err && <p className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
               {busy ? t.common.saving : t.account.save}

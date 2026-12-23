@@ -50,14 +50,14 @@ export function ObservationsDashboardCard() {
       v: data.filter((o) => obsOverdue(o, today)).length,
       l: t.obs.kpiOverdue,
       to: '/observations?status=overdue',
-      cls: 'text-caution',
+      cls: 'text-warn',
     },
   ]
 
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-faint">{t.obs.dashboardTitle}</p>
+        <p className="text-sm font-bold text-ink">{t.obs.dashboardTitle}</p>
         <Link to="/observations" className="text-sm font-bold text-accent">
           {t.obs.viewAll}
         </Link>

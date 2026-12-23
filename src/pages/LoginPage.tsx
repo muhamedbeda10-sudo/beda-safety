@@ -124,13 +124,13 @@ export function LoginPage() {
     if (err) setError(err)
   }
 
-  const label = 'mb-1.5 block text-xs font-bold uppercase tracking-wider text-mute'
+  const label = 'hd-label mb-1 block text-ink'
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-teal-600 via-teal-700 to-teal-900 p-4">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-gradient-to-br from-navy to-navy-deep p-4">
       <Watermark />
 
-      <div className="relative w-full max-w-sm rounded-2xl bg-surface p-7 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.4)]">
+      <div className="relative w-full max-w-sm rounded-3xl bg-surface p-7 shadow-pop">
         <div className="flex flex-col items-center text-center">
           <Logo showTagline className="items-center text-4xl sm:text-5xl" />
         </div>
@@ -142,8 +142,9 @@ export function LoginPage() {
 
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className={label}>{t.login.email}</label>
+            <label htmlFor="login-email" className={label}>{t.login.email}</label>
             <input
+              id="login-email"
               type="email"
               required
               autoComplete="email"
@@ -154,8 +155,9 @@ export function LoginPage() {
             />
           </div>
           <div>
-            <label className={label}>{t.login.password}</label>
+            <label htmlFor="login-password" className={label}>{t.login.password}</label>
             <input
+              id="login-password"
               type="password"
               required
               autoComplete="current-password"
@@ -166,7 +168,7 @@ export function LoginPage() {
             />
           </div>
           {error && (
-            <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{error}</p>
+            <p className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger">{error}</p>
           )}
           <button type="submit" disabled={busy} className={`${btnPrimary} mt-2 w-full`}>
             {busy ? t.common.loading : t.login.submit}

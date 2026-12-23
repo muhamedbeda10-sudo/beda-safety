@@ -1,103 +1,103 @@
+/* Hadi stands between Tailwind's reset and its utilities, so a utility on a
+   Hadi class still wins. */
+@layer theme, base, hadi, components, utilities;
 @import 'tailwindcss';
+@import 'hadi-ui/adopt.css' layer(hadi);
 
+/*
+ * The look is Hadi (package hadi-ui, kept in vendor/). Colours, corners and
+ * shadows come from its --hd-* tokens; the names below only point at them, so
+ * light and dark follow the class on <html> with nothing to repeat here.
+ */
+@theme inline {
+  --font-sans: var(--hd-font-latin), var(--hd-font-arabic), var(--hd-tail);
+
+  /* codes and numbers stay in the same face; its figures are all one width */
+  --font-mono: var(--hd-font-latin), var(--hd-font-arabic), var(--hd-tail);
+
+  /* surfaces */
+  --color-canvas: var(--hd-bg);
+  --color-surface: var(--hd-surface);
+  --color-sunken: var(--hd-quiet);
+  --color-raised: var(--hd-quiet);
+  --color-hair: var(--hd-border);
+  --color-edge: var(--hd-edge);
+
+  /* words */
+  --color-ink: var(--hd-text);
+  --color-body: var(--hd-soft);
+  --color-mute: var(--hd-muted);
+  --color-faint: var(--hd-muted);
+  --color-accent: var(--hd-link);
+
+  /* the one brand colour, and the main action */
+  --color-brand: var(--hd-brand);
+  --color-on-brand: var(--hd-on-brand);
+  --color-brand-tint: var(--hd-brand-tint);
+
+  /* states: words, a pale ground (-tint) and a shape such as a bar (-fill) */
+  --color-danger: var(--hd-danger);
+  --color-danger-tint: var(--hd-danger-tint);
+  --color-danger-fill: var(--hd-danger-fill);
+  --color-good: var(--hd-success);
+  --color-good-tint: var(--hd-success-tint);
+  --color-good-fill: var(--hd-success-fill);
+  --color-warn: var(--hd-warning);
+  --color-warn-tint: var(--hd-warning-tint);
+  --color-warn-fill: var(--hd-warning-fill);
+  --color-info: var(--hd-info);
+  --color-info-tint: var(--hd-info-tint);
+
+  /* corners: controls, blocks, windows */
+  --radius-lg: var(--hd-radius-control);
+  --radius-xl: var(--hd-radius-control);
+  --radius-2xl: var(--hd-radius-block);
+  --radius-3xl: var(--hd-radius-dialog);
+
+  /* Hadi has two weights above the plain one */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  --shadow-soft: var(--m-card);
+  --shadow-pop: var(--m-high);
+}
+
+/* The official logo and the sign-in ground keep the company's own colours. */
 @theme {
-  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', system-ui, sans-serif;
-
-  /*
-   * LinkMisr brand palette. The app was originally teal; the whole `teal-*`
-   * scale is remapped to LinkMisr's corporate navy (primary ≈ #153D7A) so every
-   * existing utility rebrands at once. Brand red is the danger/accent colour.
-   */
-  --color-teal-50: #eef4fc;
-  --color-teal-100: #dbe7f7;
-  --color-teal-200: #bcd2ee;
-  --color-teal-300: #8fb2e0;
-  --color-teal-400: #5b88ca;
-  --color-teal-500: #2f61ac;
-  --color-teal-600: #1c4a8c;
-  --color-teal-700: #153d7a;
-  --color-teal-800: #103163;
-  --color-teal-900: #0d244a;
-
-  --color-brand-red: #ee1c25;
-  --color-brand-red-dark: #c8151d;
-
-  /*
-   * Semantic colours. Everything in the app paints with these rather than with
-   * a raw slate shade, so the dark theme is one block of overrides below
-   * instead of a `dark:` variant on every element.
-   *
-   * Surfaces run canvas (the page) -> surface (a card) -> sunken/raised (fills
-   * inside a card); text runs ink -> body -> mute -> faint.
-   */
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-sunken: #f8fafc;
-  --color-raised: #eef2f7;
-  --color-hair: #eef2f7;
-  --color-edge: #dde3ea;
-
-  --color-ink: #0f172a;
-  --color-body: #334155;
-  --color-mute: #64748b;
-  --color-faint: #94a3b8;
-
-  /* meaning, not decoration: a link, a failure, a pass, a warning, a note */
-  --color-accent: #153d7a;
-  --color-danger: #dc2626;
-  --color-good: #047857;
-  --color-warn: #b45309;
-  --color-caution: #c2410c;
-  --color-info: #0c4a6e;
-
-  /* soft enterprise elevation */
-  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -10px rgba(15, 23, 42, 0.12);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.05), 0 10px 30px -14px rgba(15, 23, 42, 0.14);
-  --shadow-pop: 0 10px 40px -12px rgba(15, 23, 42, 0.28);
+  --color-navy: #153d7a;
+  --color-navy-deep: #0d244a;
+  --color-logo-red: #ee1c25;
 }
 
 /*
- * Dark mode is a class on <html>, not a media query: the choice is the
- * person's, and index.html sets the class before first paint so the app never
- * flashes white on a phone at night.
+ * LinkMisr navy as Hadi's brand colour. The dark shades are what hadi-ui's
+ * brandVars() works out from #153d7a so they stay readable.
  */
-@custom-variant dark (&:where(.dark, .dark *));
+.hd-root {
+  --hd-brand: #153d7a;
+  --hd-on-brand: #ffffff;
+  --hd-brand-tint: #e8ecf2;
+  --hd-link: #153d7a;
+  --hd-action: #153d7a;
+  --hd-on-action: #ffffff;
 
-.dark {
-  --color-canvas: #0b1120;
-  --color-surface: #151e2e;
-  --color-sunken: #111a28;
-  --color-raised: #1e293b;
-  --color-hair: #1f2a3a;
-  --color-edge: #2d3a4d;
-
-  --color-ink: #e9eef6;
-  --color-body: #c4cfdd;
-  --color-mute: #93a1b5;
-  --color-faint: #6c7b91;
-
-  /* the brand navy is unreadable on a dark panel — lift the accent instead */
-  --color-accent: #8fb2e0;
-  --color-danger: #f87171;
-  --color-good: #34d399;
-  --color-warn: #fbbf24;
-  --color-caution: #fb923c;
-  --color-info: #7dd3fc;
-
-  /* a shadow only reads on a dark surface if it is near-black */
-  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 20px -10px rgba(0, 0, 0, 0.6);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 30px -14px rgba(0, 0, 0, 0.65);
-  --shadow-pop: 0 10px 40px -12px rgba(0, 0, 0, 0.8);
-}
-
-html {
-  font-family: var(--font-sans);
+  font-family: var(--hd-font-latin), var(--hd-font-arabic), var(--hd-tail);
+  font-variant-numeric: tabular-nums;
   -webkit-text-size-adjust: 100%;
   color-scheme: light;
 }
 
-html.dark {
-  color-scheme: dark;
+/* Dark is a class on <html>, set by index.html before first paint. Only on a
+   screen: paper is always light. */
+@media screen {
+  .hd-root.dark {
+    --hd-brand: #57739f;
+    --hd-brand-tint: #15242e;
+    --hd-link: #7c92b5;
+    --hd-action: #57739f;
+    color-scheme: dark;
+  }
 }
 
 body {
@@ -105,15 +105,22 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* consistent, calm motion */
-button,
-a,
-input,
-select,
-textarea {
-  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+@layer components {
+  /* a block; a page may take its padding away with p-0 */
+  .card {
+    border: var(--hd-frame) solid var(--hd-border);
+    border-radius: var(--hd-radius-block);
+    background: var(--hd-surface);
+    box-shadow: var(--m-card);
+    padding: var(--hd-space-4);
+  }
+  .page-title {
+    font-size: var(--hd-fs-title);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--hd-text);
+  }
 }
 
 /* search inputs carry their own clear button — hide the browser's duplicate */
@@ -129,73 +136,24 @@ input[type='number'] {
   text-align: end;
 }
 
-/* loading skeleton shimmer */
-@keyframes lm-shimmer {
-  100% {
-    transform: translateX(-100%);
-  }
-}
+/* loading skeleton */
 .skeleton {
-  position: relative;
-  overflow: hidden;
-  background: var(--color-raised);
+  background: linear-gradient(90deg, var(--hd-border) 25%, var(--hd-quiet) 50%, var(--hd-border) 75%) 0 0 / 200% 100%;
+  animation: lm-shimmer 1.6s linear infinite;
 }
-.skeleton::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  transform: translateX(100%);
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.4),
-    transparent
-  );
-  animation: lm-shimmer 1.5s infinite;
-}
-
-/* bottom-sheet / dialog entrance */
-@keyframes lm-sheet {
-  from {
-    transform: translateY(12px);
-    opacity: 0;
-  }
+@keyframes lm-shimmer {
   to {
-    transform: translateY(0);
-    opacity: 1;
+    background-position: -200% 0;
   }
-}
-.animate-sheet {
-  animation: lm-sheet 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media print {
   .no-print {
     display: none !important;
   }
-  /*
-   * Paper is white whatever the screen is doing, so put the light values back
-   * for the print run — otherwise a report printed in dark mode comes out as
-   * pale grey text on white.
-   */
-  :root,
-  .dark {
-    --color-canvas: #ffffff;
-    --color-surface: #ffffff;
-    --color-sunken: #ffffff;
-    --color-raised: #f1f5f9;
-    --color-hair: #e2e8f0;
-    --color-edge: #cbd5e1;
-    --color-ink: #0f172a;
-    --color-body: #334155;
-    --color-mute: #475569;
-    --color-faint: #64748b;
-    --color-accent: #153d7a;
-    --color-danger: #b91c1c;
-    --color-good: #047857;
-    --color-warn: #b45309;
-    --color-caution: #c2410c;
-    --color-info: #0c4a6e;
+  .hd-root {
+    --hd-bg: #ffffff;
+    --hd-quiet: #ffffff;
   }
   body {
     background: white !important;

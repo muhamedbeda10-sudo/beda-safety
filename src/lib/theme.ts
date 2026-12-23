@@ -38,7 +38,7 @@ export function applyTheme(theme: Theme) {
   // the browser chrome around the app should match the header it sits above
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute('content', theme === 'dark' ? '#0d244a' : '#153d7a')
+    ?.setAttribute('content', theme === 'dark' ? '#151d19' : '#ffffff')
 }
 
 export function setTheme(theme: Theme) {

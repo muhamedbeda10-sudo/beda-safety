@@ -1,24 +1,25 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { t } from '../i18n/ar'
 
 /* ------------------------------------------------------------------ *
- * LinkMisr Safety — enterprise design system primitives.
- * Navy (#153D7A) primary, red danger, orange due-today, green safe.
- * 8pt spacing, 16–20px radii, soft elevation, large touch targets.
+ * The app's shared pieces, drawn with Hadi (hadi-ui). The hd-* classes and
+ * the colours, sizes and corners behind them live in the package: change the
+ * look there, not here. LinkMisr navy is the brand colour, set in index.css.
  * ------------------------------------------------------------------ */
 
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-16 text-mute">
-      <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-teal-600 border-t-transparent" />
+      <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-brand border-t-transparent" />
       <span className="text-sm font-semibold">{label ?? t.common.loading}</span>
     </div>
   )
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {
-  return <div className={`skeleton rounded-xl ${className}`} />
+  return <div className={`skeleton rounded-lg ${className}`} />
 }
 
 /** A list of card-shaped skeletons for loading states. */
@@ -26,7 +27,7 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
   return (
     <div className="space-y-3">
       {Array.from({ length: rows }).map((_, i) => (
-        <div key={i} className="rounded-2xl border border-hair bg-surface p-4 shadow-soft">
+        <div key={i} className="card">
           <div className="flex items-center gap-3">
             <Skeleton className="h-11 w-11 rounded-2xl" />
             <div className="flex-1 space-y-2">
@@ -43,8 +44,8 @@ export function SkeletonList({ rows = 4 }: { rows?: number }) {
 
 export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div className="rounded-2xl border border-danger/20 bg-danger/10 p-4 text-danger shadow-soft">
-      <div className="flex items-start gap-3">
+    <div role="alert" className="hd-notice text-danger" data-tone="danger">
+      <div className="flex flex-1 items-start gap-3">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="mt-0.5 h-5 w-5 shrink-0">
           <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.3 4.3 2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z" />
         </svg>
@@ -54,7 +55,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
             <button
               type="button"
               onClick={onRetry}
-              className="mt-2 rounded-lg bg-red-600 px-4 py-1.5 text-sm font-bold text-white active:scale-[0.98]"
+              className="hd-btn mt-2"
             >
               {t.common.retry}
             </button>
@@ -67,7 +68,7 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
 
 export function EmptyState({ message, icon }: { message?: string; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-edge bg-surface/60 px-6 py-12 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-edge bg-surface px-6 py-10 text-center">
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-raised text-faint">
         {icon ?? (
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-7 w-7">
@@ -90,9 +91,9 @@ export function PageHeader({
   action?: ReactNode
 }) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-extrabold tracking-tight text-ink">{title}</h1>
+        <h1 className="page-title">{title}</h1>
         {subtitle && <p className="mt-0.5 text-sm text-mute">{subtitle}</p>}
       </div>
       {action}
@@ -103,7 +104,7 @@ export function PageHeader({
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-faint">{children}</h2>
+      <h2 className="hd-title-2 text-ink">{children}</h2>
       {action}
     </div>
   )
@@ -111,19 +112,17 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`rounded-2xl border border-hair bg-surface p-5 shadow-soft ${className}`}>
-      {children}
-    </div>
+    <div className={`card ${className}`}>{children}</div>
   )
 }
 
 type Tone = 'navy' | 'red' | 'orange' | 'green' | 'slate'
 
 const kpiTones: Record<Tone, { chip: string; value: string }> = {
-  navy: { chip: 'bg-accent/10 text-accent', value: 'text-ink' },
-  red: { chip: 'bg-danger/10 text-danger', value: 'text-danger' },
-  orange: { chip: 'bg-caution/10 text-caution', value: 'text-caution' },
-  green: { chip: 'bg-good/10 text-good', value: 'text-good' },
+  navy: { chip: 'bg-brand-tint text-accent', value: 'text-ink' },
+  red: { chip: 'bg-danger-tint text-danger', value: 'text-danger' },
+  orange: { chip: 'bg-warn-tint text-warn', value: 'text-warn' },
+  green: { chip: 'bg-good-tint text-good', value: 'text-good' },
   slate: { chip: 'bg-raised text-mute', value: 'text-ink' },
 }
 
@@ -144,13 +143,13 @@ export function KpiCard({
 }) {
   const s = kpiTones[tone]
   const body = (
-    <div className="h-full rounded-2xl border border-hair bg-surface p-4 shadow-soft transition active:scale-[0.99]">
+    <div className={`card h-full ${to ? 'transition-colors hover:border-edge' : ''}`}>
       <div className="flex items-start justify-between">
-        <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${s.chip}`}>{icon}</div>
+        <div className={`flex h-9 w-9 items-center justify-center rounded-xl ${s.chip}`}>{icon}</div>
         {hint != null && <span className="text-xs font-bold text-faint">{hint}</span>}
       </div>
-      <p className={`mt-3 text-3xl font-extrabold tabular-nums ${s.value}`}>{value}</p>
-      <p className="mt-0.5 min-h-[2.6em] text-sm font-semibold leading-tight text-mute">{label}</p>
+      <p className={`hd-figure mt-3 ${s.value}`}>{value}</p>
+      <p className="mt-1 text-sm leading-tight text-mute">{label}</p>
     </div>
   )
   return to ? (
@@ -165,19 +164,17 @@ export function KpiCard({
 type BadgeTone = 'green' | 'red' | 'amber' | 'orange' | 'slate' | 'teal'
 
 const badgeTones: Record<BadgeTone, string> = {
-  green: 'bg-good/10 text-good ring-emerald-600/10',
-  red: 'bg-danger/10 text-danger ring-red-600/10',
-  amber: 'bg-warn/10 text-warn ring-amber-600/10',
-  orange: 'bg-caution/10 text-caution ring-orange-600/10',
-  slate: 'bg-raised text-body ring-slate-500/10',
-  teal: 'bg-accent/10 text-accent ring-teal-600/10',
+  green: 'success',
+  red: 'danger',
+  amber: 'warning',
+  orange: 'warning',
+  slate: 'neutral',
+  teal: 'info',
 }
 
 export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ring-1 ring-inset ${badgeTones[tone]}`}
-    >
+    <span className="hd-badge" data-tone={badgeTones[tone]}>
       {children}
     </span>
   )
@@ -186,10 +183,10 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode
 /** Removable filter chip. */
 export function Chip({ children, onRemove }: { children: ReactNode; onRemove?: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1.5 text-xs font-bold text-white">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-tint px-3 py-1 text-xs font-bold text-accent">
       {children}
       {onRemove && (
-        <button type="button" onClick={onRemove} aria-label={t.common.close} className="-me-1 rounded-full p-0.5 hover:bg-white/20">
+        <button type="button" onClick={onRemove} aria-label={t.common.close} className="-me-1 rounded-full p-1 hover:bg-surface">
           <svg className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
             <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
           </svg>
@@ -212,28 +209,31 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-sm font-semibold text-body">{label}</span>
+      <span className="hd-label mb-1 block text-ink">{label}</span>
       {children}
       {error ? (
-        <span className="mt-1.5 block text-xs font-semibold text-danger">{error}</span>
+        <span className="hd-error mt-1 block">{error}</span>
       ) : (
-        hint && <span className="mt-1.5 block text-xs text-faint">{hint}</span>
+        hint && <span className="hd-note mt-1 block">{hint}</span>
       )}
     </label>
   )
 }
 
-export const inputCls =
-  'w-full rounded-xl border border-edge bg-surface px-4 h-12 text-base text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/20 disabled:bg-raised'
+export const inputCls = 'hd-input'
+/** A <select>: the same box with Hadi's arrow. */
+export const selectCls = 'hd-input hd-select'
 
-export const btnPrimary =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 font-bold text-white shadow-soft transition hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none'
+/** One main button on a page; danger only where something is lost. */
+export const btnPrimary = 'hd-btn hd-btn-main'
+export const btnSecondary = 'hd-btn'
+export const btnDanger = 'hd-btn hd-btn-danger'
+/** An action inside a row, without a frame. */
+export const btnQuiet = 'hd-btn hd-btn-quiet text-accent'
+export const btnQuietDanger = 'hd-btn hd-btn-quiet text-danger'
 
-export const btnSecondary =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-edge bg-surface px-5 font-bold text-body transition hover:bg-sunken active:scale-[0.98] disabled:opacity-50'
-
-export const btnDanger =
-  'inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-red px-5 font-bold text-white shadow-soft transition hover:bg-brand-red-dark active:scale-[0.98] disabled:opacity-50'
+/** A table that fits its content; put it in a Card with p-0. */
+export const tableCls = 'hd-table hd-table-auto [&_:is(th,td)]:[overflow-wrap:normal]'
 
 export function Modal({
   title,
@@ -244,31 +244,37 @@ export function Modal({
   onClose: () => void
   children: ReactNode
 }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 backdrop-blur-sm dark:bg-black/70 sm:items-center sm:p-4"
-      onClick={onClose}
-    >
+  const titleId = useId()
+  // Drawn on the body: inside the sticky top bar a window would sit under the
+  // phone's bottom bar, which hid its Save and Cancel.
+  return createPortal(
+    <>
+      <div className="hd-scrim" data-state="open" onClick={onClose} />
       <div
-        className="animate-sheet max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-surface p-5 pb-8 shadow-pop sm:max-w-lg sm:rounded-3xl sm:pb-5"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        data-state="open"
+        className="hd-dialog sm:w-[min(540px,calc(100%-32px))]"
       >
-        <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-raised sm:hidden" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-extrabold text-ink">{title}</h2>
+        <div className="hd-dialog-head">
+          <h2 id={titleId} className="hd-title-2">
+            {title}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={t.common.close}
-            className="rounded-full p-2 text-faint hover:bg-raised"
+            className="hd-btn hd-btn-quiet hd-btn-icon"
           >
             <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
               <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
             </svg>
           </button>
         </div>
-        {children}
+        <div className="hd-dialog-body">{children}</div>
       </div>
-    </div>
+    </>,
+    document.body,
   )
 }

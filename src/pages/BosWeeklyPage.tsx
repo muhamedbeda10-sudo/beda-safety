@@ -320,7 +320,7 @@ export function BosWeeklyPage() {
           </span>
         </div>
         {equipment.inspection_mode !== 'checklist' && (
-          <p className="rounded-xl bg-warn/10 p-3 text-sm font-semibold text-warn">
+          <p className="rounded-xl bg-warn-tint p-3 text-sm font-semibold text-warn">
             {t.bos.notChecklist}
           </p>
         )}

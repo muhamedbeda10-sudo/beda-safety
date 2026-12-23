@@ -18,6 +18,8 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  btnQuietDanger,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -315,17 +317,13 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
   return (
     <Modal title={title} onClose={onClose}>
       <div className="space-y-4">
-        <div className="flex gap-1.5">
+        <div className="hd-segmented w-full [&>*]:flex-1">
           {(['employee', 'department', 'factory'] as const).map((k) => (
             <button
               key={k}
               type="button"
+              aria-pressed={targetKind === k}
               onClick={() => setTargetKind(k)}
-              className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold transition ${
-                targetKind === k
-                  ? 'bg-teal-700 text-white'
-                  : 'bg-surface text-body ring-1 ring-edge'
-              }`}
             >
               {t.requests.target[k]}
             </button>
@@ -430,12 +428,9 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
             <button
               key={c}
               type="button"
+              aria-pressed={category === c}
               onClick={() => setCategory(c)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                category === c
-                  ? 'bg-slate-800 text-white'
-                  : 'bg-surface text-body ring-1 ring-edge'
-              }`}
+              className="hd-btn"
             >
               {c === ALL ? t.common.all : c}
             </button>
@@ -453,7 +448,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
                 <div className="grid grid-cols-2 gap-2">
                   <Field label={t.issue.item}>
                     <select
-                      className={inputCls}
+                      className={selectCls}
                       value={line.itemId}
                       onChange={(e) => pickItem(line.key, e.target.value)}
                     >
@@ -468,7 +463,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
                   {types.length > 1 && (
                     <Field label={t.requests.type}>
                       <select
-                        className={inputCls}
+                        className={selectCls}
                         value={line.type}
                         onChange={(e) => pickType(line.key, line.itemId, e.target.value)}
                       >
@@ -484,7 +479,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
                   {sizes.length > 1 && (
                     <Field label={t.issue.size}>
                       <select
-                        className={inputCls}
+                        className={selectCls}
                         value={line.variantId}
                         onChange={(e) => setLine(line.key, { variantId: e.target.value })}
                       >
@@ -554,7 +549,7 @@ function RequestModal({ existing, onClose }: { existing?: Grouped; onClose: () =
         </Field>
 
         {total > 0 && (
-          <p className="rounded-xl bg-accent/10 p-3 text-sm font-bold text-accent">
+          <p className="rounded-xl bg-brand-tint p-3 text-sm font-bold text-accent">
             {t.requests.estimatedCost}: {total.toFixed(2)}
           </p>
         )}
@@ -648,18 +643,16 @@ export function RequestsPage() {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="hd-tabs bg-transparent px-0">
         {[ALL, 'pending', 'approved', 'done', 'rejected', 'cancelled'].map((s) => (
           <button
             key={s}
             type="button"
+            aria-pressed={status === s}
             onClick={() => setStatus(s)}
-            className={`rounded-xl px-3 py-1.5 text-sm font-bold transition ${
-              status === s ? 'bg-teal-700 text-white' : 'bg-surface text-body ring-1 ring-edge'
-            }`}
           >
             {s === ALL ? t.common.all : t.requests.status[s]}
-            {s !== ALL && counts[s] ? ` (${counts[s]})` : ''}
+            {s !== ALL && counts[s] ? <b>{counts[s]}</b> : null}
           </button>
         ))}
       </div>
@@ -732,14 +725,14 @@ export function RequestsPage() {
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
                   <Link
                     to={`/store/requests/${r.id}/form`}
-                    className="rounded-xl px-4 py-2.5 text-sm font-bold text-body ring-1 ring-edge"
+                    className={btnSecondary}
                   >
                     {t.requests.printForm}
                   </Link>
                   {r.status === 'pending' && canRequest && (
                     <button
                       type="button"
-                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-accent ring-1 ring-accent/30"
+                      className={btnSecondary}
                       onClick={() => setModal({ existing: r })}
                     >
                       {t.common.edit}
@@ -758,7 +751,7 @@ export function RequestsPage() {
                       <button
                         type="button"
                         disabled={busyId === r.id}
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger ring-1 ring-danger/30"
+                        className={`${btnSecondary} text-danger`}
                         onClick={() => {
                           const why = window.prompt(t.requests.rejectReason) ?? ''
                           void act(r.id, 'fn_close_ppe_request', { p_reason: why })
@@ -781,7 +774,7 @@ export function RequestsPage() {
                       <button
                         type="button"
                         disabled={busyId === r.id}
-                        className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger ring-1 ring-danger/30"
+                        className={`${btnSecondary} text-danger`}
                         onClick={() => {
                           const why = window.prompt(t.requests.cancelReason) ?? ''
                           void act(r.id, 'fn_close_ppe_request', { p_reason: why })
@@ -795,7 +788,7 @@ export function RequestsPage() {
                     <button
                       type="button"
                       disabled={busyId === r.id}
-                      className="rounded-xl px-4 py-2.5 text-sm font-bold text-danger"
+                      className={btnQuietDanger}
                       onClick={() => void remove(r)}
                     >
                       {t.common.delete}

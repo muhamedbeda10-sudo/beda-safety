@@ -13,6 +13,7 @@ import {
   Field,
   inputCls,
   btnPrimary,
+  btnSecondary,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -86,7 +87,7 @@ export function HolidaysPage() {
   return (
     <div className="space-y-5">
       <PageHeader title={t.holidays.title} />
-      <p className="rounded-xl bg-info/10 p-3 text-sm text-info">{t.holidays.hint}</p>
+      <p className="rounded-xl bg-info-tint p-3 text-sm text-info">{t.holidays.hint}</p>
 
       <section>
         <SectionTitle>{t.holidays.weeklyTitle}</SectionTitle>
@@ -98,12 +99,9 @@ export function HolidaysPage() {
                 <button
                   key={dow}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => void toggleWeekday(dow)}
-                  className={`rounded-full px-4 py-2 text-sm font-bold transition active:scale-[0.97] ${
-                    active
-                      ? 'bg-teal-700 text-white shadow-soft'
-                      : 'bg-raised text-body hover:bg-raised'
-                  }`}
+                  className={`${btnSecondary} ${active ? 'border-brand bg-brand-tint text-accent' : ''}`}
                 >
                   {label}
                 </button>

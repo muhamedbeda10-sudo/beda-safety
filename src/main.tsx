@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import App from './App'
 import { AuthProvider } from './auth/AuthProvider'
 import { applyTheme, currentTheme } from './lib/theme'
+import 'hadi-ui/fonts.css'
 import './index.css'
 
 // index.html already set the class before paint; this covers the case where

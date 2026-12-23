@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { StockLevel } from '../lib/domain'
 import { todayRiyadh, formatDateOnly } from '../lib/format'
-import { Card, Spinner, ErrorBox, PageHeader, EmptyState, Badge } from '../components/ui'
+import { Card, Spinner, ErrorBox, PageHeader, EmptyState, Badge, tableCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 interface OverdueRow {
@@ -128,7 +128,7 @@ export function ReportsPage() {
 
       {/* 1 — overdue inspections */}
       <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-body">
+        <h2 className="hd-title-2 flex items-center gap-2 text-ink">
           {t.reports.overdueTitle}
           <Badge tone={overdue.length > 0 ? 'red' : 'green'}>{overdue.length}</Badge>
         </h2>
@@ -158,7 +158,7 @@ export function ReportsPage() {
 
       {/* 2 — compliance per type */}
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-body">{t.reports.complianceTitle}</h2>
+        <h2 className="hd-title-2 text-ink">{t.reports.complianceTitle}</h2>
         {compliance.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
@@ -174,10 +174,10 @@ export function ReportsPage() {
                       %)
                     </span>
                   </div>
-                  <div className="h-2.5 overflow-hidden rounded-full bg-raised">
+                  <div className="h-2 overflow-hidden rounded-full bg-hair">
                     <div
                       className={`h-full rounded-full ${
-                        pct >= 90 ? 'bg-emerald-500' : pct >= 60 ? 'bg-amber-500' : 'bg-red-500'
+                        pct >= 90 ? 'bg-good-fill' : pct >= 60 ? 'bg-warn-fill' : 'bg-danger-fill'
                       }`}
                       style={{ width: `${pct}%` }}
                     />
@@ -191,7 +191,7 @@ export function ReportsPage() {
 
       {/* 3 — stock below minimum */}
       <section className="space-y-2">
-        <h2 className="flex items-center gap-2 text-base font-bold text-body">
+        <h2 className="hd-title-2 flex items-center gap-2 text-ink">
           {t.reports.belowMinTitle}
           <Badge tone={belowMin.length > 0 ? 'amber' : 'green'}>{belowMin.length}</Badge>
         </h2>
@@ -218,25 +218,25 @@ export function ReportsPage() {
 
       {/* 4 — PPE issued per department */}
       <section className="space-y-2">
-        <h2 className="text-base font-bold text-body">{t.reports.byDeptTitle}</h2>
+        <h2 className="hd-title-2 text-ink">{t.reports.byDeptTitle}</h2>
         {deptRows.length === 0 ? (
           <EmptyState message={t.reports.empty} />
         ) : (
           <Card className="overflow-x-auto p-0">
-            <table className="w-full text-sm">
+            <table className={tableCls}>
               <thead>
-                <tr className="border-b border-edge bg-sunken text-body">
-                  <th className="px-3 py-2.5 text-start font-bold">{t.reports.dept}</th>
-                  <th className="px-3 py-2.5 text-center font-bold">{t.reports.issueCount}</th>
-                  <th className="px-3 py-2.5 text-center font-bold">{t.reports.totalQty}</th>
+                <tr>
+                  <th>{t.reports.dept}</th>
+                  <th data-kind="number">{t.reports.issueCount}</th>
+                  <th data-kind="number">{t.reports.totalQty}</th>
                 </tr>
               </thead>
               <tbody>
                 {deptRows.map(([dept, row]) => (
-                  <tr key={dept} className="border-b border-hair last:border-0">
-                    <td className="px-3 py-2.5 font-semibold text-ink">{dept}</td>
-                    <td className="px-3 py-2.5 text-center text-body">{row.count}</td>
-                    <td className="px-3 py-2.5 text-center font-extrabold text-ink">
+                  <tr key={dept}>
+                    <td className="font-semibold text-ink">{dept}</td>
+                    <td data-kind="number">{row.count}</td>
+                    <td data-kind="number" className="font-extrabold text-ink">
                       {row.qty}
                     </td>
                   </tr>

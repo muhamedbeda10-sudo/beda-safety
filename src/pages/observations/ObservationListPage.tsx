@@ -18,6 +18,7 @@ import {
   btnPrimary,
   btnSecondary,
   inputCls,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 import { ObsLevelBadge } from './ObsRiskMatrix'
@@ -216,13 +217,13 @@ export function ObservationListPage() {
           onChange={(e) => setParam('q', e.target.value)}
         />
         <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <select aria-label={t.obs.status} className={inputCls} value={status} onChange={(e) => setParam('status', e.target.value)}>
+          <select aria-label={t.obs.status} className={selectCls} value={status} onChange={(e) => setParam('status', e.target.value)}>
             <option value="">{t.obs.filterAllStatus}</option>
             <option value="open">{t.obs.open}</option>
             <option value="overdue">{t.obs.overdue}</option>
             <option value="closed">{t.obs.closed}</option>
           </select>
-          <select aria-label={t.obs.risk} className={inputCls} value={level} onChange={(e) => setParam('level', e.target.value)}>
+          <select aria-label={t.obs.risk} className={selectCls} value={level} onChange={(e) => setParam('level', e.target.value)}>
             <option value="">{t.obs.filterAllLevels}</option>
             {OBS_LEVELS.map((lv) => (
               <option key={lv} value={lv}>
@@ -230,7 +231,7 @@ export function ObservationListPage() {
               </option>
             ))}
           </select>
-          <select aria-label={t.obs.factory} className={inputCls} value={factory} onChange={(e) => setParam('factory', e.target.value)}>
+          <select aria-label={t.obs.factory} className={selectCls} value={factory} onChange={(e) => setParam('factory', e.target.value)}>
             <option value="">{t.obs.filterAllFactories}</option>
             {factories.map((f) => (
               <option key={f} value={f}>

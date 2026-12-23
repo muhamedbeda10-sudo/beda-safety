@@ -40,7 +40,7 @@ export function QrLabelPage() {
   return (
     <div className="space-y-4">
       <div className="no-print flex items-center justify-between">
-        <h1 className="text-xl font-bold text-slate-800">{t.label.title}</h1>
+        <h1 className="page-title">{t.label.title}</h1>
         <div className="flex gap-2">
           <button type="button" className={btnSecondary} onClick={() => window.history.back()}>
             {t.common.back}
@@ -51,13 +51,13 @@ export function QrLabelPage() {
         </div>
       </div>
       {/* On-screen reference only — never printed, so the sticker stays clean. */}
-      <div className="no-print rounded-xl border border-slate-200 bg-white p-3 text-center">
-        <p className="text-lg font-extrabold text-slate-800">{data.name}</p>
-        <p className="font-mono text-sm font-bold text-teal-700" dir="ltr">
+      <div className="no-print card text-center">
+        <p className="text-lg font-extrabold text-ink">{data.name}</p>
+        <p className="font-mono text-sm font-bold text-accent" dir="ltr">
           {data.tag_number} · {data.location}
         </p>
       </div>
-      <p className="no-print text-sm text-slate-500">{t.label.printHint}</p>
+      <p className="no-print text-sm text-mute">{t.label.printHint}</p>
 
       {/* Printed sticker: the barcode only, no other details. */}
       <div className="mx-auto flex w-[105mm] max-w-full items-center justify-center rounded-xl border-2 border-slate-900 bg-white p-6 print:rounded-none print:border-0">

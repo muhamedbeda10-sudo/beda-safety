@@ -259,7 +259,7 @@ export function EquipmentDetailPage() {
         </div>
       )}
 
-      <h2 className="text-base font-bold text-body">{t.equipment.history}</h2>
+      <h2 className="hd-title-2 text-ink">{t.equipment.history}</h2>
       {inspections.length === 0 ? (
         <EmptyState message={t.equipment.noHistory} />
       ) : (
@@ -381,7 +381,7 @@ function EditInspectionModal({
               onClick={() => setResult('ok')}
               className={`rounded-xl border-2 py-3 font-bold transition ${
                 result === 'ok'
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  ? 'border-good bg-good text-surface'
                   : 'border-edge bg-surface text-body'
               }`}
             >
@@ -392,7 +392,7 @@ function EditInspectionModal({
               onClick={() => setResult('not_ok')}
               className={`rounded-xl border-2 py-3 font-bold transition ${
                 result === 'not_ok'
-                  ? 'border-red-600 bg-red-600 text-white'
+                  ? 'border-danger bg-danger text-surface'
                   : 'border-edge bg-surface text-body'
               }`}
             >
@@ -408,7 +408,7 @@ function EditInspectionModal({
             onChange={(e) => setNote(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-xl bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
+        {err && <p className="rounded-xl bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="button" disabled={busy} onClick={() => void submit()} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}
@@ -433,7 +433,7 @@ function AnswerChips({ answers }: { answers?: InspectionRow['inspection_answers'
           key={i}
           dir="auto"
           className={`rounded-md px-1.5 py-0.5 text-xs font-semibold ${
-            a.result === 'not_ok' ? 'bg-danger/10 text-danger' : 'bg-raised text-body'
+            a.result === 'not_ok' ? 'bg-danger-tint text-danger' : 'bg-raised text-body'
           }`}
         >
           {a.result === 'not_ok' ? '✗ ' : ''}

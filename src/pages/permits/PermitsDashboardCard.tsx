@@ -62,7 +62,7 @@ export function PermitsDashboardCard() {
   return (
     <Card className="p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-xs font-bold uppercase tracking-wider text-faint">{t.permits.dashboardTitle}</p>
+        <p className="text-sm font-bold text-ink">{t.permits.dashboardTitle}</p>
         <Link to="/permits" className="text-sm font-bold text-accent">
           {t.permits.viewAll}
         </Link>

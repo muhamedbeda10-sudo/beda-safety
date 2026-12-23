@@ -101,7 +101,7 @@ export function RequestFormPage() {
           <div
             role="group"
             aria-label={t.requests.formOrientation}
-            className="inline-flex overflow-hidden rounded-lg border border-edge"
+            className="hd-segmented"
           >
             {(['landscape', 'portrait'] as const).map((o) => (
               <button
@@ -109,9 +109,6 @@ export function RequestFormPage() {
                 type="button"
                 aria-pressed={orientation === o}
                 onClick={() => chooseOrientation(o)}
-                className={`px-3 py-2 text-sm font-semibold transition-colors ${
-                  orientation === o ? 'bg-accent text-white' : 'bg-surface text-body hover:bg-raised'
-                }`}
               >
                 {o === 'landscape' ? t.requests.formLandscape : t.requests.formPortrait}
               </button>

@@ -33,6 +33,9 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  btnQuiet,
+  btnQuietDanger,
+  selectCls,
 } from '../../components/ui'
 import { RiskMatrix, RatingCell } from './RiskMatrix'
 import { RiskLangToggle } from './RiskLangToggle'
@@ -81,7 +84,7 @@ function ScorePicker({
   return (
     <Field label={label}>
       <select
-        className={inputCls}
+        className={selectCls}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       >
@@ -128,7 +131,7 @@ function LetterPicker({
               size === 'sm' ? 'h-9 min-w-9 px-1.5 text-xs' : 'h-10 px-3 text-sm'
             } ${
               on
-                ? 'border-teal-700 bg-teal-700 text-white'
+                ? 'border-brand bg-brand text-on-brand'
                 : 'border-edge bg-surface text-body hover:bg-sunken'
             }`}
           >
@@ -246,7 +249,7 @@ function RowFormModal({
       <form onSubmit={onSubmit} className="space-y-4">
         <Field label={t.risk.section} hint={t.risk.sectionRowHint}>
           <select
-            className={inputCls}
+            className={selectCls}
             value={sectionId}
             onChange={(e) => setSectionId(e.target.value)}
           >
@@ -527,7 +530,7 @@ function HazardCard({
       <div dir={lang === 'ar' ? 'rtl' : undefined}>
       <div className={`flex items-start justify-between gap-3 ${on ? '' : 'opacity-60'}`}>
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-faint">
+          <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-ink">
             {row.sort_order}
             {!on && <Badge tone="slate">{t.risk.sectionOff}</Badge>}
             {categories.map((c) => (
@@ -634,14 +637,14 @@ function HazardCard({
             {onSwitch && <OnOffSwitch on={on} busy={switching} onChange={onSwitch} />}
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+              className={btnQuiet}
               onClick={onEdit}
             >
               {t.common.edit}
             </button>
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
+              className={btnQuietDanger}
               onClick={onDelete}
             >
               {t.common.delete}
@@ -699,7 +702,7 @@ function MoveButtons({
   onMove: (dir: -1 | 1) => void
 }) {
   const cls =
-    'flex h-8 w-8 items-center justify-center rounded-lg border border-edge text-sm font-bold text-body hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-30'
+    'hd-btn hd-btn-icon'
   return (
     <span className="flex items-center gap-1" aria-busy={busy}>
       <button
@@ -747,7 +750,7 @@ function OnOffSwitch({
     >
       <span
         className={`relative h-5 w-9 shrink-0 rounded-full transition ${
-          on ? 'bg-teal-700' : 'bg-edge'
+          on ? 'bg-brand' : 'bg-edge'
         }`}
       >
         <span
@@ -1051,7 +1054,7 @@ export function RiskAssessmentPage() {
           {canEdit && !a.approved_at && (
             <button
               type="button"
-              className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+              className={btnQuiet}
               onClick={() => void approve()}
             >
               {t.risk.approve}
@@ -1065,8 +1068,8 @@ export function RiskAssessmentPage() {
         )}
       </Card>
 
-      <details className="rounded-2xl border border-hair bg-surface p-5 shadow-soft">
-        <summary className="cursor-pointer text-xs font-bold uppercase tracking-wider text-faint">
+      <details className="card">
+        <summary className="cursor-pointer text-sm font-bold text-ink">
           {t.risk.matrixTitle}
         </summary>
         <div className="mt-4">
@@ -1149,7 +1152,7 @@ export function RiskAssessmentPage() {
                       </p>
                     </div>
                     {canEdit && group.section && (
-                      <div className="flex shrink-0 flex-wrap items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         <MoveButtons
                           busy={moving}
                           canUp={sectionIndex > 0}
@@ -1163,21 +1166,21 @@ export function RiskAssessmentPage() {
                         />
                         <button
                           type="button"
-                          className="rounded-lg px-2 py-1 text-xs font-bold text-accent hover:bg-accent/10"
+                          className={btnQuiet}
                           onClick={() => setAddUnder(group.section!.id)}
                         >
                           {t.risk.addRow}
                         </button>
                         <button
                           type="button"
-                          className="rounded-lg px-2 py-1 text-xs font-bold text-accent hover:bg-accent/10"
+                          className={btnQuiet}
                           onClick={() => setEditSection(group.section)}
                         >
                           {t.common.edit}
                         </button>
                         <button
                           type="button"
-                          className="rounded-lg px-2 py-1 text-xs font-bold text-danger hover:bg-danger/10"
+                          className={btnQuietDanger}
                           onClick={() => void removeSection(group.section!)}
                         >
                           {t.common.delete}
