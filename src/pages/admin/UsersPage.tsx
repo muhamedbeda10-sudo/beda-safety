@@ -20,6 +20,7 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 import { callAdminUsers } from '../../lib/adminUsers'
@@ -126,7 +127,7 @@ function PermissionsModal({ user, onClose }: { user: Profile; onClose: () => voi
           <p className="text-sm text-mute">{t.users.permissionsHint}</p>
           {PERMISSION_GROUPS.map((group) => (
             <div key={group.key}>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-faint">
+              <p className="mb-2 text-sm font-bold text-ink">
                 {t.permissionGroups[group.key]}
               </p>
               <div className="divide-y divide-hair rounded-xl border border-hair">
@@ -137,7 +138,7 @@ function PermissionsModal({ user, onClose }: { user: Profile; onClose: () => voi
                   >
                     <input
                       type="checkbox"
-                      className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700"
+                      className="mt-0.5 h-5 w-5 shrink-0 accent-brand"
                       checked={current.has(permission)}
                       onChange={(e) => toggle(permission, e.target.checked)}
                     />
@@ -230,7 +231,7 @@ export function UsersPage() {
           </button>
         }
       />
-      <p className="rounded-xl bg-info/10 p-3 text-sm text-info">{t.users.hint}</p>
+      <p className="rounded-xl bg-info-tint p-3 text-sm text-info">{t.users.hint}</p>
 
       {data.map((user) => {
         const isSelf = user.id === me?.id
@@ -278,7 +279,8 @@ export function UsersPage() {
                 <div className="flex shrink-0 flex-col gap-2 sm:items-end">
                   {isOwner && user.role !== 'owner' && (
                     <select
-                      className={`${inputCls} w-full py-1.5 text-sm sm:w-44`}
+                      aria-label={`${t.users.role}: ${user.name}`}
+                      className={`${selectCls} sm:w-44`}
                       value={user.role}
                       onChange={(e) => void setRole(user, e.target.value)}
                     >
@@ -381,7 +383,7 @@ function AddUserModal({
     <Modal title={t.users.addUserTitle} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-lg bg-good/10 p-3 text-sm font-semibold text-good">
+          <p className="rounded-lg bg-good-tint p-3 text-sm font-semibold text-good">
             {t.users.created}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -422,7 +424,7 @@ function AddUserModal({
           </Field>
           <Field label={t.users.role}>
             <select
-              className={inputCls}
+              className={selectCls}
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
             >
@@ -434,7 +436,7 @@ function AddUserModal({
             </select>
           </Field>
           {err && (
-            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
+            <p className="rounded-lg bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
@@ -474,7 +476,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
     <Modal title={t.users.resetPasswordTitle} onClose={onClose}>
       {done ? (
         <div className="space-y-4">
-          <p className="rounded-lg bg-good/10 p-3 text-sm font-semibold text-good">
+          <p className="rounded-lg bg-good-tint p-3 text-sm font-semibold text-good">
             {t.users.passwordChanged}
           </p>
           <button type="button" className={`${btnPrimary} w-full`} onClick={onClose}>
@@ -496,7 +498,7 @@ function ResetPasswordModal({ user, onClose }: { user: Profile; onClose: () => v
             />
           </Field>
           {err && (
-            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
+            <p className="rounded-lg bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
@@ -607,7 +609,7 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
   return (
     <Modal title={`${t.users.members} — ${user.name}`} onClose={onClose}>
       <div className="space-y-4">
-        <p className="rounded-lg bg-info/10 p-3 text-sm text-info">{t.users.membersHint}</p>
+        <p className="rounded-lg bg-info-tint p-3 text-sm text-info">{t.users.membersHint}</p>
 
         {isPending ? (
           <Spinner />
@@ -679,7 +681,7 @@ function MembersModal({ user, onClose }: { user: Profile; onClose: () => void })
             />
           </Field>
           {err && (
-            <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>
+            <p className="rounded-lg bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>
           )}
           <div className="flex gap-2">
             <button
@@ -753,7 +755,7 @@ function MemberPasswordModal({
             onChange={(e) => setPassword(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
+        {err && <p className="rounded-lg bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}
@@ -808,7 +810,7 @@ function RenameUserModal({
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        {err && <p className="rounded-lg bg-danger/10 p-3 text-sm font-semibold text-danger">{err}</p>}
+        {err && <p className="rounded-lg bg-danger-tint p-3 text-sm font-semibold text-danger">{err}</p>}
         <div className="flex gap-2">
           <button type="submit" disabled={busy || !name.trim()} className={`${btnPrimary} flex-1`}>
             {busy ? t.common.saving : t.common.save}

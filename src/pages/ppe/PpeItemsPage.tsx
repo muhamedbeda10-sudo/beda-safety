@@ -13,6 +13,7 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  btnQuiet,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -78,7 +79,7 @@ function ItemFormModal({ existing, onClose }: { existing?: PpeItem; onClose: () 
         <label className="flex items-center gap-2 font-semibold text-body">
           <input
             type="checkbox"
-            className="h-5 w-5 accent-teal-700"
+            className="h-5 w-5 accent-brand"
             checked={isReturnable}
             onChange={(e) => setIsReturnable(e.target.checked)}
             disabled={!!existing}
@@ -89,7 +90,7 @@ function ItemFormModal({ existing, onClose }: { existing?: PpeItem; onClose: () 
           <label className="flex items-center gap-2 font-semibold text-body">
             <input
               type="checkbox"
-              className="h-5 w-5 accent-teal-700"
+              className="h-5 w-5 accent-brand"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
             />
@@ -259,7 +260,7 @@ function TypePrice({
         dir="ltr"
         disabled={busy}
         placeholder={shared === null ? t.ppeItems.mixedPrice : ''}
-        className="w-24 rounded-lg border border-edge bg-surface px-2 py-1 text-center font-semibold text-body focus:border-teal-600 focus:outline-none"
+        className={`${inputCls} w-24 px-2 text-center`}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onBlur={() => void save()}
@@ -312,7 +313,7 @@ export function PpeItemsPage() {
               </div>
               <button
                 type="button"
-                className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+                className={btnQuiet}
                 onClick={() => setEditItem(item)}
               >
                 {t.common.edit}

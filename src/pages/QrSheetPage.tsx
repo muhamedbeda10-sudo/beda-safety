@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
 import { FACTORIES } from '../lib/domain'
-import { Spinner, ErrorBox, EmptyState, PageHeader, inputCls, btnPrimary, btnSecondary } from '../components/ui'
+import { Spinner, ErrorBox, EmptyState, PageHeader, inputCls, btnPrimary, btnSecondary, selectCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 type Unit = {
@@ -154,7 +154,7 @@ export function QrSheetPage() {
             onChange={(e) => setSearch(e.target.value)}
           />
           <select
-            className={inputCls}
+            className={selectCls}
             aria-label={t.equipment.factory}
             value={factory}
             onChange={(e) => setFactory(e.target.value)}
@@ -167,7 +167,7 @@ export function QrSheetPage() {
             ))}
           </select>
           <select
-            className={inputCls}
+            className={selectCls}
             aria-label={t.equipment.category}
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -180,7 +180,7 @@ export function QrSheetPage() {
             ))}
           </select>
           <select
-            className={inputCls}
+            className={selectCls}
             aria-label={t.qrSheet.size}
             value={size}
             onChange={(e) => setSize(e.target.value as Size)}

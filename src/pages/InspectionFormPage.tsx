@@ -192,11 +192,11 @@ export function InspectionFormPage() {
     const pass = outcome.pass
     return (
       <div className="space-y-4">
-        <Card className={pass ? 'border-emerald-300 bg-good/10' : 'border-red-300 bg-danger/10'}>
+        <Card className={pass ? 'border-good-fill bg-good-tint' : 'border-danger-fill bg-danger-tint'}>
           <div className="flex flex-col items-center gap-2 py-4 text-center">
             <div
-              className={`flex h-16 w-16 items-center justify-center rounded-full text-white ${
-                pass ? 'bg-emerald-600' : 'bg-red-600'
+              className={`flex h-16 w-16 items-center justify-center rounded-full text-surface ${
+                pass ? 'bg-good' : 'bg-danger'
               }`}
             >
               {pass ? (
@@ -229,7 +229,7 @@ export function InspectionFormPage() {
           </Link>
           <Link
             to="/scan"
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-teal-700 px-4 py-2.5 font-bold text-accent"
+            className={btnSecondary}
           >
             {t.inspection.scanAnother}
           </Link>
@@ -252,7 +252,7 @@ export function InspectionFormPage() {
   return (
     <div className="space-y-4">
       {who && (
-        <div className="flex items-center gap-2 rounded-2xl border border-accent/20 bg-accent/10 px-4 py-2.5">
+        <div className="flex items-center gap-2 rounded-2xl border border-accent/20 bg-brand-tint px-4 py-2.5">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
             <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
           </svg>
@@ -282,7 +282,7 @@ export function InspectionFormPage() {
 
       {isChecklist ? (
         <>
-          <h2 className="text-base font-bold text-body">{t.equipment.checklistItems}</h2>
+          <h2 className="hd-title-2 text-ink">{t.equipment.checklistItems}</h2>
           <div className="space-y-3">
             {checklist.map((item, idx) => (
               <Card key={item.id} className="space-y-2">
@@ -313,16 +313,16 @@ export function InspectionFormPage() {
                     const active = answers[item.id] === val
                     const activeCls =
                       tone === 'emerald'
-                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        ? 'border-good bg-good text-surface'
                         : tone === 'red'
-                          ? 'border-red-600 bg-red-600 text-white'
-                          : 'border-slate-500 bg-slate-500 text-white'
+                          ? 'border-danger bg-danger text-surface'
+                          : 'border-body bg-body text-surface'
                     return (
                       <button
                         type="button"
                         key={val}
                         onClick={() => setAnswers((a) => ({ ...a, [item.id]: val }))}
-                        className={`rounded-xl border-2 py-2.5 text-sm font-bold transition ${
+                        className={`min-h-11 rounded-xl border-2 py-2 text-sm font-bold transition ${
                           active ? activeCls : 'border-edge bg-surface text-body'
                         }`}
                       >
@@ -347,14 +347,14 @@ export function InspectionFormPage() {
         </>
       ) : (
         <>
-          <h2 className="text-base font-bold text-body">{t.inspection.condition}</h2>
+          <h2 className="hd-title-2 text-ink">{t.inspection.condition}</h2>
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setResult('ok')}
               className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
                 result === 'ok'
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  ? 'border-good bg-good text-surface'
                   : 'border-edge bg-surface text-body'
               }`}
             >
@@ -368,7 +368,7 @@ export function InspectionFormPage() {
               onClick={() => setResult('not_ok')}
               className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
                 result === 'not_ok'
-                  ? 'border-red-600 bg-red-600 text-white'
+                  ? 'border-danger bg-danger text-surface'
                   : 'border-edge bg-surface text-body'
               }`}
             >

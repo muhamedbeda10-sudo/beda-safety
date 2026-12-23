@@ -15,6 +15,8 @@ import {
   Field,
   inputCls,
   btnPrimary,
+  btnQuiet,
+  btnQuietDanger,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -94,7 +96,7 @@ function UpdateFormModal({ existing, onClose }: { existing?: AppUpdate; onClose:
         <label className="flex items-center gap-2 font-semibold text-body">
           <input
             type="checkbox"
-            className="h-5 w-5 accent-teal-700"
+            className="h-5 w-5 accent-brand"
             checked={isPublished}
             onChange={(e) => setIsPublished(e.target.checked)}
           />
@@ -171,14 +173,14 @@ export function UpdatesPage() {
                 {!u.is_published && <Badge tone="amber">{t.updates.draft}</Badge>}
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-accent hover:bg-accent/10"
+                  className={btnQuiet}
                   onClick={() => setEditTarget(u)}
                 >
                   {t.common.edit}
                 </button>
                 <button
                   type="button"
-                  className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
+                  className={btnQuietDanger}
                   onClick={() => void remove(u)}
                 >
                   {t.common.delete}

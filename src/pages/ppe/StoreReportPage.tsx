@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type { PpeIssueLogRow } from '../../lib/domain'
 import { todayRiyadh, riyadhDayRangeUtc, formatDateOnly } from '../../lib/format'
-import { Card, Spinner, ErrorBox, EmptyState, btnPrimary, inputCls } from '../../components/ui'
+import { Card, Spinner, ErrorBox, EmptyState, btnPrimary, inputCls, selectCls, tableCls, btnSecondary } from '../../components/ui'
 import { Logo } from '../../components/Logo'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -100,7 +100,7 @@ export function StoreReportPage() {
     <div className="space-y-4">
       <div className="no-print space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink">
+          <h1 className="page-title">
             {t.storeReport.title}
           </h1>
           <button type="button" className={btnPrimary} onClick={() => window.print()}>
@@ -114,7 +114,7 @@ export function StoreReportPage() {
               key={k}
               type="button"
               onClick={() => setRange(k)}
-              className="rounded-xl bg-surface px-3 py-1.5 text-sm font-bold text-body ring-1 ring-edge hover:text-accent"
+              className={btnSecondary}
             >
               {t.storeReport.range[k]}
             </button>
@@ -140,7 +140,7 @@ export function StoreReportPage() {
             <span className="mb-1.5 block text-xs font-semibold text-body">
               {t.dailyReport.factory}
             </span>
-            <select className={inputCls} value={factory} onChange={(e) => setFactory(e.target.value)}>
+            <select className={selectCls} value={factory} onChange={(e) => setFactory(e.target.value)}>
               <option value={ALL}>{t.dailyReport.allFactories}</option>
               {factories.map((f) => (
                 <option key={f} value={f}>{f}</option>
@@ -151,7 +151,7 @@ export function StoreReportPage() {
             <span className="mb-1.5 block text-xs font-semibold text-body">
               {t.ppeItems.category}
             </span>
-            <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <select className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
               <option value={ALL}>{t.common.all}</option>
               {categories.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -161,7 +161,7 @@ export function StoreReportPage() {
         </div>
       </div>
 
-      <div className="hidden items-center justify-between border-b-2 border-slate-800 pb-3 print:flex">
+      <div className="hidden items-center justify-between border-b-2 border-ink pb-3 print:flex">
         <Logo className="text-2xl" />
         <div className="text-left">
           <p className="font-bold text-ink">{t.storeReport.title}</p>
@@ -191,7 +191,7 @@ export function StoreReportPage() {
       </div>
 
       {!priced && rows.length > 0 && (
-        <p className="rounded-xl bg-warn/10 p-3 text-sm font-semibold text-warn">
+        <p className="rounded-xl bg-warn-tint p-3 text-sm font-semibold text-warn">
           {t.storeReport.noPrices}
         </p>
       )}
@@ -223,36 +223,36 @@ export function StoreReportPage() {
           </div>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-body">{t.storeReport.log}</h2>
+            <h2 className="hd-title-2 text-ink">{t.storeReport.log}</h2>
             <Card className="overflow-x-auto p-0">
-              <table className="w-full text-sm">
+              <table className={tableCls}>
                 <thead>
-                  <tr className="border-b border-edge bg-sunken text-body">
-                    <th className="px-3 py-2.5 text-start font-bold">{t.common.date}</th>
-                    <th className="px-3 py-2.5 text-start font-bold">{t.issue.employee}</th>
-                    <th className="px-3 py-2.5 text-start font-bold">{t.dailyReport.colFactory}</th>
-                    <th className="px-3 py-2.5 text-start font-bold">{t.stock.item}</th>
-                    <th className="px-3 py-2.5 text-center font-bold">{t.common.quantity}</th>
-                    <th className="px-3 py-2.5 text-center font-bold">{t.storeReport.cost}</th>
+                  <tr>
+                    <th>{t.common.date}</th>
+                    <th>{t.issue.employee}</th>
+                    <th>{t.dailyReport.colFactory}</th>
+                    <th>{t.stock.item}</th>
+                    <th data-kind="number">{t.common.quantity}</th>
+                    <th data-kind="number">{t.storeReport.cost}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <tr key={r.line_id} className="border-b border-hair last:border-0">
-                      <td className="whitespace-nowrap px-3 py-2 text-body" dir="ltr">
+                    <tr key={r.line_id}>
+                      <td data-kind="date" dir="ltr">
                         {r.issued_at ? formatDateOnly(r.issued_at.slice(0, 10)) : '—'}
                       </td>
-                      <td className="px-3 py-2 font-semibold text-ink">{r.employee_name}</td>
-                      <td className="px-3 py-2 text-body">{r.factory || '—'}</td>
-                      <td className="px-3 py-2 text-body">
+                      <td className="font-semibold text-ink">{r.employee_name}</td>
+                      <td>{r.factory || '—'}</td>
+                      <td>
                         {r.item_name}
                         {r.type_name && <span className="text-mute"> — {r.type_name}</span>}
                         {r.size_label && r.size_label !== 'One size' && (
                           <span className="ms-1 text-xs text-faint">({r.size_label})</span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-center font-bold text-ink">{r.qty}</td>
-                      <td className="px-3 py-2 text-center text-body" dir="ltr">
+                      <td data-kind="number" className="font-bold text-ink">{r.qty}</td>
+                      <td data-kind="number" dir="ltr">
                         {Number(r.line_cost ?? 0) > 0 ? money(Number(r.line_cost)) : '—'}
                       </td>
                     </tr>
@@ -284,30 +284,30 @@ function TotalsTable({
   const shown = rows.slice(0, limit)
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-bold text-body">{title}</h2>
+      <h2 className="hd-title-2 text-ink">{title}</h2>
       <Card className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
+        <table className={tableCls}>
           <thead>
-            <tr className="border-b border-edge bg-sunken text-body">
-              <th className="px-3 py-2.5 text-start font-bold">{nameHeader}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.common.quantity}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.storeReport.cost}</th>
+            <tr>
+              <th>{nameHeader}</th>
+              <th data-kind="number">{t.common.quantity}</th>
+              <th data-kind="number">{t.storeReport.cost}</th>
             </tr>
           </thead>
           <tbody>
             {shown.map(([name, v]) => (
               <tr key={name} className="border-b border-hair">
-                <td className="px-3 py-2 font-semibold text-ink">{name}</td>
-                <td className="px-3 py-2 text-center text-body">{v.qty}</td>
-                <td className="px-3 py-2 text-center font-bold text-ink" dir="ltr">
+                <td className="font-semibold text-ink">{name}</td>
+                <td data-kind="number">{v.qty}</td>
+                <td data-kind="number" className="font-bold text-ink" dir="ltr">
                   {v.cost > 0 ? money(v.cost) : '—'}
                 </td>
               </tr>
             ))}
             <tr className="bg-sunken font-extrabold text-ink">
-              <td className="px-3 py-2.5">{t.storeReport.total}</td>
-              <td className="px-3 py-2.5 text-center">{totalQty}</td>
-              <td className="px-3 py-2.5 text-center" dir="ltr">
+              <td>{t.storeReport.total}</td>
+              <td data-kind="number">{totalQty}</td>
+              <td data-kind="number" dir="ltr">
                 {totalCost > 0 ? money(totalCost) : '—'}
               </td>
             </tr>
@@ -317,7 +317,7 @@ function TotalsTable({
       {rows.length > shown.length && (
         <button
           type="button"
-          className="no-print w-full rounded-xl bg-surface py-2.5 text-sm font-bold text-accent ring-1 ring-edge"
+          className={`${btnSecondary} no-print w-full`}
           onClick={() => setLimit((n) => n + 25)}
         >
           {t.employees.showMore} ({rows.length - shown.length})
@@ -361,7 +361,7 @@ function TypeComparison({ rows }: { rows: PpeIssueLogRow[] }) {
 
   return (
     <section className="space-y-2">
-      <h2 className="text-base font-bold text-body">{t.storeReport.comparison}</h2>
+      <h2 className="hd-title-2 text-ink">{t.storeReport.comparison}</h2>
       <p className="text-xs text-mute">{t.storeReport.comparisonHint}</p>
       {families.map((f) => (
         <Card key={f.item} className="overflow-x-auto">
@@ -371,15 +371,15 @@ function TypeComparison({ rows }: { rows: PpeIssueLogRow[] }) {
               — {f.qty} {t.stock.piecesSuffix}, {money(f.cost)}
             </span>
           </p>
-          <table className="w-full text-sm">
+          <table className={tableCls}>
             <thead>
               <tr className="border-b border-edge text-body">
-                <th className="px-2 py-2 text-start font-bold">{t.requests.type}</th>
-                <th className="px-2 py-2 text-center font-bold">{t.requests.price}</th>
-                <th className="px-2 py-2 text-center font-bold">{t.common.quantity}</th>
-                <th className="px-2 py-2 text-center font-bold">{t.storeReport.cost}</th>
-                <th className="px-2 py-2 text-center font-bold">{t.storeReport.ifAll}</th>
-                <th className="px-2 py-2 text-center font-bold">{t.storeReport.difference}</th>
+                <th>{t.requests.type}</th>
+                <th data-kind="number">{t.requests.price}</th>
+                <th data-kind="number">{t.common.quantity}</th>
+                <th data-kind="number">{t.storeReport.cost}</th>
+                <th data-kind="number">{t.storeReport.ifAll}</th>
+                <th data-kind="number">{t.storeReport.difference}</th>
               </tr>
             </thead>
             <tbody>
@@ -387,20 +387,21 @@ function TypeComparison({ rows }: { rows: PpeIssueLogRow[] }) {
                 const ifAll = f.qty * x.price
                 const diff = ifAll - f.cost
                 return (
-                  <tr key={x.type} className="border-b border-hair last:border-0">
-                    <td className="px-2 py-2 font-semibold text-ink">{x.type}</td>
-                    <td className="px-2 py-2 text-center text-body" dir="ltr">
+                  <tr key={x.type}>
+                    <td className="font-semibold text-ink">{x.type}</td>
+                    <td data-kind="number" dir="ltr">
                       {x.price > 0 ? money(x.price) : '—'}
                     </td>
-                    <td className="px-2 py-2 text-center text-body">{x.qty}</td>
-                    <td className="px-2 py-2 text-center text-body" dir="ltr">
+                    <td data-kind="number">{x.qty}</td>
+                    <td data-kind="number" dir="ltr">
                       {money(x.cost)}
                     </td>
-                    <td className="px-2 py-2 text-center font-bold text-ink" dir="ltr">
+                    <td data-kind="number" className="font-bold text-ink" dir="ltr">
                       {x.price > 0 ? money(ifAll) : '—'}
                     </td>
                     <td
-                      className={`px-2 py-2 text-center font-extrabold ${
+                      data-kind="number"
+                      className={`font-extrabold ${
                         diff < 0 ? 'text-good' : diff > 0 ? 'text-danger' : 'text-faint'
                       }`}
                       dir="ltr"
@@ -444,8 +445,8 @@ function GroupCard({
                   {useCost ? money(v.cost) : v.qty}
                 </span>
               </div>
-              <div className="h-2.5 overflow-hidden rounded-full bg-raised">
-                <div className="h-full rounded-full bg-teal-600" style={{ width: `${pct}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-hair">
+                <div className="h-full rounded-full bg-brand" style={{ width: `${pct}%` }} />
               </div>
             </div>
           )

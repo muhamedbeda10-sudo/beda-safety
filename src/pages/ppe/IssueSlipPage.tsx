@@ -62,7 +62,7 @@ export function IssueSlipPage() {
   return (
     <div className="space-y-4">
       <div className="no-print flex items-center justify-between">
-        <p className="font-bold text-emerald-700">{t.issue.success}</p>
+        <p className="font-bold text-good">{t.issue.success}</p>
         <div className="flex gap-2">
           <Link to="/store/issue" className={btnSecondary}>
             {t.issue.title}
@@ -73,7 +73,7 @@ export function IssueSlipPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border-2 border-slate-800 bg-white p-6 print:rounded-none print:border">
+      <div className="rounded-xl border-2 border-slate-800 bg-white p-6 text-slate-900 print:rounded-none print:border">
         <h1 className="text-center text-xl font-extrabold text-slate-900">{t.issue.slip.title}</h1>
 
         <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 border-y border-slate-300 py-3 text-sm">

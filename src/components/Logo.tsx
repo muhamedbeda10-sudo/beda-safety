@@ -20,7 +20,7 @@ export function Logo({
     <span dir="ltr" className={`inline-flex flex-col leading-none ${className}`} style={{ fontFamily: LOGO_FONT }}>
       <span className="font-extrabold tracking-tight">
         <span className={onDark ? 'text-white' : 'text-accent'}>LINK</span>
-        <span className="text-brand-red">MISR</span>
+        <span className="text-logo-red">MISR</span>
       </span>
       {showTagline && (
         <span

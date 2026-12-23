@@ -17,6 +17,7 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  selectCls,
 } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -154,13 +155,13 @@ export function EquipmentListPage() {
           )}
         </div>
         <div className="grid grid-cols-2 gap-2.5">
-          <select className={inputCls} value={factoryFilter} onChange={(e) => setParam('factory', e.target.value)}>
+          <select aria-label={t.equipment.factory} className={selectCls} value={factoryFilter} onChange={(e) => setParam('factory', e.target.value)}>
             <option value="">{t.equipment.factory}: {t.common.all}</option>
             {FACTORIES.map((f) => (
               <option key={f} value={f}>{f}</option>
             ))}
           </select>
-          <select className={inputCls} value={statusFilter} onChange={(e) => setParam('status', e.target.value)}>
+          <select aria-label={t.equipment.filterStatus} className={selectCls} value={statusFilter} onChange={(e) => setParam('status', e.target.value)}>
             <option value="">{t.equipment.filterStatus}: {t.common.all}</option>
             {(['overdue', 'due_today', 'due_soon', 'ok'] as const).map((st) => (
               <option key={st} value={st}>{t.dueStatus[st]}</option>
@@ -194,7 +195,7 @@ export function EquipmentListPage() {
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${overdue ? 'bg-danger/10 text-danger' : 'bg-accent/10 text-accent'}`}>
+                    <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${overdue ? 'bg-danger-tint text-danger' : 'bg-brand-tint text-accent'}`}>
                       <svg viewBox="0 0 24 24" {...s} className="h-6 w-6">
                         <path d="M3 8l9-5 9 5v8l-9 5-9-5V8Zm9 5 9-5M12 13 3 8m9 5v8" />
                       </svg>

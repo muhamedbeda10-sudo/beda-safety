@@ -16,6 +16,8 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  selectCls,
+  tableCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -111,7 +113,7 @@ function MovementModal({
         <Field label={t.stock.variant}>
           <select
             required
-            className={inputCls}
+            className={selectCls}
             value={variantId}
             onChange={(e) => setVariantId(e.target.value)}
           >
@@ -177,8 +179,9 @@ function MinCell({ level }: { level: StockLevel }) {
       min="0"
       step="1"
       dir="ltr"
+      aria-label={`${t.stock.minStock}: ${label(level)}`}
       disabled={busy}
-      className="w-16 rounded-lg border border-edge bg-surface px-2 py-1 text-center text-sm font-semibold text-body focus:border-teal-600 focus:outline-none"
+      className={`${inputCls} w-16 px-2 text-center`}
       value={value}
       onChange={(e) => setValue(e.target.value)}
       onBlur={() => void save()}
@@ -245,7 +248,7 @@ export function StockPage() {
       />
 
       {low.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-warn/10 p-4">
+        <div className="rounded-2xl bg-warn-tint p-4">
           <p className="font-bold text-warn">
             ⚠ {t.stock.lowAlarm.replace('{n}', String(low.length))}
           </p>
@@ -260,7 +263,7 @@ export function StockPage() {
       )}
 
       {canStock && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <button type="button" className={btnPrimary} onClick={() => setModal('in')}>
             {t.stock.stockIn}
           </button>
@@ -277,7 +280,7 @@ export function StockPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select aria-label={t.ppeItems.category} className={selectCls} value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value={ALL}>{t.common.all}</option>
           {categories.map((c) => (
             <option key={c} value={c}>
@@ -287,36 +290,35 @@ export function StockPage() {
         </select>
         <button
           type="button"
+          aria-pressed={lowOnly}
           onClick={() => setLowOnly((v) => !v)}
-          className={`rounded-xl px-4 py-2.5 text-sm font-bold transition ${
-            lowOnly ? 'bg-amber-500 text-white' : 'bg-surface text-body ring-1 ring-edge'
-          }`}
+          className={btnSecondary}
         >
           {t.stock.belowMin} ({low.length})
         </button>
       </div>
 
       <Card className="overflow-x-auto p-0">
-        <table className="w-full text-sm">
+        <table className={tableCls}>
           <thead>
-            <tr className="border-b border-edge bg-sunken text-start text-body">
-              <th className="px-3 py-2.5 text-start font-bold">{t.stock.item}</th>
-              <th className="px-3 py-2.5 text-start font-bold">{t.requests.type}</th>
-              <th className="px-3 py-2.5 text-start font-bold">{t.stock.size}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.stock.onHand}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.stock.reserved}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.stock.available}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.stock.minStock}</th>
-              <th className="px-3 py-2.5 text-center font-bold">{t.requests.price}</th>
+            <tr>
+              <th>{t.stock.item}</th>
+              <th>{t.requests.type}</th>
+              <th>{t.stock.size}</th>
+              <th data-kind="number">{t.stock.onHand}</th>
+              <th data-kind="number">{t.stock.reserved}</th>
+              <th data-kind="number">{t.stock.available}</th>
+              <th data-kind="number">{t.stock.minStock}</th>
+              <th data-kind="number">{t.requests.price}</th>
             </tr>
           </thead>
           <tbody>
             {shown.map((l) => (
               <tr
                 key={l.variant_id}
-                className={`border-b border-hair last:border-0 ${l.below_min ? 'bg-warn/10' : ''}`}
+                data-tone={l.below_min ? 'warning' : undefined}
               >
-                <td className="px-3 py-2 font-semibold text-ink">
+                <td className="font-semibold text-ink">
                   {l.item_name}
                   {l.below_min && (
                     <span className="ms-2">
@@ -324,27 +326,28 @@ export function StockPage() {
                     </span>
                   )}
                 </td>
-                <td className="px-3 py-2 text-body">{l.type_name || '—'}</td>
-                <td className="px-3 py-2 text-mute">
+                <td>{l.type_name || '—'}</td>
+                <td className="text-mute">
                   {l.size_label === 'One size' ? '—' : l.size_label}
                 </td>
-                <td className="px-3 py-2 text-center font-extrabold text-ink">
+                <td data-kind="number" className="font-extrabold text-ink">
                   {l.current_qty}
                 </td>
-                <td className="px-3 py-2 text-center text-mute">
+                <td data-kind="number" className="text-mute">
                   {l.reserved_qty ? l.reserved_qty : '—'}
                 </td>
                 <td
-                  className={`px-3 py-2 text-center font-extrabold ${
+                  data-kind="number"
+                  className={`font-extrabold ${
                     l.below_min ? 'text-warn' : 'text-accent'
                   }`}
                 >
                   {l.available_qty}
                 </td>
-                <td className="px-3 py-2 text-center">
+                <td data-kind="number">
                   {canCatalogue ? <MinCell level={l} /> : (l.min_stock ?? 0)}
                 </td>
-                <td className="px-3 py-2 text-center text-body" dir="ltr">
+                <td data-kind="number" dir="ltr">
                   {Number(l.unit_price ?? 0) > 0 ? Number(l.unit_price).toFixed(2) : '—'}
                 </td>
               </tr>
@@ -360,7 +363,7 @@ export function StockPage() {
         </p>
       )}
 
-      <h2 className="text-base font-bold text-body">{t.stock.movements}</h2>
+      <h2 className="hd-title-2 text-ink">{t.stock.movements}</h2>
       <Card className="divide-y divide-hair p-0">
         {data.movements.length === 0 && (
           <p className="p-4 text-sm text-faint">{t.common.noData}</p>

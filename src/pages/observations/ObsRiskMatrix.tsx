@@ -46,7 +46,7 @@ export function ObsRiskMatrix({
               const selected = likelihood === l && severity === s
               const cls = `flex h-12 items-center justify-center rounded-xl text-sm font-extrabold tabular-nums transition ${OBS_LEVEL_CLASS[lv]} ${
                 selected
-                  ? 'ring-4 ring-teal-600 ring-offset-2 ring-offset-surface dark:ring-teal-400'
+                  ? 'ring-4 ring-brand ring-offset-2 ring-offset-surface'
                   : onChange
                     ? 'opacity-70 hover:opacity-100'
                     : 'opacity-45'

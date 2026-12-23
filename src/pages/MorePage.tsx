@@ -75,7 +75,7 @@ export function MorePage() {
             to={l.to}
             className="flex items-center gap-3.5 px-4 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken"
           >
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-accent">
               {l.icon}
             </span>
             <span className="min-w-0 flex-1">

@@ -24,7 +24,7 @@ import {
   generateQrCode,
 } from '../lib/domain'
 import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdaysOnOrAfter, weekdayOf } from '../lib/format'
-import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner } from './ui'
+import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner, selectCls } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 interface Props {
@@ -409,7 +409,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
 
           <Field label={t.equipment.category}>
             <select
-              className={inputCls}
+              className={selectCls}
               value={category}
               onChange={(e) => onCategoryChange(e.target.value as EquipmentCategory)}
             >
@@ -426,7 +426,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t.equipment.extType}>
                   <select
-                    className={inputCls}
+                    className={selectCls}
                     value={extType}
                     onChange={(e) => setExtType(e.target.value)}
                   >
@@ -472,7 +472,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
             <div className="grid grid-cols-2 gap-3">
               <Field label={t.equipment.wireType}>
                 <select
-                  className={inputCls}
+                  className={selectCls}
                   value={extType}
                   onChange={(e) => onWireTypeChange(e.target.value as WireType)}
                 >
@@ -544,7 +544,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
           <Field label={t.equipment.factory}>
             <select
               required
-              className={inputCls}
+              className={selectCls}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
             >
@@ -567,7 +567,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
 
           <Field label={t.equipment.frequencyLabel}>
             <select
-              className={inputCls}
+              className={selectCls}
               value={frequency}
               onChange={(e) => setFrequency(e.target.value as Frequency)}
             >
@@ -585,7 +585,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               hint={frequency === 'biweekly' ? t.equipment.biweeklyHint : undefined}
             >
               <select
-                className={inputCls}
+                className={selectCls}
                 value={weekday}
                 onChange={(e) => setWeekday(Number(e.target.value))}
               >
@@ -615,7 +615,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                       }
                       className={`h-9 rounded-lg border-2 text-sm font-bold transition active:scale-95 ${
                         on
-                          ? 'border-teal-700 bg-teal-700 text-white'
+                          ? 'border-brand bg-brand text-on-brand'
                           : 'border-edge bg-surface text-body hover:bg-sunken'
                       }`}
                     >
@@ -661,7 +661,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                   onClick={() => setMode(m)}
                   className={`rounded-xl border-2 p-3 text-start transition ${
                     mode === m
-                      ? 'border-teal-700 bg-accent/10'
+                      ? 'border-brand bg-brand-tint'
                       : 'border-edge bg-surface hover:border-edge'
                   }`}
                 >
@@ -701,7 +701,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                       type="button"
                       aria-label={t.common.delete}
                       onClick={() => removeCheck(i)}
-                      className="shrink-0 rounded p-1.5 text-danger hover:bg-danger/10"
+                      className="shrink-0 rounded p-1.5 text-danger hover:bg-danger-tint"
                     >
                       ✕
                     </button>

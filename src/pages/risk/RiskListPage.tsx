@@ -18,6 +18,7 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
+  btnQuietDanger,
 } from '../../components/ui'
 import { RiskMatrix } from './RiskMatrix'
 import { RiskLangToggle } from './RiskLangToggle'
@@ -229,7 +230,7 @@ export function RiskListPage() {
                     {canEdit && (
                       <button
                         type="button"
-                        className="rounded-lg px-2 py-1 text-sm font-bold text-danger hover:bg-danger/10"
+                        className={btnQuietDanger}
                         onClick={() => void remove(a)}
                       >
                         {t.common.delete}

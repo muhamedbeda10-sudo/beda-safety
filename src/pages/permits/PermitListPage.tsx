@@ -26,6 +26,7 @@ import {
   btnPrimary,
   btnSecondary,
   inputCls,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -210,7 +211,7 @@ export function PermitListPage() {
           onChange={(e) => setParam('q', e.target.value)}
         />
         <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-          <select aria-label={t.permits.status} className={inputCls} value={state} onChange={(e) => setParam('state', e.target.value)}>
+          <select aria-label={t.permits.status} className={selectCls} value={state} onChange={(e) => setParam('state', e.target.value)}>
             <option value="">{t.permits.allStates}</option>
             {STATES.map((s) => (
               <option key={s} value={s}>
@@ -218,7 +219,7 @@ export function PermitListPage() {
               </option>
             ))}
           </select>
-          <select aria-label={t.permits.types} className={inputCls} value={type} onChange={(e) => setParam('type', e.target.value)}>
+          <select aria-label={t.permits.types} className={selectCls} value={type} onChange={(e) => setParam('type', e.target.value)}>
             <option value="">{t.permits.allTypes}</option>
             {PERMIT_TYPES.map((x) => (
               <option key={x} value={x}>
@@ -226,7 +227,7 @@ export function PermitListPage() {
               </option>
             ))}
           </select>
-          <select aria-label={t.obs.factory} className={inputCls} value={factory} onChange={(e) => setParam('factory', e.target.value)}>
+          <select aria-label={t.obs.factory} className={selectCls} value={factory} onChange={(e) => setParam('factory', e.target.value)}>
             <option value="">{t.obs.filterAllFactories}</option>
             {factories.map((f) => (
               <option key={f} value={f}>

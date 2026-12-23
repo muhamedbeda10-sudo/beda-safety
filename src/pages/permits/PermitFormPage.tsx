@@ -24,6 +24,7 @@ import {
   btnPrimary,
   btnSecondary,
   inputCls,
+  selectCls,
 } from '../../components/ui'
 import { t, dbErrorMessage } from '../../i18n/ar'
 
@@ -311,12 +312,12 @@ export function PermitFormPage() {
                 <label
                   key={x}
                   className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 text-sm font-semibold ${
-                    on ? 'border-accent bg-accent/10 text-ink' : 'border-edge bg-surface text-body'
+                    on ? 'border-accent bg-brand-tint text-ink' : 'border-edge bg-surface text-body'
                   } ${readOnly ? 'cursor-default opacity-80' : ''}`}
                 >
                   <input
                     type="checkbox"
-                    className="h-5 w-5 accent-teal-700"
+                    className="h-5 w-5 accent-brand"
                     checked={on}
                     onChange={() => toggleType(x)}
                     {...ro}
@@ -333,7 +334,7 @@ export function PermitFormPage() {
             <input type="date" required className={inputCls} value={form.issued_on} onChange={(e) => set('issued_on', e.target.value)} {...ro} />
           </Field>
           <Field label={t.obs.factory}>
-            <select className={inputCls} value={form.factory} onChange={(e) => set('factory', e.target.value)} {...ro}>
+            <select className={selectCls} value={form.factory} onChange={(e) => set('factory', e.target.value)} {...ro}>
               {[...FACTORIES, ...((FACTORIES as readonly string[]).includes(form.factory) || !form.factory ? [] : [form.factory])].map((f) => (
                 <option key={f} value={f}>
                   {f}
