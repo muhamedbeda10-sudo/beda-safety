@@ -29,13 +29,14 @@ interface Group {
   rest: { label: string; to: string }
 }
 
+/** The newest rejection first: it is the one nobody has seen yet. */
 async function wiresOut(): Promise<Item[]> {
   const { data, error } = await supabase
     .from('equipment')
     .select('id, tag_number, location, out_of_service_at, out_of_service_reason')
     .eq('is_active', true)
     .not('out_of_service_at', 'is', null)
-    .order('out_of_service_at')
+    .order('out_of_service_at', { ascending: false })
   if (error) throw error
   return (data ?? []).map((w) => ({
     key: 'wire' + w.id,
@@ -94,7 +95,9 @@ async function assessments(me: string, approves: boolean, writes: boolean): Prom
     .is('approved_at', null)
     .order('submitted_at')
   if (error) throw error
-  return (data ?? []).flatMap((a): Item[] => {
+  // what came back to the writer goes before what others sent
+  const returnedFirst = (data ?? []).sort((a, b) => Number(!!a.submitted_at) - Number(!!b.submitted_at))
+  return returnedFirst.flatMap((a): Item[] => {
     const mine = wroteRisk(a, me)
     if (a.submitted_at) {
       if (!approves || mine) return []
@@ -141,11 +144,18 @@ export function NeedsALook() {
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['needs-a-look', me, today, inspections, permits, observations, approves, writes],
     queryFn: async () => {
+      // one list that does not load, after a second try, must not hide the others
+      let failed: unknown = null
+      const orNone = (list: () => Promise<Item[]>) =>
+        list().catch(list).catch((e: unknown): Item[] => {
+          failed = e
+          return []
+        })
       const [wires, open, late, risk] = await Promise.all([
-        inspections ? wiresOut() : [],
-        permits ? permitsLeftOpen() : [],
-        observations ? lateObservations(today) : [],
-        approves || writes ? assessments(me, approves, writes) : [],
+        inspections ? orNone(wiresOut) : [],
+        permits ? orNone(permitsLeftOpen) : [],
+        observations ? orNone(() => lateObservations(today)) : [],
+        approves || writes ? orNone(() => assessments(me, approves, writes)) : [],
       ])
       const groups: Group[] = [
         { items: wires, rest: { label: t.look.moreWires, to: '/equipment?status=out_of_service' } },
@@ -154,7 +164,7 @@ export function NeedsALook() {
         { items: late, rest: { label: '', to: '/observations' } },
         { items: risk, rest: { label: t.look.moreRisk, to: '/risk' } },
       ]
-      return groups.filter((g) => g.items.length > 0)
+      return { groups: groups.filter((g) => g.items.length > 0), failed }
     },
     // it is a list of what is waiting now: read again on every visit
     staleTime: 0,
@@ -166,51 +176,62 @@ export function NeedsALook() {
   if (error && !data) {
     return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
   }
+  const { groups, failed } = data
 
   return (
     <section>
       <SectionTitle>{t.look.title}</SectionTitle>
-      <Card className="p-0">
-        {data.length === 0 ? (
-          <p className="px-4 py-3 text-sm font-semibold text-mute">{t.look.nothing}</p>
-        ) : (
-          <ul className="divide-y divide-hair">
-            {data.map((g) => (
-              <Fragment key={g.rest.to}>
-                {g.items.slice(0, SHOWN).map((x) => (
-                  <li key={x.key}>
-                    <Link
-                      to={x.to}
-                      className="flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-sunken"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-ink">{x.title}</p>
-                        {x.note && (
-                          <p className="line-clamp-2 text-sm text-body">
-                            <bdi>{x.note}</bdi>
-                          </p>
-                        )}
-                        <p className="text-sm text-mute">{x.detail}</p>
-                      </div>
-                      <Badge tone={x.tone}>{x.tone === 'red' ? t.look.now : t.look.waiting}</Badge>
-                    </Link>
-                  </li>
-                ))}
-                {g.items.length > SHOWN && (
-                  <li>
-                    <Link
-                      to={g.rest.to}
-                      className="flex min-h-14 items-center px-4 py-3 font-bold text-accent hover:bg-sunken"
-                    >
-                      {g.items.length - SHOWN} {g.rest.label}
-                    </Link>
-                  </li>
-                )}
-              </Fragment>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {failed !== null && (
+        <div className="mb-3">
+          <ErrorBox
+            message={`${t.look.notAll} ${dbErrorMessage(failed)}`}
+            onRetry={() => void refetch()}
+          />
+        </div>
+      )}
+      {(groups.length > 0 || failed === null) && (
+        <Card className="p-0">
+          {groups.length === 0 ? (
+            <p className="px-4 py-3 text-sm font-semibold text-mute">{t.look.nothing}</p>
+          ) : (
+            <ul className="divide-y divide-hair">
+              {groups.map((g) => (
+                <Fragment key={g.rest.to}>
+                  {g.items.slice(0, SHOWN).map((x) => (
+                    <li key={x.key}>
+                      <Link
+                        to={x.to}
+                        className="flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-sunken"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-ink">{x.title}</p>
+                          {x.note && (
+                            <p className="line-clamp-2 text-sm text-body">
+                              <bdi>{x.note}</bdi>
+                            </p>
+                          )}
+                          <p className="text-sm text-mute">{x.detail}</p>
+                        </div>
+                        <Badge tone={x.tone}>{x.tone === 'red' ? t.look.now : t.look.waiting}</Badge>
+                      </Link>
+                    </li>
+                  ))}
+                  {g.items.length > SHOWN && (
+                    <li>
+                      <Link
+                        to={g.rest.to}
+                        className="flex min-h-14 items-center px-4 py-3 font-bold text-accent hover:bg-sunken"
+                      >
+                        {t.look.more}: {g.items.length - SHOWN} {g.rest.label}
+                      </Link>
+                    </li>
+                  )}
+                </Fragment>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
     </section>
   )
 }

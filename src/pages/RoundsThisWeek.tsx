@@ -67,6 +67,7 @@ async function fetchRounds(today: string): Promise<Row[]> {
  * Done, of what was expected: a daily round counts for today, any other for the
  * week from Saturday to Friday. A unit is expected when it was checked in that
  * time or falls due in it, so a holiday or a check every month is not a miss.
+ * A unit whose date has passed is not done, even when it was checked on Saturday.
  * On a holiday no daily round is expected, whatever date the unit still carries.
  * `lastCheck` holds each unit's newest check of this week.
  */
@@ -81,7 +82,10 @@ export function buildRounds(
   for (const u of units) {
     const daily = u.frequency === 'daily'
     const last = lastCheck.get(u.id)
-    const done = daily ? last === today : last !== undefined
+    // checked this week, then due again and missed, is late and not done;
+    // a wire rejected this week was checked, whatever its date
+    const late = u.next_due_date < today && !u.out_of_service_at
+    const done = daily ? last === today : last !== undefined && !late
     // a rejected wire waits for a manager, not for its round
     if (!done && (u.out_of_service_at || u.next_due_date > (daily ? today : friday))) continue
     if (!done && daily && holiday) continue
