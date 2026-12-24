@@ -232,6 +232,35 @@ export const t = {
 
   weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
 
+  look: {
+    title: 'Needs a look',
+    nothing: 'Nothing is waiting for you',
+    now: 'Now',
+    waiting: 'Waiting for you',
+    notAll: 'Part of this list did not load.',
+    more: 'More',
+    moreWires: 'rejected wire(s)',
+    morePermits: 'permit(s) still open',
+    moreRisk: 'risk assessment(s)',
+    wire: 'Rejected wire',
+    permit: 'Permit still open:',
+    ended: 'ended',
+    observations: 'Observations past their date',
+    oldest: 'The oldest was due',
+    approve: 'Risk assessment to approve',
+    sent: 'Sent',
+    returned: 'Risk assessment returned to you',
+  },
+
+  rounds: {
+    title: 'Rounds this week',
+    hint: 'done of expected',
+    round: 'Round',
+    today: 'today',
+    week: 'this week',
+    leftIn: 'left in',
+  },
+
   outOfService: {
     badge: 'Out of service',
     title: 'Do not use this wire',

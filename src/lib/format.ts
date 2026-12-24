@@ -143,3 +143,8 @@ export function riyadhLocalInput(iso: string): string {
 export function riyadhLocalToIso(local: string): string {
   return new Date(`${local}:00+03:00`).toISOString()
 }
+
+/** The Saturday on or before a date: the plant's week runs Saturday to Friday. */
+export function saturdayOf(date: string): string {
+  return datePlusDays(date, -((weekdayOf(date) - 6 + 7) % 7))
+}
