@@ -297,9 +297,8 @@ export const t = {
     pass: 'Pass',
     fail: 'Fail',
     qrCode: 'QR code',
-    deactivateConfirm: 'Deactivate this equipment? It will no longer appear for inspection.',
-    deleteEquipmentConfirm:
-      'Permanently delete this equipment and ALL its inspection history? This cannot be undone.',
+    deactivateConfirm:
+      'Deactivate this equipment? It will no longer appear for inspection or count in the coverage. Its inspection history stays, and you can activate it again.',
     frequencyLabel: 'Inspection frequency',
     showOnWeekday: 'Inspected every',
     showOnDate: 'First appears on',

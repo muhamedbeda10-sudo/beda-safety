@@ -27,6 +27,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | 2026-12-24 | A change that was tried apart from the factory's data, reviewed by another and failed nothing is released without waiting. Deleting, permissions, cost, a changed rule or calculation and the plan of large work still wait for the owner | | Said by the owner |
 | 2026-12-24 | The repository stays public | Private, with its cost | Said by the owner |
 | 2026-12-24 | Coverage in the daily report: units working now that were inspected in the days shown, over all units working now | Counting a unit that was stopped after its inspection | It went over 100%. Asked by the owner |
+| 2026-12-24 | The delete button of a unit goes away: a unit is stopped (`is_active`) and keeps its inspections. Whoever may save an inspection may upload its photo | Deleting a unit with its history | Asked by the owner: "صلّح الصورة والمسح" |
 | 2026-12-24 | assumed: no `--go-on` | | Releasing by itself is about the merge; the plan of large work still waits for the owner |
 | 2026-12-24 | assumed: no `--stop` in Claude Code | | The request was the check before a merge only |
 
@@ -37,3 +38,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | `hadi-gate` | The check, its settings, its workflow, this record. No code of the application | `8b25310` |
 | L002 | Coverage in the daily report counts working equipment only, above and below. The first login is taken out of `README.md` | `b6539be` |
 | L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.1: the check, its workflow and one new setting, the build `merge` asks for | `99fa82f` |
+| L004 | The photo of an inspection, a unit is stopped and not deleted, the filter Inactive in the list. One migration, `20261224_inspection_photo_upload_and_stop_equipment.sql`: put on the factory's database after the owner's yes and just before the merge. How to take it back is written in it | `67efd72` |

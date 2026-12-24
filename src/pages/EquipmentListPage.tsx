@@ -22,7 +22,7 @@ import {
 import { t, dbErrorMessage } from '../i18n/ar'
 
 async function fetchEquipment(): Promise<Equipment[]> {
-  // inactive units are included (badged) so they can be reactivated or deleted
+  // inactive units are included (badged) so they can be found and reactivated
   const { data, error } = await supabase
     .from('equipment')
     .select('*')
@@ -38,6 +38,9 @@ const statusTone: Record<DueStatus, 'red' | 'orange' | 'amber' | 'green'> = {
   due_soon: 'amber',
   ok: 'green',
 }
+
+/** The status filter's value for stopped units, beside the due statuses. */
+const INACTIVE = 'inactive'
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -64,7 +67,12 @@ export function EquipmentListPage() {
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
     return data.filter((eq) => {
       if (factoryFilter && eq.location !== factoryFilter) return false
-      if (statusFilter && (!eq.is_active || dueStatus(eq.next_due_date, today) !== statusFilter))
+      if (statusFilter === INACTIVE) {
+        if (eq.is_active) return false
+      } else if (
+        statusFilter &&
+        (!eq.is_active || dueStatus(eq.next_due_date, today) !== statusFilter)
+      )
         return false
       if (terms.length) {
         const haystack = [
@@ -166,12 +174,13 @@ export function EquipmentListPage() {
             {(['overdue', 'due_today', 'due_soon', 'ok'] as const).map((st) => (
               <option key={st} value={st}>{t.dueStatus[st]}</option>
             ))}
+            <option value={INACTIVE}>{t.common.inactive}</option>
           </select>
         </div>
         {(factoryFilter || statusFilter) && (
           <div className="flex flex-wrap gap-2">
             {factoryFilter && <Chip onRemove={() => setParam('factory', '')}>{factoryFilter}</Chip>}
-            {statusFilter && <Chip onRemove={() => setParam('status', '')}>{t.dueStatus[statusFilter as DueStatus]}</Chip>}
+            {statusFilter && <Chip onRemove={() => setParam('status', '')}>{statusFilter === INACTIVE ? t.common.inactive : t.dueStatus[statusFilter as DueStatus]}</Chip>}
           </div>
         )}
       </div>
