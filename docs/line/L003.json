@@ -1,0 +1,127 @@
+{
+  "piece": "L003",
+  "name": "تحديث فاحص هادي لإصدار 0.17.0",
+  "way": "short",
+  "opened": "2026-12-24T10:40:25.836Z",
+  "log": [
+    {
+      "at": "2026-12-24T10:40:25.981Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T10:40:26.042Z",
+      "do": "decide",
+      "id": "L003-D1",
+      "kind": "permission",
+      "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.0، الفاحص بس، من غير خيارات جديدة"
+    },
+    {
+      "at": "2026-12-24T10:47:39.385Z",
+      "do": "decide",
+      "id": "L003-D2",
+      "kind": "permission",
+      "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.0، الفاحص بس. الجديد في اللي بيعدّي: الرجوع لكود نسخة رئيسية سابقة بالظبط يعدّي من غير مراجعة ولا تعليق"
+    },
+    {
+      "at": "2026-12-24T10:48:34.805Z",
+      "do": "withdraw",
+      "id": "L003-D1",
+      "why": "Said again in L003-D2 with what passes now"
+    },
+    {
+      "at": "2026-12-24T10:48:34.869Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check and its workflow as Hadi 0.17.0 gives them, the settings unchanged. docs/release.md written and docs/hadi.md brought up to date. No code of the application"
+    },
+    {
+      "at": "2026-12-24T10:48:35.274Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T10:49:38.244Z",
+      "do": "withdraw",
+      "id": "L003-D2",
+      "why": "Said whole in L003-D3"
+    },
+    {
+      "at": "2026-12-24T10:49:38.324Z",
+      "do": "decide",
+      "id": "L003-D3",
+      "kind": "permission",
+      "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.0، الفاحص بس. الجديد في اللي بيعدّي: الرجوع لكود نسخة رئيسية سابقة بالظبط يعدّي من غير بند شغل ولا مراجعة ولا تعليق، وفحص اتلغى وجه بعده فحص ناجح ما يوقفش الدمج. ملفات الفاحص نفسها لسه محتاجة تعليق صاحب التطبيق"
+    },
+    {
+      "at": "2026-12-24T10:50:37.788Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A trial on a local copy with a stand-in for GitHub: 26 of 26. The renewal is held by 0.16.0 until the owner's own line; under 0.17.0 incomplete, deleting and unreviewed changes are refused, a whole one goes in, going back leaves the check as it is. Hadi's own tests of the check: 102 of 102. Not run: 0.17.0 on GitHub itself",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T10:50:38.330Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T10:50:38.386Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The difference from 0.16.0 was read by a reviewer who did not build it: no wider permission, token, trigger or address; one real loosening, going back, is said in L003-D3. A second reader read the papers and the remarks are worked in",
+      "sheet": 3,
+      "mark": "5c3bc7cecfa1"
+    },
+    {
+      "at": "2026-12-24T11:48:49.420Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.17.1 came out before the owner's yes: it goes in here, so that one yes is asked"
+    },
+    {
+      "at": "2026-12-24T11:48:49.471Z",
+      "do": "withdraw",
+      "id": "L003-D3",
+      "why": "Hadi 0.17.1 goes in instead, said in L003-D4"
+    },
+    {
+      "at": "2026-12-24T11:48:49.524Z",
+      "do": "decide",
+      "id": "L003-D4",
+      "kind": "permission",
+      "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.1، الفاحص بس. بيتطلب إن بناء Vercel ينجح على نفس النسخة قبل الدمج. الجديد في اللي بيعدّي: الرجوع لكود نسخة رئيسية سابقة بالظبط يعدّي من غير بند شغل ولا مراجعة ولا تعليق، ولو البناء ما اشتغلش يعدّي بسبب مكتوب، وفحص اتلغى وجه بعده فحص ناجح ما يوقفش الدمج، وقاعدة شغل مكتوب إنها مقترحة تتغير من غير موافقة. ملفات الفاحص نفسها لسه محتاجة تعليق صاحب التطبيق"
+    },
+    {
+      "at": "2026-12-24T11:48:49.579Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check of Hadi 0.17.1 in place of 0.17.0. One setting is new: the build of Vercel must have ended well on the version that is merged. No code of the application"
+    },
+    {
+      "at": "2026-12-24T11:48:49.831Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T11:51:01.005Z",
+      "do": "pass",
+      "station": 7,
+      "note": "A trial on a local copy with a stand-in for GitHub: 32 of 32, those for a build that never ran or failed among them. Hadi's own tests of the check: 109 of 109. Not run: 0.17.1 on GitHub itself",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T11:51:01.496Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T11:51:01.549Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The difference from 0.17.0 was read by two reviewers who did not build it: no wider permission, token, trigger or address, and no way through for a change that goes forward. Their remarks on the decision and the papers are worked in",
+      "sheet": 3,
+      "mark": "d751d62094ae"
+    }
+  ]
+}
