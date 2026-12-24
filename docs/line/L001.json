@@ -1,0 +1,13 @@
+{
+  "piece": "L001",
+  "name": "Put in the check before a merge",
+  "way": "short",
+  "opened": "2026-12-24T09:31:56.026Z",
+  "log": [
+    {
+      "at": "2026-12-24T09:31:56.149Z",
+      "do": "start",
+      "station": 6
+    }
+  ]
+}
