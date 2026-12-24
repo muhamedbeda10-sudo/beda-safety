@@ -1,6 +1,6 @@
 # Hadi in Linkmisr Safety
 
-Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.3 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`.
+Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`. Faults looked at: H004.
 How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
@@ -46,4 +46,5 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | L004 | The photo of an inspection, a unit is stopped and not deleted, the filter Inactive in the list. One migration, `20261224_inspection_photo_upload_and_stop_equipment.sql`: put on the factory's database after the owner's yes and just before the merge. How to take it back is written in it | `67efd72` |
 | L005 | Risk: write, send, approve or return. Permits for those who record observations. A rejected wire out of service. An unfinished inspection refused in the database. One migration, `20261225_risk_approval_permits_wires.sql`, put on the factory's database after the owner's yes and just before the merge; it changes no existing row, and the way back is written in it | `d812bef` |
 | L006 | The library `hadi-ui` from 0.5.2 to 0.17.3. No code of the application and no migration. The faults repaired in 0.17.3 (a press through the message, a double press, the focus) are in components the application does not use | `89f037f` |
+| L007 | The library `hadi-ui` from 0.17.3 to 0.17.5. `adopt.css` and `fonts.css` are the same files in both, so the built application is the same byte for byte. No code of the application and no migration | `d7fd8fe` |
 | L009 | The home page starts with what waits for the person, then the week's rounds for each factory. No migration | `d72f584` |

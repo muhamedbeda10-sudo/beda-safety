@@ -1,0 +1,44 @@
+{
+  "piece": "L007",
+  "name": "تحديث مكتبة هادي من 0.17.3 لـ 0.17.5",
+  "way": "short",
+  "opened": "2026-12-24T17:14:11.658Z",
+  "log": [
+    {
+      "at": "2026-12-24T17:14:11.899Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T17:32:53.987Z",
+      "do": "pass",
+      "station": 6,
+      "note": "hadi-ui 0.17.5 from the Hadi repository in vendor/, package.json and the lock file. Nothing of 'How to move over' applies. adopt.css and fonts.css are the same files as in 0.17.3"
+    },
+    {
+      "at": "2026-12-24T17:32:54.238Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T17:32:54.288Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. The built application with 0.17.3 and with 0.17.5 is the same byte for byte, on d72f584 and again on d7fd8fe. On d72f584 all pages opened on a local database with made-up rows: 8 kinds of user and the sign-in page, phone and desk, light and dark, 944 pairs of pictures, no difference. Long tables print whole. The bar for saving stands clear of the menu on a phone. Not tried: iPhone, Safari, a real printer",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T17:32:54.745Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T17:32:54.806Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it: may be released. Read on d72f584; main was taken in afterwards. Listed, all there before this change and told to the owner: a double press on Approve of a store request also hands it over; Cancel in the box for the reason still rejects the request; the second press on what closes a window falls on what lies under it",
+      "sheet": 3,
+      "mark": "3f390f876f4c"
+    }
+  ]
+}
