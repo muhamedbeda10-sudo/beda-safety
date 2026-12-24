@@ -72,6 +72,36 @@
       "note": "The difference from 0.16.0 was read by a reviewer who did not build it: no wider permission, token, trigger or address; one real loosening, going back, is said in L003-D3. A second reader read the papers and the remarks are worked in",
       "sheet": 3,
       "mark": "5c3bc7cecfa1"
+    },
+    {
+      "at": "2026-12-24T11:48:49.420Z",
+      "do": "start",
+      "station": 6,
+      "why": "Hadi 0.17.1 came out before the owner's yes: it goes in here, so that one yes is asked"
+    },
+    {
+      "at": "2026-12-24T11:48:49.471Z",
+      "do": "withdraw",
+      "id": "L003-D3",
+      "why": "Hadi 0.17.1 goes in instead, said in L003-D4"
+    },
+    {
+      "at": "2026-12-24T11:48:49.524Z",
+      "do": "decide",
+      "id": "L003-D4",
+      "kind": "permission",
+      "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.1، الفاحص بس. بيتطلب إن بناء Vercel ينجح على نفس النسخة قبل الدمج. الجديد في اللي بيعدّي: الرجوع لكود نسخة رئيسية سابقة بالظبط يعدّي من غير بند شغل ولا مراجعة ولا تعليق، ولو البناء ما اشتغلش يعدّي بسبب مكتوب، وفحص اتلغى وجه بعده فحص ناجح ما يوقفش الدمج، وقاعدة شغل مكتوب إنها مقترحة تتغير من غير موافقة. ملفات الفاحص نفسها لسه محتاجة تعليق صاحب التطبيق"
+    },
+    {
+      "at": "2026-12-24T11:48:49.579Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check of Hadi 0.17.1 in place of 0.17.0. One setting is new: the build of Vercel must have ended well on the version that is merged. No code of the application"
+    },
+    {
+      "at": "2026-12-24T11:48:49.831Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }

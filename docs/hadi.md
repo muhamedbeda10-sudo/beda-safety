@@ -13,7 +13,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 - When the repository is made private: `init --public no` puts back `pull_request_target`, so that a change is judged by the copy on `main` again. That is a change to the check and needs the owner's comment. GitHub Actions has to be able to run on the account first: while it does not, no result is written, and `merge` refuses whole changes too.
 - Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
 - A run that was cancelled holds `merge` back only until a newer run of the same name has ended well.
-- To go back: a branch from `main`, `node .github/hadi-gate.mjs back <version>`, commit, `check`, merge. The code goes back, the papers stay. When people are held up and the build did not run: `merge <number> --unchecked "<what is broken>"`.
+- To go back: a branch from `main`, `node .github/hadi-gate.mjs back <version>`, commit, `check`, merge. The code goes back, the papers stay. When people are held up and the build did not run: `merge <number> --unchecked "<what is broken>"`. A build that failed still holds it, a fault of the host too.
 - `merge` asks that the check `Vercel` ended well on the very version: it is the build, `npm run build` with the types, and it runs on every push, papers too.
 - The checks of the application are `npm run typecheck` and `npm run build`. `hadi-gate` does not run them: it reads the record only.
 - To renew the check: `init` again from a newer Hadi, by the short way, with a `decide permission` that names `hadi-gate`.
