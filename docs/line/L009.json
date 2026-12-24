@@ -1,0 +1,47 @@
+{
+  "piece": "L009",
+  "name": "محتاج متابعة وجولات الأسبوع في الرئيسية",
+  "way": "short",
+  "opened": "2026-12-24T15:11:53.957Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:14:22.032Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T15:14:22.113Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A list of what waits for the person, first on the home page, and a table of the week's rounds for each factory. No change in the database, the permissions or the figures that were there"
+    },
+    {
+      "at": "2026-12-24T15:27:04.889Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:28:10.528Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. On the local database with made-up people: owner, admin, inspector, store, report reader, equipment manager, risk writer, no permission; at 390 and 1440, light and dark. Seven rejected wires, a permit left open, sixty late observations, a rest day today",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T15:28:11.225Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:28:26.081Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it. Three findings, worked in and tried again by the builder, not read a second time: many rejected wires hid the rest, a daily walk was expected on a rest day, an empty home for who only reads risk",
+      "sheet": 3,
+      "mark": "0d68fe465cad"
+    }
+  ],
+  "was": [
+    "L006"
+  ]
+}

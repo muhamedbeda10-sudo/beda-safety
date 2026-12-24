@@ -7,6 +7,8 @@ import { Badge, Card, ErrorBox, KpiCard, SectionTitle, Skeleton } from '../compo
 import { t, dbErrorMessage } from '../i18n/ar'
 import { ObservationsDashboardCard } from './observations/ObservationsDashboardCard'
 import { PermitsDashboardCard } from './permits/PermitsDashboardCard'
+import { NeedsALook } from './NeedsALook'
+import { RoundsThisWeek } from './RoundsThisWeek'
 import { EQUIPMENT_CATEGORIES } from '../lib/domain'
 
 /**
@@ -216,13 +218,19 @@ export function DashboardPage() {
         <h1 className="page-title">{profile?.name}</h1>
       </div>
 
+      <NeedsALook />
+      {canSeeInspections && <RoundsThisWeek />}
+
       {/* Somebody whose account is brand new, or who was only given the store,
           would otherwise be looking at a page of zeroes and wondering what
           broke. Say what is actually going on. */}
       {can('observations.view') && <ObservationsDashboardCard />}
       {can('permits.view') && <PermitsDashboardCard />}
 
-      {!canSeeInspections && !can('observations.view') && !can('permits.view') && (
+      {!canSeeInspections &&
+        !can('observations.view') &&
+        !can('permits.view') &&
+        !can('risk.view') && (
         <Card>
           <p className="font-bold text-ink">{t.dashboard.nothingHereTitle}</p>
           <p className="mt-1 text-sm text-mute">{t.dashboard.nothingHereHint}</p>
