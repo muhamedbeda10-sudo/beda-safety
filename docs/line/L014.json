@@ -9,6 +9,37 @@
       "at": "2026-12-24T19:52:26.871Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T20:12:25.546Z",
+      "do": "pass",
+      "station": 6,
+      "note": "src/lib/secondPress.ts holds the second press on what closed a window; RequestsPage.tsx asks before handing over, and Cancel in the box for the reason stops the action. No migration"
+    },
+    {
+      "at": "2026-12-24T20:12:25.820Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T20:12:25.876Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. Local database with made-up rows, before and after. Two presses on Approve: before done and the stock went out, after approved with the stock unchanged, as owner, store keeper and admin, phone and desk, 120 to 700 ms. Cancel in the box: before rejected or cancelled, after unchanged. 261 double presses on what closes a window over 11 pages: none lands under it. Keyboard, fields, menu, quick presses elsewhere as before. All pages in 8 kinds of user and the sign-in page, phone and desk, light and dark: no difference in the look. Not tried: iPhone, Safari, a real phone",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T20:12:26.408Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T20:12:26.477Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it: may be released. Its remark, a row of quick presses was held without end, is repaired with a limit of one second and read a second time by another: may be released. Listed: no automatic tests guard these rules",
+      "sheet": 3,
+      "mark": "1d0aeb8569b7"
     }
   ]
 }
