@@ -39,6 +39,20 @@
       "note": "Read by a reviewer who did not build it. Three findings, worked in and tried again by the builder, not read a second time: many rejected wires hid the rest, a daily walk was expected on a rest day, an empty home for who only reads risk",
       "sheet": 3,
       "mark": "0d68fe465cad"
+    },
+    {
+      "at": "2026-12-24T17:18:39.602Z",
+      "do": "start",
+      "station": 8,
+      "why": "Taken out of the branch it was built on with L007 and set on the newest main; the review found an overdue unit shown as done"
+    },
+    {
+      "at": "2026-12-24T17:18:39.693Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two independent readings on this version. The first stopped it: a unit checked this week, then due again and missed, showed as done. Repaired with four smaller findings, tried again by the builder as owner, admin and inspector, phone and desk, light and dark, with one list and all lists failing. The second reading: may be released. Left: a failed refresh drops the rows of the failed list until the next good one, and says so",
+      "sheet": 3,
+      "mark": "8c274b3e0270"
     }
   ],
   "was": [
