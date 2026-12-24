@@ -39,6 +39,20 @@
       "note": "Read by a reviewer who did not build it: one finding that stops, the load box cut the number on a phone, and three for the list. All four worked in and tried by the builder, not read a second time",
       "sheet": 3,
       "mark": "4d61c1347384"
+    },
+    {
+      "at": "2026-12-24T17:33:39.277Z",
+      "do": "start",
+      "station": 8,
+      "why": "Put on the newest main without the gate page, which waits for a release of its own; the reviewed home page taken in"
+    },
+    {
+      "at": "2026-12-24T17:33:39.345Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
+      "sheet": 3,
+      "mark": "ffeb964ff517"
     }
   ]
 }

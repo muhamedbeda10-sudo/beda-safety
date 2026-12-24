@@ -46,6 +46,20 @@
       "id": "L011-D1",
       "kind": "permission",
       "what": "دالة حفظ الفحص بتقبل إجابة زيادة بس: صنف ليه تاريخ صلاحية ومش موجود يتسجل مش سليم. مفيش صلاحية بتتغير، ولا حد بياخد حاجة جديدة. الدالة زي ما هي security definer وبتسأل عن صلاحية الفحص بنفسها"
+    },
+    {
+      "at": "2026-12-24T17:33:40.481Z",
+      "do": "start",
+      "station": 8,
+      "why": "Put on the newest main without the gate page, which waits for a release of its own; the reviewed home page taken in"
+    },
+    {
+      "at": "2026-12-24T17:33:40.554Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
+      "sheet": 3,
+      "mark": "ffeb964ff517"
     }
   ]
 }

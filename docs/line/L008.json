@@ -79,6 +79,20 @@
       "id": "L008-D4",
       "kind": "delete",
       "what": "لما حد يصحّح رفعة مخلفات متسجلة، كمياتها القديمة بتتبدل بالجديدة، والقديمة بتفضل في سجل التعديلات. مفيش مسح لأي بيانات موجودة دلوقتي: delete from public.waste_pickup_lines"
+    },
+    {
+      "at": "2026-12-24T17:33:38.014Z",
+      "do": "start",
+      "station": 8,
+      "why": "Put on the newest main without the gate page, which waits for a release of its own; the reviewed home page taken in"
+    },
+    {
+      "at": "2026-12-24T17:33:38.085Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
+      "sheet": 3,
+      "mark": "ffeb964ff517"
     }
   ]
 }
