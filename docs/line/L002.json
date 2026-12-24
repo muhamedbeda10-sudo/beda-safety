@@ -1,0 +1,56 @@
+{
+  "piece": "L002",
+  "name": "نسبة التغطية تعد المعدات الشغالة بس",
+  "way": "short",
+  "fault": "none",
+  "opened": "2026-12-24T10:24:46.940Z",
+  "log": [
+    {
+      "at": "2026-12-24T10:24:47.089Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T10:24:47.344Z",
+      "do": "decide",
+      "id": "L002-D1",
+      "kind": "calculation",
+      "what": "نسبة التغطية في التقرير اليومي: المعدات الشغالة اللي اتفحصت على كل المعدات الشغالة، والمعدة الموقوفة ما تدخلش في الاتنين"
+    },
+    {
+      "at": "2026-12-24T10:24:59.671Z",
+      "do": "agree",
+      "id": "L002-D1",
+      "says": "حل المشاكل دي وخلصني"
+    },
+    {
+      "at": "2026-12-24T10:28:03.263Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The units counted above the line are the working ones, as below it. README no longer holds the first login. docs/hadi.md brought up to date"
+    },
+    {
+      "at": "2026-12-24T10:28:03.436Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T10:28:03.489Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. The report opened on a local database built from the migrations with made-up rows: 105% (44/42) before, 95% (40/42) after; F1 100% to 95%, F2 110% to 95%; desk, phone and dark. The totals of inspections are untouched"
+    },
+    {
+      "at": "2026-12-24T10:28:03.904Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T10:30:00.433Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by two reviewers who did not build it: nothing blocks. The remark on the count of one factory being read apart is worked in and the report was run again: 95% (40/42). Left: long ranges are not read in pages, as before",
+      "mark": "9c0bc72b7a5b"
+    }
+  ]
+}

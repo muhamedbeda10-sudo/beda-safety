@@ -13,7 +13,7 @@ interface InspectionRow {
   inspector_name: string
   note: string | null
   equipment_id: string
-  equipment: { name: string; tag_number: string; location: string; area: string } | null
+  equipment: { name: string; tag_number: string; location: string; area: string; is_active: boolean } | null
   profiles: { name: string } | null
 }
 
@@ -29,6 +29,8 @@ interface ReportData {
   inspections: InspectionRow[]
   failed: FailedAnswer[]
   totalActive: number
+  /** active units per factory, read together with the inspections they are measured against */
+  factoryCounts: Record<string, number>
 }
 
 const ALL = '__all__'
@@ -48,11 +50,11 @@ async function fetchDailyReport(from: string, to: string) {
   const start = riyadhDayRangeUtc(from).start
   const end = riyadhDayRangeUtc(to).end
 
-  const [insRes, failedRes, totalRes] = await Promise.all([
+  const [insRes, failedRes, totalRes, factoryCounts] = await Promise.all([
     supabase
       .from('inspections')
       .select(
-        'id, inspected_at, overall_result, inspector_name, note, equipment_id, equipment(name, tag_number, location, area), profiles(name)',
+        'id, inspected_at, overall_result, inspector_name, note, equipment_id, equipment(name, tag_number, location, area, is_active), profiles(name)',
       )
       .gte('inspected_at', start)
       .lt('inspected_at', end)
@@ -66,6 +68,7 @@ async function fetchDailyReport(from: string, to: string) {
       .gte('inspections.inspected_at', start)
       .lt('inspections.inspected_at', end),
     supabase.from('equipment').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    fetchFactoryCounts(),
   ])
 
   const err = insRes.error ?? failedRes.error ?? totalRes.error
@@ -75,6 +78,7 @@ async function fetchDailyReport(from: string, to: string) {
     inspections: (insRes.data ?? []) as unknown as InspectionRow[],
     failed: (failedRes.data ?? []) as unknown as FailedAnswer[],
     totalActive: totalRes.count ?? 0,
+    factoryCounts,
   } satisfies ReportData
 }
 
@@ -106,9 +110,10 @@ export function DailyReportPage() {
     return {
       inspections,
       failed: data.failed.filter((f) => keep.has(f.inspection_id)),
-      totalActive: factoriesQuery.data?.[factory] ?? 0,
+      totalActive: data.factoryCounts[factory] ?? 0,
+      factoryCounts: data.factoryCounts,
     }
-  }, [data, factory, factoriesQuery.data])
+  }, [data, factory])
 
   return (
     <div className="space-y-4">
@@ -178,7 +183,10 @@ function ReportBody({
   const total = inspections.length
   const passed = inspections.filter((i) => i.overall_result === 'pass').length
   const failedCount = total - passed
-  const unitIds = new Set(inspections.map((i) => i.equipment_id))
+  // Coverage is of the units working now, so a unit stopped since its inspection
+  // leaves the top of the fraction as it left the bottom. Its inspection still
+  // counts in the totals above.
+  const unitIds = new Set(inspections.filter((i) => i.equipment?.is_active).map((i) => i.equipment_id))
   const coverage = totalActive ? Math.round((unitIds.size / totalActive) * 100) : 0
 
   // by factory
