@@ -10,8 +10,8 @@ The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. N
 - A piece that is not `short` also needs `docs/asks.md` and the papers its stations name. The first such piece writes them.
 - Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way, from the change after the one that put the check in. No rule of the repository locks the merge button (2026-12-24). Pressed by hand it still merges, and the run on `main` turns red afterwards.
 - The check runs on GitHub Actions, set with `--public`: on `pull_request`, since GitHub blocks `pull_request_target` in public repositories by default. A change could rewrite its own judge that way, so any change under `.github/` is looked at by a person.
-- Were the repository private, on 2026-12-24 Actions did not start there: "recent account payments have failed or your spending limit needs to be increased". While Actions does not start no result is written, and `merge` refuses whole changes too.
-- The previews Vercel makes for each change use the same settings as the running application (seen 2026-12-24), so they are joined to the factory's data: nothing is tried or written there.
+- When the repository is made private: `init --public no` puts back `pull_request_target`, so that a change is judged by the copy on `main` again. That is a change to the check and needs the owner's comment. GitHub Actions has to be able to run on the account first: while it does not, no result is written, and `merge` refuses whole changes too.
+- Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
 - A run that was cancelled by a newer one makes `merge` refuse: run it again on GitHub.
 - The checks of the application are `npm run typecheck` and `npm run build`. `hadi-gate` does not run them: it reads the record only.
 - To renew the check: `init` again from a newer Hadi, by the short way, with a `decide permission` that names `hadi-gate`.
