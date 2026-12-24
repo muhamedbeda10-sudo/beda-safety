@@ -8,6 +8,37 @@
       "at": "2026-12-24T15:19:46.331Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T15:56:23.655Z",
+      "do": "pass",
+      "station": 6,
+      "note": "hadi-ui 0.17.3 from the Hadi repository in vendor/, package.json and the lock file; nothing of 'How to move over' applies: the application uses adopt.css and fonts.css only"
+    },
+    {
+      "at": "2026-12-24T15:56:23.852Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:56:23.901Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. Local database with made-up rows, the version before and this one side by side: 944 pairs of whole-page pictures (8 kinds of user and the sign-in page, phone and desk, light and dark), no difference but smoothing at a few edges. Double presses on delete and stop, and on the cross of a window: the same before and after, nothing written. Not tried: iPhone, Safari, a real printer",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T15:56:24.289Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:56:24.337Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it: may be released. Read and tried on a tree that also held pull request 24. Its remark, the version in docs/hadi.md, is worked in. Listed, there before this change: the application's own window does not give the focus back when it closes",
+      "sheet": 3,
+      "mark": "73a1f0a9223d"
     }
   ]
 }
