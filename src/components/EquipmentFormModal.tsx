@@ -289,7 +289,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     // a wire's load as it was saved stays, word for word, until somebody changes it
     const before = existing?.category === 'wire' ? existing.capacity : ''
     const same = !!before && swl.value === readSwl(before).value && swl.unit === readSwl(before).unit
-    if (category === 'wire' && !same && load === null) {
+    if (category === 'wire' && !same && (load === null || !swl.unit)) {
       setError(t.equipment.badSwl)
       return
     }
