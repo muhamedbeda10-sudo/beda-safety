@@ -29,6 +29,8 @@ interface ReportData {
   inspections: InspectionRow[]
   failed: FailedAnswer[]
   totalActive: number
+  /** active units per factory, read together with the inspections they are measured against */
+  factoryCounts: Record<string, number>
 }
 
 const ALL = '__all__'
@@ -48,7 +50,7 @@ async function fetchDailyReport(from: string, to: string) {
   const start = riyadhDayRangeUtc(from).start
   const end = riyadhDayRangeUtc(to).end
 
-  const [insRes, failedRes, totalRes] = await Promise.all([
+  const [insRes, failedRes, totalRes, factoryCounts] = await Promise.all([
     supabase
       .from('inspections')
       .select(
@@ -66,6 +68,7 @@ async function fetchDailyReport(from: string, to: string) {
       .gte('inspections.inspected_at', start)
       .lt('inspections.inspected_at', end),
     supabase.from('equipment').select('id', { count: 'exact', head: true }).eq('is_active', true),
+    fetchFactoryCounts(),
   ])
 
   const err = insRes.error ?? failedRes.error ?? totalRes.error
@@ -75,6 +78,7 @@ async function fetchDailyReport(from: string, to: string) {
     inspections: (insRes.data ?? []) as unknown as InspectionRow[],
     failed: (failedRes.data ?? []) as unknown as FailedAnswer[],
     totalActive: totalRes.count ?? 0,
+    factoryCounts,
   } satisfies ReportData
 }
 
@@ -106,9 +110,10 @@ export function DailyReportPage() {
     return {
       inspections,
       failed: data.failed.filter((f) => keep.has(f.inspection_id)),
-      totalActive: factoriesQuery.data?.[factory] ?? 0,
+      totalActive: data.factoryCounts[factory] ?? 0,
+      factoryCounts: data.factoryCounts,
     }
-  }, [data, factory, factoriesQuery.data])
+  }, [data, factory])
 
   return (
     <div className="space-y-4">
