@@ -1,6 +1,6 @@
 # Hadi in Linkmisr Safety
 
-Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.5.2 (`vendor/`), the look only. Way: existing. Station now: see the last file in `docs/line/`.
+Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.3 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`.
 How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
@@ -32,6 +32,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | 2026-12-24 | The accounts that record observations also issue work permits | Managers only | The same yes |
 | 2026-12-24 | A rejected wire leaves service by itself, and comes back only with a passing check by someone who manages equipment | It stayed in use until its next date | The same yes |
 | 2026-12-24 | No backup of the database for now | A free nightly copy | Said by the owner: «من غير نسخ دلوقتي» |
+| 2026-12-24 | `hadi-ui` 0.17.3 in place of 0.5.2, the look stays as it was. The check of the gates stays on 0.17.1 until its one renewal at the end | | Hadi 0.17.3 went out; the owner said the check is renewed once, at the end |
 | 2026-12-24 | assumed: no `--go-on` | | Releasing by itself is about the merge; the plan of large work still waits for the owner |
 | 2026-12-24 | assumed: no `--stop` in Claude Code | | The request was the check before a merge only |
 
@@ -43,4 +44,5 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | L002 | Coverage in the daily report counts working equipment only, above and below. The first login is taken out of `README.md` | `b6539be` |
 | L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.1: the check, its workflow and one new setting, the build `merge` asks for | `99fa82f` |
 | L004 | The photo of an inspection, a unit is stopped and not deleted, the filter Inactive in the list. One migration, `20261224_inspection_photo_upload_and_stop_equipment.sql`: put on the factory's database after the owner's yes and just before the merge. How to take it back is written in it | `67efd72` |
-| L005 | Risk: write, send, approve or return. Permits for those who record observations. A rejected wire out of service. An unfinished inspection refused in the database. One migration, `20261225_risk_approval_permits_wires.sql`, put on the factory's database after the owner's yes and just before the merge; it changes no existing row, and the way back is written in it | `89f037f` |
+| L005 | Risk: write, send, approve or return. Permits for those who record observations. A rejected wire out of service. An unfinished inspection refused in the database. One migration, `20261225_risk_approval_permits_wires.sql`, put on the factory's database after the owner's yes and just before the merge; it changes no existing row, and the way back is written in it | `d812bef` |
+| L006 | The library `hadi-ui` from 0.5.2 to 0.17.3. No code of the application and no migration. The faults repaired in 0.17.3 (a press through the message, a double press, the focus) are in components the application does not use | `89f037f` |
