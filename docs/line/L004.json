@@ -15,6 +15,25 @@
       "id": "L004-D1",
       "kind": "permission",
       "what": "رفع صورة الفحص يبقى لأي حد مسموح له يسجل فحص (كان للمدير بس)، وزرار مسح المعدة يتشال ودالته في القاعدة توقف المعدة وتسيب فحوصاتها بدل ما تمسحهم. باقي الصلاحيات زي ما هي"
+    },
+    {
+      "at": "2026-12-24T12:10:42.268Z",
+      "do": "withdraw",
+      "id": "L004-D1",
+      "why": "Said again with the two places it touches in the database"
+    },
+    {
+      "at": "2026-12-24T12:10:42.334Z",
+      "do": "decide",
+      "id": "L004-D2",
+      "kind": "permission",
+      "what": "رفع صورة الفحص يبقى لأي حد مسموح له يسجل فحص، وكان للمدير بس (alter policy inspection_photos_upload). وزرار مسح المعدة يتشال، ودالته fn_delete_equipment في القاعدة (security definer زي ما كانت) توقف المعدة وتسيب فحوصاتها بدل ما تمسحهم. باقي الصلاحيات زي ما هي"
+    },
+    {
+      "at": "2026-12-24T12:10:42.393Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The upload rule asks for inspections.submit. fn_delete_equipment stops the unit and keeps its history, same guard and grants. The Delete button of a unit is gone, Deactivate stays; the list has a filter Inactive; a stopped unit shows no due badge; the lists and reports are read again after a stop"
     }
   ]
 }
