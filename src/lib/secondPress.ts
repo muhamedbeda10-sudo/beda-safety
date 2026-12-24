@@ -5,13 +5,16 @@
  * lies under it: "Approve" or "Reject" on the page, pressed unread. Such a
  * press does nothing. It is one that follows within half a second, on the same
  * spot, when the window or menu of the first press is gone. Anywhere else, or
- * any later, a press counts as always, and the keyboard is never touched.
+ * any later, a press counts as always, and the keyboard is never touched. A row
+ * of quick presses on that spot is held for a second at most.
  *
  * Hadi's own windows have this rule since 0.17.4; the Modal here is the app's.
  */
 const OVER = '.hd-dialog, .hd-scrim, .hd-float'
 /** ms after the press before it */
 const SOON = 500
+/** ms after the first press of a row */
+const ROW = 1000
 /** px from the press before it */
 const NEAR = 30
 
@@ -25,7 +28,14 @@ const EVENTS = [
   'dblclick',
 ] as const
 
-let last: { at: number; x: number; y: number; over: Element | null } | null = null
+interface Press {
+  first: number
+  at: number
+  x: number
+  y: number
+  over: Element | null
+}
+let last: Press | null = null
 let held = false
 
 const windowOf = (target: EventTarget | null) =>
@@ -38,11 +48,18 @@ function hear(e: Event) {
       !!last?.over &&
       !last.over.isConnected &&
       e.timeStamp - last.at < SOON &&
+      e.timeStamp - last.first < ROW &&
       Math.hypot(e.clientX - last.x, e.clientY - last.y) < NEAR
     // a third press goes on from the one before
     last = held
       ? { ...last!, at: e.timeStamp }
-      : { at: e.timeStamp, x: e.clientX, y: e.clientY, over: windowOf(e.target) }
+      : {
+          first: e.timeStamp,
+          at: e.timeStamp,
+          x: e.clientX,
+          y: e.clientY,
+          over: windowOf(e.target),
+        }
   }
 
   // Enter, a screen reader and click() have no press behind them
@@ -56,7 +73,10 @@ function hear(e: Event) {
     e.stopImmediatePropagation()
   }
   // counted from the end of a press: one may be held for long
-  if (e.type === 'click' && last) last.at = e.timeStamp
+  if (e.type === 'click' && last) {
+    last.at = e.timeStamp
+    if (!held) last.first = e.timeStamp
+  }
 }
 
 /** Call once, before the app is drawn. */
