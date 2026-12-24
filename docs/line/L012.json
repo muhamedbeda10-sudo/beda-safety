@@ -1,0 +1,31 @@
+{
+  "piece": "L012",
+  "name": "تسجيل مين مسح الفحص وإمتى",
+  "way": "short",
+  "opened": "2026-12-24T17:30:02.168Z",
+  "log": [
+    {
+      "at": "2026-12-24T17:31:52.696Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T17:31:52.739Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A trigger on the table of inspections writes who deleted one and when in the audit log, with the row as it was. fn_delete_inspection and every permission stay as they are. No screen changes"
+    },
+    {
+      "at": "2026-12-24T17:31:52.935Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T17:31:52.979Z",
+      "do": "pass",
+      "station": 7,
+      "note": "Who and when: the inspection was deleted from its screen as owner and admin, phone and desk, and from the database as an account with inspections.edit; each time one line with the account, its name and the time. Who may delete: the same calls as nine kinds of account and signed out, before and after, gave the same answers. A delete that is undone leaves no line; nobody but managers reads the log and nobody changes it. The way back was run. npm run typecheck and npm run build pass. On a local database with made-up people",
+      "sheet": 3
+    }
+  ]
+}
