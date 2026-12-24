@@ -1,7 +1,7 @@
 # Hadi in Linkmisr Safety
 
 Hadi 0.17.0 for the check of the gates. The application itself uses `hadi-ui` 0.5.2 (`vendor/`), the look only. Way: existing. Station now: see the last file in `docs/line/`.
-The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
+How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
 
