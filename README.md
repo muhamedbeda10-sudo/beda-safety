@@ -34,10 +34,9 @@ VITE_SUPABASE_URL=https://socufeafokfqmdawzqvl.supabase.co
 VITE_SUPABASE_ANON_KEY=<publishable key>
 ```
 
-### First login (seeded admin)
+### First login
 
-- **Email:** muhamedbeda10@gmail.com
-- **Password:** `BedaSafety#2026` — **غيّرها فورًا** from Supabase Dashboard → Authentication.
+The owner signs in with their own account. No address and no password is written here: this repository is public.
 
 ### Adding users
 

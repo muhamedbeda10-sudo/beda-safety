@@ -23,6 +23,8 @@ The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. N
 | 2026-12-23 | The Hadi look on every screen, `hadi-ui` 0.5.2 | | Asked by the owner. Go back to: `5e46b9a` |
 | 2026-12-24 | `hadi-gate` is put in; the yes that counts is `muhamedbeda10-sudo` | | Asked by the owner |
 | 2026-12-24 | A change that was tried apart from the factory's data, reviewed by another and failed nothing is released without waiting. Deleting, permissions, cost, a changed rule or calculation and the plan of large work still wait for the owner | | Said by the owner |
+| 2026-12-24 | The repository stays public | Private, with its cost | Said by the owner |
+| 2026-12-24 | Coverage in the daily report: units working now that were inspected in the days shown, over all units working now | Counting a unit that was stopped after its inspection | It went over 100%. Asked by the owner |
 | 2026-12-24 | assumed: no `--go-on` | | Releasing by itself is about the merge; the plan of large work still waits for the owner |
 | 2026-12-24 | assumed: no `--stop` in Claude Code | | The request was the check before a merge only |
 
@@ -31,3 +33,4 @@ The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. N
 | Batch | Holds | Go back to |
 |---|---|---|
 | `hadi-gate` | The check, its settings, its workflow, this record. No code of the application | `8b25310` |
+| L002 | Coverage in the daily report counts working equipment only, above and below. The first login is taken out of `README.md` | `b6539be` |
