@@ -420,19 +420,25 @@ export function scheduleSummary(
 export const FACTORIES = ['F1', 'F2', 'F2 EXT', 'F3', 'F4'] as const
 export type Factory = (typeof FACTORIES)[number]
 
+/** Where the app lives. It is printed on the gates: keep this address alive if the app ever moves. */
+const APP_ADDRESS = 'https://linkmisr-safety.vercel.app'
+
 /** The code on a factory's gate: fixed, so a label printed once stays right. */
 export function gateCode(factory: Factory): string {
   return 'GATE-' + factory.replace(' ', '-')
 }
 
-/** What the label holds: the page's full address, so any phone's camera opens it too. */
+/**
+ * What the label holds: the page's full address, so any phone's camera opens it
+ * too. Always the app's own, wherever the sheet is printed from.
+ */
 export function gateUrl(factory: Factory): string {
-  return `${window.location.origin}/gate/${gateCode(factory)}`
+  return `${APP_ADDRESS}/gate/${gateCode(factory)}`
 }
 
 /** Takes the code alone or the address on the label. */
 export function factoryOfGate(code: string): Factory | null {
-  const c = code.trim().replace(/^https?:\/\/[^/]+\/gate\//i, '').toUpperCase()
+  const c = code.trim().replace(/^https?:\/\/[^/]+\/gate\//i, '').replace(/[/?#].*$/, '').toUpperCase()
   return FACTORIES.find((f) => gateCode(f) === c) ?? null
 }
 

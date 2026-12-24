@@ -26,7 +26,7 @@ import { t, dbErrorMessage } from '../i18n/ar'
 async function fetchWalk(factory: string, today: string) {
   const { data: areas, error } = await supabase
     .from('equipment')
-    .select('id, name, area, next_due_date')
+    .select('id, name, area, frequency, next_due_date')
     .eq('is_active', true)
     .eq('category', 'department')
     .eq('location', factory)
@@ -50,7 +50,8 @@ async function fetchWalk(factory: string, today: string) {
   return areas.map((a) => ({
     ...a,
     check: checks?.find((c) => c.equipment_id === a.id) ?? null,
-    expected: !holiday && a.next_due_date <= today,
+    // a day of rest holds back the daily walk only, as on the home page
+    expected: a.next_due_date <= today && !(holiday && a.frequency === 'daily'),
   }))
 }
 
@@ -202,7 +203,8 @@ export function GatePage() {
                           </p>
                           <p className="text-sm text-mute">
                             <bdi>{[o.location, o.responsible].filter(Boolean).join(' · ')}</bdi>
-                            {o.due_date && ` · ${t.gate.due} ${formatDateOnly(o.due_date)}`}
+                            {o.due_date &&
+                              `${o.location || o.responsible ? ' · ' : ''}${t.gate.due} ${formatDateOnly(o.due_date)}`}
                           </p>
                         </div>
                         <Badge tone={late ? 'red' : 'amber'}>{late ? t.gate.late : t.gate.open}</Badge>
