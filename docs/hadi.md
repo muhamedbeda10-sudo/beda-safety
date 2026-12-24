@@ -1,6 +1,6 @@
 # Hadi in Linkmisr Safety
 
-Hadi 0.17.0 for the check of the gates. The application itself uses `hadi-ui` 0.5.2 (`vendor/`), the look only. Way: existing. Station now: see the last file in `docs/line/`.
+Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.5.2 (`vendor/`), the look only. Way: existing. Station now: see the last file in `docs/line/`.
 How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
@@ -13,7 +13,8 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 - When the repository is made private: `init --public no` puts back `pull_request_target`, so that a change is judged by the copy on `main` again. That is a change to the check and needs the owner's comment. GitHub Actions has to be able to run on the account first: while it does not, no result is written, and `merge` refuses whole changes too.
 - Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
 - A run that was cancelled holds `merge` back only until a newer run of the same name has ended well.
-- To go back: a branch from `main`, `node .github/hadi-gate.mjs back <version>`, commit, `check`, merge. The code goes back, the papers stay.
+- To go back: a branch from `main`, `node .github/hadi-gate.mjs back <version>`, commit, `check`, merge. The code goes back, the papers stay. When people are held up and the build did not run: `merge <number> --unchecked "<what is broken>"`.
+- `merge` asks that the check `Vercel` ended well on the very version: it is the build, `npm run build` with the types, and it runs on every push, papers too.
 - The checks of the application are `npm run typecheck` and `npm run build`. `hadi-gate` does not run them: it reads the record only.
 - To renew the check: `init` again from a newer Hadi, by the short way, with a `decide permission` that names `hadi-gate`.
 
@@ -35,4 +36,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 |---|---|---|
 | `hadi-gate` | The check, its settings, its workflow, this record. No code of the application | `8b25310` |
 | L002 | Coverage in the daily report counts working equipment only, above and below. The first login is taken out of `README.md` | `b6539be` |
-| L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.0, the check and its workflow only | `99fa82f` |
+| L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.1, the check and its workflow only | `99fa82f` |
