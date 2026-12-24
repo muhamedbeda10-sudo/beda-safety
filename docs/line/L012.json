@@ -38,6 +38,14 @@
       "id": "L012-D1",
       "kind": "permission",
       "what": "دالة جديدة fn_inspection_delete_log من نوع security definer بتكتب سطر في سجل التعديلات لما فحص يتمسح: مين وإمتى وبيانات الفحص. ومقفولة على كل الحسابات: revoke all on function public.fn_inspection_delete_log() from public, anon, authenticated. مين يقدر يمسح زي ما هو"
+    },
+    {
+      "at": "2026-12-24T17:34:36.160Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it, on two local databases, with and without the change: may be released. Who: done, one line with the account and its name, also after the account was renamed or removed. When: done. Who may delete: the same answers from ten accounts and signed out. Worked in afterwards by the builder and tried again, not read a second time: a limit on waiting for a lock, and the words that said more than is kept",
+      "sheet": 3,
+      "mark": "da91e8f28af4"
     }
   ]
 }
