@@ -51,6 +51,14 @@
       "at": "2026-12-24T12:13:11.365Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T12:13:19.735Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it, with trials on the local database: does not block. Worked in: a stopped unit no longer shows red in the list, the way back also takes off the comment of the function. Left and told to the owner: a stopped unit keeps its code; an inspection can still be deleted one by one by whoever may edit inspections. Not proven here: the policy on the hosted storage table itself, looked at after it is put on",
+      "sheet": 3,
+      "mark": "7f786573f365"
     }
   ]
 }
