@@ -1,6 +1,8 @@
 # Hadi in Linkmisr Safety
 
-Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`. Faults looked at: H004.
+Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`.
+Faults looked at: H004.
+Newest seen: 0.17.6. Its repair is in `DataTable`, which this application does not use; `/report` and `/store/report` print whole. It comes with the next update.
 How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
@@ -33,6 +35,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | 2026-12-24 | A rejected wire leaves service by itself, and comes back only with a passing check by someone who manages equipment | It stayed in use until its next date | The same yes |
 | 2026-12-24 | No backup of the database for now | A free nightly copy | Said by the owner: «من غير نسخ دلوقتي» |
 | 2026-12-24 | `hadi-ui` 0.17.3 in place of 0.5.2, the look stays as it was. The check of the gates stays on 0.17.1 until its one renewal at the end | | Hadi 0.17.3 went out; the owner said the check is renewed once, at the end |
+| 2026-12-24 | Handing over a store request asks first. Cancel in the box for the reason stops the rejecting or cancelling. The second press on what closes a window does nothing | Leaving them, or the store requests alone | Chosen by the owner: «صلّح التلاتة» |
 | 2026-12-24 | assumed: no `--go-on` | | Releasing by itself is about the merge; the plan of large work still waits for the owner |
 | 2026-12-24 | assumed: no `--stop` in Claude Code | | The request was the check before a merge only |
 
@@ -48,3 +51,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | L006 | The library `hadi-ui` from 0.5.2 to 0.17.3. No code of the application and no migration. The faults repaired in 0.17.3 (a press through the message, a double press, the focus) are in components the application does not use | `89f037f` |
 | L007 | The library `hadi-ui` from 0.17.3 to 0.17.5. `adopt.css` and `fonts.css` are the same files in both, so the built application is the same byte for byte. No code of the application and no migration | `d7fd8fe` |
 | L009 | The home page starts with what waits for the person, then the week's rounds for each factory. No migration | `d72f584` |
+| L014 | The second press of a double one (`src/lib/secondPress.ts`), the question before a store request is handed over, Cancel in the box for the reason. No migration | `829006c` |

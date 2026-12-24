@@ -616,6 +616,21 @@ export function RequestsPage() {
     await refresh()
   }
 
+  /** Takes the place of Approve as soon as that is done, so it asks first:
+   *  a second press there must not let the stock out. */
+  async function handOver(r: Grouped) {
+    if (!window.confirm(t.requests.markDoneConfirm(r.docNo))) return
+    await act(r.id, 'fn_complete_ppe_request')
+  }
+
+  /** Rejects or cancels. An empty reason is accepted; Cancel in the box is not
+   *  a reason, it stops the action. */
+  async function close(r: Grouped, question: string) {
+    const why = window.prompt(question)
+    if (why === null) return
+    await act(r.id, 'fn_close_ppe_request', { p_reason: why })
+  }
+
   async function remove(r: Grouped) {
     if (!window.confirm(t.requests.deleteConfirm)) return
     setActionError(null)
@@ -753,8 +768,7 @@ export function RequestsPage() {
                         disabled={busyId === r.id}
                         className={`${btnSecondary} text-danger`}
                         onClick={() => {
-                          const why = window.prompt(t.requests.rejectReason) ?? ''
-                          void act(r.id, 'fn_close_ppe_request', { p_reason: why })
+                          void close(r, t.requests.rejectReason)
                         }}
                       >
                         {t.requests.reject}
@@ -767,7 +781,7 @@ export function RequestsPage() {
                         type="button"
                         disabled={busyId === r.id}
                         className={btnPrimary}
-                        onClick={() => void act(r.id, 'fn_complete_ppe_request')}
+                        onClick={() => void handOver(r)}
                       >
                         {t.requests.markDone}
                       </button>
@@ -776,8 +790,7 @@ export function RequestsPage() {
                         disabled={busyId === r.id}
                         className={`${btnSecondary} text-danger`}
                         onClick={() => {
-                          const why = window.prompt(t.requests.cancelReason) ?? ''
-                          void act(r.id, 'fn_close_ppe_request', { p_reason: why })
+                          void close(r, t.requests.cancelReason)
                         }}
                       >
                         {t.requests.cancel}
