@@ -203,7 +203,7 @@ export const PERMISSION_GROUPS = [
       'store.employees',
     ],
   },
-  { key: 'risk', permissions: ['risk.view', 'risk.edit'] },
+  { key: 'risk', permissions: ['risk.view', 'risk.edit', 'risk.approve'] },
   { key: 'observations', permissions: ['observations.view', 'observations.edit'] },
   { key: 'permits', permissions: ['permits.view', 'permits.edit'] },
   { key: 'settings', permissions: ['holidays.manage', 'updates.manage'] },
@@ -228,6 +228,7 @@ export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {
   'store.catalogue': 'store.view',
   'store.employees': 'store.view',
   'risk.edit': 'risk.view',
+  'risk.approve': 'risk.view',
   'observations.edit': 'observations.view',
   'permits.edit': 'permits.view',
 }
@@ -419,6 +420,39 @@ export function activeRows<R extends { section_id: string | null; is_enabled?: b
 ): R[] {
   const off = new Set(sections.filter((s) => !sectionEnabled(s)).map((s) => s.id))
   return rows.filter((r) => rowEnabled(r) && (!r.section_id || !off.has(r.section_id)))
+}
+
+/**
+ * Where an assessment stands. Nothing stores the word: it is read from the
+ * dates the database writes at each step, so the two cannot disagree.
+ */
+export type RiskState = 'draft' | 'sent' | 'returned' | 'approved'
+export const RISK_STATES: readonly RiskState[] = ['draft', 'returned', 'sent', 'approved']
+
+export function riskState(
+  a: Pick<RiskAssessment, 'approved_at' | 'submitted_at' | 'returned_at'>,
+): RiskState {
+  if (a.approved_at) return 'approved'
+  if (a.submitted_at) return 'sent'
+  return a.returned_at ? 'returned' : 'draft'
+}
+
+export const RISK_STATE_TONE = {
+  draft: 'slate',
+  sent: 'amber',
+  returned: 'red',
+  approved: 'green',
+} as const
+
+/** Whether this person wrote any of what is waiting: the database refuses their approval. */
+export function wroteRisk(
+  a: Pick<RiskAssessment, 'assessed_by' | 'submitted_by' | 'written_by'>,
+  personId: string | undefined,
+): boolean {
+  if (!personId) return false
+  return (
+    a.assessed_by === personId || a.submitted_by === personId || a.written_by.includes(personId)
+  )
 }
 
 /* ------------------------------------------------------------------ *

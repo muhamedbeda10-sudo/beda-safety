@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
-import type { RiskAssessment } from '../../lib/domain'
+import type { RiskAssessment, RiskState } from '../../lib/domain'
+import { RISK_STATES, RISK_STATE_TONE, riskState } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatDateOnly } from '../../lib/format'
 import {
@@ -19,6 +20,7 @@ import {
   btnPrimary,
   btnSecondary,
   btnQuietDanger,
+  selectCls,
 } from '../../components/ui'
 import { RiskMatrix } from './RiskMatrix'
 import { RiskLangToggle } from './RiskLangToggle'
@@ -115,6 +117,7 @@ function CopyModal({ source, onClose }: { source: AssessmentRow; onClose: () => 
 export function RiskListPage() {
   const { can } = useAuth()
   const canEdit = can('risk.edit')
+  const [state, setState] = useState<RiskState | ''>('')
   const [copyFrom, setCopyFrom] = useState<AssessmentRow | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const lang = useRiskLang()
@@ -139,7 +142,8 @@ export function RiskListPage() {
   }
 
   const template = data.find((a) => a.is_template)
-  const others = data.filter((a) => !a.is_template)
+  const all = data.filter((a) => !a.is_template)
+  const others = state ? all.filter((a) => riskState(a) === state) : all
 
   return (
     <div className="space-y-5">
@@ -191,9 +195,27 @@ export function RiskListPage() {
       </Card>
 
       <div>
-        <SectionTitle>{t.risk.title}</SectionTitle>
+        <SectionTitle
+          action={
+            <select
+              aria-label={t.equipment.filterStatus}
+              className={`${selectCls} w-auto`}
+              value={state}
+              onChange={(e) => setState(e.target.value as RiskState | '')}
+            >
+              <option value="">{t.risk.allStates}</option>
+              {RISK_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {t.risk.states[s]}
+                </option>
+              ))}
+            </select>
+          }
+        >
+          {t.risk.title}
+        </SectionTitle>
         {others.length === 0 ? (
-          <EmptyState message={t.common.noData} />
+          <EmptyState message={state ? t.risk.noneInState : t.common.noData} />
         ) : (
           <div className="space-y-2">
             {others.map((a) => (
@@ -222,11 +244,7 @@ export function RiskListPage() {
                     </p>
                   </Link>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {a.approved_at ? (
-                      <Badge tone="green">{t.risk.approved}</Badge>
-                    ) : (
-                      <Badge tone="slate">{t.risk.notApproved}</Badge>
-                    )}
+                    <Badge tone={RISK_STATE_TONE[riskState(a)]}>{t.risk.states[riskState(a)]}</Badge>
                     {canEdit && (
                       <button
                         type="button"

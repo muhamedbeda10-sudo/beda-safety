@@ -311,6 +311,16 @@ export async function exportRiskExcel(
   }
   row += 7
 
+  put(row, 1, formLabel(lang, 'writtenBy'), { toCol: 2, bold: true, fill: GREY.slice(2) })
+  put(row, 3, model.written, { toCol: 6 })
+  put(row, 7, formLabel(lang, 'approvedBy'), { toCol: 9, bold: true, fill: GREY.slice(2) })
+  put(row, 10, model.approved || formLabel(lang, 'notApproved'), { toCol: COLS })
+  ws.getRow(row).height =
+    Math.max(2, estLines(model.written, colWidth(3, 6)), estLines(model.approved, colWidth(10, COLS))) *
+      LINE_PT +
+    4
+  row += 2
+
   put(row, 1, formLabel(lang, 'formCode'), { toCol: 2, bold: true, fill: GREY.slice(2) })
   put(row, 3, FORM_CODE, { bold: true })
   put(row, 4, formLabel(lang, 'issueNo'), { bold: true, fill: GREY.slice(2) })

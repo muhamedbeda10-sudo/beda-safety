@@ -41,6 +41,10 @@ const statusTone: Record<DueStatus, 'red' | 'orange' | 'amber' | 'green'> = {
 
 /** The status filter's value for stopped units, beside the due statuses. */
 const INACTIVE = 'inactive'
+/** And for wires a check has rejected. */
+const OUT = 'out_of_service'
+const statusLabel = (st: string) =>
+  st === INACTIVE ? t.common.inactive : st === OUT ? t.outOfService.badge : t.dueStatus[st]
 
 const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -69,9 +73,11 @@ export function EquipmentListPage() {
       if (factoryFilter && eq.location !== factoryFilter) return false
       if (statusFilter === INACTIVE) {
         if (eq.is_active) return false
+      } else if (statusFilter === OUT) {
+        if (!eq.is_active || !eq.out_of_service_at) return false
       } else if (
         statusFilter &&
-        (!eq.is_active || dueStatus(eq.next_due_date, today) !== statusFilter)
+        (!eq.is_active || !!eq.out_of_service_at || dueStatus(eq.next_due_date, today) !== statusFilter)
       )
         return false
       if (terms.length) {
@@ -174,13 +180,14 @@ export function EquipmentListPage() {
             {(['overdue', 'due_today', 'due_soon', 'ok'] as const).map((st) => (
               <option key={st} value={st}>{t.dueStatus[st]}</option>
             ))}
+            <option value={OUT}>{t.outOfService.badge}</option>
             <option value={INACTIVE}>{t.common.inactive}</option>
           </select>
         </div>
         {(factoryFilter || statusFilter) && (
           <div className="flex flex-wrap gap-2">
             {factoryFilter && <Chip onRemove={() => setParam('factory', '')}>{factoryFilter}</Chip>}
-            {statusFilter && <Chip onRemove={() => setParam('status', '')}>{statusFilter === INACTIVE ? t.common.inactive : t.dueStatus[statusFilter as DueStatus]}</Chip>}
+            {statusFilter && <Chip onRemove={() => setParam('status', '')}>{statusLabel(statusFilter)}</Chip>}
           </div>
         )}
       </div>
@@ -216,7 +223,9 @@ export function EquipmentListPage() {
                         {eq.area ? ` · ${eq.area}` : ''}
                       </p>
                     </div>
-                    {eq.is_active ? (
+                    {eq.is_active && eq.out_of_service_at ? (
+                      <Badge tone="red">{t.outOfService.badge}</Badge>
+                    ) : eq.is_active ? (
                       <Badge tone={statusTone[status]}>{t.dueStatus[status]}</Badge>
                     ) : (
                       <Badge tone="slate">{t.common.inactive}</Badge>

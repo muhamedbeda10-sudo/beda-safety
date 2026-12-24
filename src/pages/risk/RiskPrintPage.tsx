@@ -33,6 +33,7 @@ import {
   formLabelOne,
 } from '../../i18n/riskDoc'
 import { RiskLangToggle } from './RiskLangToggle'
+import { fetchRiskNames, riskWriters } from './RiskApproval'
 
 async function fetchAll(id: string) {
   const [head, rows, sections] = await Promise.all([
@@ -49,6 +50,7 @@ async function fetchAll(id: string) {
   if (sections.error) throw sections.error
   return {
     head: head.data as RiskAssessment,
+    names: await fetchRiskNames(head.data as RiskAssessment),
     rows: (rows.data ?? []) as RiskAssessmentRow[],
     sections: (sections.data ?? []) as RiskAssessmentSection[],
   }
@@ -253,7 +255,7 @@ function Box({ title, children }: { title: string; children: ReactNode }) {
  * The second half of the form, under the register: the key to every letter in
  * it, who sat on the study, and the matrix the numbers came from.
  */
-function FormMatrix({ lang }: { lang: RiskLang }) {
+function FormMatrix({ lang, model }: { lang: RiskLang; model: FormModel }) {
   const sevLabel = (i: number) =>
     lang === 'en'
       ? RISK_SEVERITY[i]
@@ -356,6 +358,21 @@ function FormMatrix({ lang }: { lang: RiskLang }) {
           </table>
         </div>
       </div>
+
+      <table className="mt-3 w-full border-collapse text-center">
+        <tbody>
+          <tr>
+            <th className={head}>{formLabel(lang, 'writtenBy')}</th>
+            <td className={`${cell} whitespace-pre-line [unicode-bidi:plaintext]`}>
+              {model.written}
+            </td>
+            <th className={head}>{formLabel(lang, 'approvedBy')}</th>
+            <td className={`${cell} whitespace-pre-line [unicode-bidi:plaintext]`}>
+              {model.approved || formLabel(lang, 'notApproved')}
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <table className="mt-3 w-full border-collapse text-center">
         <tbody>
@@ -513,7 +530,15 @@ export function RiskPrintPage() {
   if (isPending) return <Spinner />
   if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
 
-  const model = buildFormModel(lang, data.head, data.rows, data.sections, formatDateOnly)
+  const model = buildFormModel(
+    lang,
+    data.head,
+    data.rows,
+    data.sections,
+    formatDateOnly,
+    riskWriters(data.head, data.names),
+    (data.head.approved_by && data.names[data.head.approved_by]) || '',
+  )
 
   async function downloadExcel() {
     setExcelError(null)
@@ -595,7 +620,7 @@ export function RiskPrintPage() {
               {t.risk.noRows}
             </p>
           )}
-          <FormMatrix lang={lang} />
+          <FormMatrix lang={lang} model={model} />
         </div>
       </div>
     </div>

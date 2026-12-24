@@ -6,6 +6,7 @@ import type { Json } from '../lib/database.types'
 import type { AnswerResult, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
 import { readingOutOfRange } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
+import { OutOfServiceNote } from '../components/OutOfServiceNote'
 import { uploadInspectionPhoto } from '../lib/photos'
 import { formatDateOnly, formatDateTime, todayRiyadh } from '../lib/format'
 import { Card, Spinner, ErrorBox, Badge, btnPrimary, btnSecondary, inputCls } from '../components/ui'
@@ -14,7 +15,7 @@ import { t, dbErrorMessage } from '../i18n/ar'
 async function fetchEquipment(equipmentId: string) {
   const { data, error } = await supabase
     .from('equipment')
-    .select('id, name, tag_number, location, area, frequency, inspection_mode, category')
+    .select('id, name, tag_number, location, area, frequency, inspection_mode, category, out_of_service_at, out_of_service_reason')
     .eq('id', equipmentId)
     .eq('is_active', true)
     .maybeSingle()
@@ -39,6 +40,10 @@ interface SubmitOutcome {
   pass: boolean
   savedAt: string
   nextDue: string | null
+  /** a wire only: whether it was and is out of service */
+  wasOut: boolean
+  /** null: the check was saved, but the answer about the wire never came back */
+  isOut: boolean | null
 }
 
 export function InspectionFormPage() {
@@ -51,6 +56,8 @@ export function InspectionFormPage() {
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['inspection-form', equipmentId],
+    // never from memory: the unit may have been rejected a moment ago
+    gcTime: 0,
     queryFn: () => fetchEquipment(equipmentId!),
     enabled: !!equipmentId && viaScan,
   })
@@ -165,7 +172,7 @@ export function InspectionFormPage() {
     }
 
     const [{ data: updated }, { data: saved }] = await Promise.all([
-      supabase.from('equipment').select('next_due_date').eq('id', data.equipment.id).maybeSingle(),
+      supabase.from('equipment').select('next_due_date, out_of_service_at').eq('id', data.equipment.id).maybeSingle(),
       // the server has the last word on pass / fail once readings are judged
       newId
         ? supabase.from('inspections').select('overall_result').eq('id', newId).maybeSingle()
@@ -179,7 +186,13 @@ export function InspectionFormPage() {
 
     const pass = saved ? saved.overall_result === 'pass' : !willFail
     setSubmitting(false)
-    setOutcome({ pass, savedAt: new Date().toISOString(), nextDue: updated?.next_due_date ?? null })
+    setOutcome({
+      pass,
+      savedAt: new Date().toISOString(),
+      nextDue: updated?.next_due_date ?? null,
+      wasOut: !!data.equipment.out_of_service_at,
+      isOut: updated ? !!updated.out_of_service_at : null,
+    })
   }
 
   if (!viaScan) return <Navigate to="/scan" replace />
@@ -216,7 +229,18 @@ export function InspectionFormPage() {
             <p className="text-sm text-body">
               {t.inspection.savedAt}: <b>{formatDateTime(outcome.savedAt)}</b>
             </p>
-            {outcome.nextDue && (
+            {equipment.category === 'wire' && (!pass || outcome.wasOut || outcome.isOut !== false) && (
+              <p className="font-bold text-ink">
+                {!pass
+                  ? t.outOfService.out
+                  : outcome.isOut === null
+                    ? t.outOfService.unknown
+                    : outcome.isOut
+                      ? t.outOfService.stays
+                      : t.outOfService.back}
+              </p>
+            )}
+            {outcome.nextDue && !outcome.isOut && (
               <p className="text-sm text-body">
                 {t.inspection.nextDue}: <b>{formatDateOnly(outcome.nextDue)}</b>
               </p>
@@ -279,6 +303,8 @@ export function InspectionFormPage() {
           </div>
         </div>
       </Card>
+
+      <OutOfServiceNote unit={equipment} canReturn={can('equipment.manage')} />
 
       {isChecklist ? (
         <>

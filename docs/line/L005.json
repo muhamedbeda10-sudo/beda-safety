@@ -1,0 +1,64 @@
+{
+  "piece": "L005",
+  "name": "فصل كتابة تقييم المخاطر عن اعتماده، وتسجيل التصاريح، وخروج الواير المرفوض من الخدمة",
+  "way": "short",
+  "opened": "2026-12-24T14:27:26.119Z",
+  "log": [
+    {
+      "at": "2026-12-24T14:27:26.470Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T14:54:59.318Z",
+      "do": "decide",
+      "id": "L005-D1",
+      "kind": "permission",
+      "what": "اعتماد تقييم المخاطر يبقى صلاحية لوحدها (risk.approve) للمالك والمديرين واللي بيدا يحدده، ومحدش يعتمد اللي كتبه. الحسابات الشغالة اللي بتسجل الملاحظات تاخد صلاحية رؤية التصاريح وتسجيلها (permits.view وpermits.edit)، والحذف يفضل للمدير. الواير المرفوض يخرج من الخدمة لوحده، وما يرجعش غير بفحص سليم من حد معاه equipment.manage"
+    },
+    {
+      "at": "2026-12-24T14:54:59.378Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Risk: write, send, approve or return with a note, each a function of the database; direct writes of the approval are refused. Permits granted to active users who record observations. A rejected wire goes out of service by a trigger. An unfinished inspection is refused in the database"
+    },
+    {
+      "at": "2026-12-24T14:55:14.224Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:55:14.297Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. Local database from the migrations, made-up people, as owner, admin, inspector, equipment manager, store, report reader, two risk writers, no permission and signed out: approval, return, own writing, stale sending, direct writes, permits, wires out and back, deleted and corrected checks, unfinished inspections. In the browser at 390 and 1440, light and dark: the whole path of an assessment, print and Excel, permit issued and closed, wire rejected, scanned, returned, connection cut after saving. Existing assessments unchanged by the migration",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T14:55:14.846Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:09:23.621Z",
+      "do": "withdraw",
+      "id": "L005-D1",
+      "why": "Said again with the places it touches in the database"
+    },
+    {
+      "at": "2026-12-24T15:09:45.597Z",
+      "do": "decide",
+      "id": "L005-D2",
+      "kind": "permission",
+      "what": "اعتماد تقييم المخاطر يبقى صلاحية لوحدها (risk.approve) للمالك والمديرين واللي بيدا يحدده، ومحدش يعتمد اللي كتبه. الحسابات الشغالة اللي بتسجل الملاحظات تاخد صلاحية رؤية التصاريح وتسجيلها (permits.view وpermits.edit)، والحذف يفضل للمدير. الواير المرفوض يخرج من الخدمة لوحده، وما يرجعش غير بفحص سليم من حد معاه equipment.manage. في القاعدة الدوال دي security definer وبتسأل عن الصلاحية بنفسها، ومقفولة على اللي مش مسجل دخول: revoke all on function public.fn_risk_assessment_guard(), public.fn_risk_part_touch(), public.fn_equipment_service_guard(), public.fn_wire_service() from public, anon, authenticated; revoke all on function public.fn_submit_risk_assessment(uuid), public.fn_approve_risk_assessment(uuid, timestamptz), public.fn_return_risk_assessment(uuid, timestamptz, text) from public, anon; grant execute on function public.fn_submit_risk_assessment(uuid), public.fn_approve_risk_assessment(uuid, timestamptz), public.fn_return_risk_assessment(uuid, timestamptz, text) to authenticated"
+    },
+    {
+      "at": "2026-12-24T15:09:45.656Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read twice by reviewers who did not build it, with trials on the local database and in the browser. First: eleven findings, worked in, among them a message that a rejected wire was back while the connection had dropped. Second, on the repairs: seven findings, worked in and tried again with the reviewer's own scripts: two hazards saved at once blocked each other, text lost when the connection fails, a wire staying in after the check that returned it was deleted. Left and told to the owner: whoever writes assessments can still delete one, as before",
+      "sheet": 3,
+      "mark": "e078c5f752eb"
+    }
+  ]
+}
