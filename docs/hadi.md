@@ -8,7 +8,9 @@ The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. N
 - A merge into `main` goes straight to the factory.
 - Every change to the code is a piece, opened before the code is written: `node .github/hadi-gate.mjs new "<name>" --way short` (or `page`, `repair`, `existing`), then each step when it happens. Papers alone (`docs/`, `.md`) need no piece.
 - A piece that is not `short` also needs `docs/asks.md` and the papers its stations name. The first such piece writes them.
-- Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way: the repository is private on a free plan, so GitHub has no rule that locks the merge button. Pressed by hand, the button still merges, and the run on `main` turns red afterwards.
+- Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way, from the change after the one that put the check in: the repository is private on a free plan, so GitHub has no rule that locks the merge button. Pressed by hand, the button still merges, and the run on `main` turns red afterwards.
+- The check runs on GitHub Actions. On 2026-12-24 GitHub did not start its first run: "recent account payments have failed or your spending limit needs to be increased". While Actions does not start, no result is written, `merge` refuses whole changes too, and nothing on `main` tells of a merge that went past the gates.
+- A run that was cancelled by a newer one makes `merge` refuse: run it again on GitHub.
 - The checks of the application are `npm run typecheck` and `npm run build`. `hadi-gate` does not run them: it reads the record only.
 - To renew the check: `init` again from a newer Hadi, by the short way, with a `decide permission` that names `hadi-gate`.
 
