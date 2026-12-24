@@ -34,6 +34,11 @@
       "do": "pass",
       "station": 6,
       "note": "The check and its workflow as Hadi 0.17.0 gives them, the settings unchanged. docs/release.md written and docs/hadi.md brought up to date. No code of the application"
+    },
+    {
+      "at": "2026-12-24T10:48:35.274Z",
+      "do": "start",
+      "station": 7
     }
   ]
 }
