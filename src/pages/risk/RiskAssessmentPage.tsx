@@ -861,13 +861,14 @@ export function RiskAssessmentPage() {
   })
 
   if (head.isPending || rows.isPending || sections.isPending) return <Spinner />
-  if (head.error) {
+  // only when there is nothing to show: a failed re-read must not close an open form
+  if (head.error && !head.data) {
     return <ErrorBox message={dbErrorMessage(head.error)} onRetry={() => void head.refetch()} />
   }
-  if (rows.error) {
+  if (rows.error && !rows.data) {
     return <ErrorBox message={dbErrorMessage(rows.error)} onRetry={() => void rows.refetch()} />
   }
-  if (sections.error) {
+  if (sections.error && !sections.data) {
     return (
       <ErrorBox message={dbErrorMessage(sections.error)} onRetry={() => void sections.refetch()} />
     )
@@ -879,10 +880,11 @@ export function RiskAssessmentPage() {
    */
   async function changedMeanwhile(): Promise<string | null> {
     const seen = head.data!
-    const { data: now } = await head.refetch()
-    const s = now ? riskState(now) : 'draft'
+    const { data: now, error } = await head.refetch()
+    if (error || !now) return error ? dbErrorMessage(error) : t.errors.generic
+    const s = riskState(now)
     if (s !== 'sent' && s !== 'approved') return null
-    if (unlocked && now!.submitted_at === seen.submitted_at && s === riskState(seen)) return null
+    if (unlocked && now.submitted_at === seen.submitted_at && s === riskState(seen)) return null
     setUnlocked(false)
     return t.risk.changedMeanwhile
   }

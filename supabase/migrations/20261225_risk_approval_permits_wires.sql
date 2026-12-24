@@ -114,8 +114,9 @@ begin
     v_id := old.id;
   end if;
 
-  -- held until this change is saved, so it cannot be sent and approved around it
-  perform 1 from public.risk_assessments where id = any (v_ids) order by id for update;
+  -- held until this change is saved, so it cannot be sent and approved around
+  -- it; not `for update`, which would block another hazard added at the same time
+  perform 1 from public.risk_assessments where id = any (v_ids) order by id for no key update;
 
   update public.risk_assessments
   set approved_by = null, approved_at = null, submitted_by = null, submitted_at = null,
@@ -224,14 +225,6 @@ begin
 end;
 $$;
 
-revoke all on function public.fn_risk_assessment_guard() from public, anon, authenticated;
-revoke all on function public.fn_risk_part_touch() from public, anon, authenticated;
-revoke all on function public.fn_submit_risk_assessment(uuid) from public, anon;
-revoke all on function public.fn_approve_risk_assessment(uuid, timestamptz) from public, anon;
-revoke all on function public.fn_return_risk_assessment(uuid, timestamptz, text) from public, anon;
-grant execute on function public.fn_submit_risk_assessment(uuid) to authenticated;
-grant execute on function public.fn_approve_risk_assessment(uuid, timestamptz) to authenticated;
-grant execute on function public.fn_return_risk_assessment(uuid, timestamptz, text) to authenticated;
 
 -- ---------------------------------------------------------------- 2. who records permits
 with granted as (
@@ -277,15 +270,32 @@ create trigger trg_equipment_service_guard
   before insert or update on public.equipment
   for each row execute function public.fn_equipment_service_guard();
 
--- What a check says about the wire today. Only the newest check counts: a
--- correction of an older one changes nothing.
+-- the checks that may bring a wire back: passed, by someone who manages equipment
+alter table public.inspections
+  add column if not exists returns_wire boolean not null default false;
+
 create or replace function public.fn_wire_service()
 returns trigger language plpgsql security definer set search_path = public as $$
 declare
-  v_unit uuid := case when tg_op = 'DELETE' then old.equipment_id else new.equipment_id end;
-  v_last public.inspections%rowtype;
+  v_eq public.equipment%rowtype;
+  v_fail public.inspections%rowtype;
 begin
-  if not exists (select 1 from public.equipment where id = v_unit and category = 'wire') then
+  select * into v_eq from public.equipment
+  where id = case when tg_op = 'DELETE' then old.equipment_id else new.equipment_id end
+    and category = 'wire';
+  if not found then return null; end if;
+
+  if tg_op = 'INSERT' then
+    if new.overall_result = 'fail' then
+      update public.equipment
+      set out_of_service_at = now(), out_of_service_reason = coalesce(new.note, '')
+      where id = v_eq.id;
+    elsif public.fn_can('equipment.manage') then
+      update public.inspections set returns_wire = true where id = new.id;
+      update public.equipment
+      set out_of_service_at = null, out_of_service_reason = null
+      where id = v_eq.id and out_of_service_at is not null;
+    end if;
     return null;
   end if;
 
@@ -294,28 +304,31 @@ begin
     raise exception 'REASON_REQUIRED: a rejected wire needs a rejection reason';
   end if;
 
-  if tg_op = 'INSERT' and new.overall_result = 'pass' then
-    if public.fn_can('equipment.manage') then
-      update public.equipment
-      set out_of_service_at = null, out_of_service_reason = null
-      where id = v_unit and out_of_service_at is not null;
-    end if;
+  -- a check was corrected or deleted. It matters when it became a rejection,
+  -- when it was one that brings a wire back, or when the wire is out already
+  -- and its reason may have been corrected.
+  if v_eq.out_of_service_at is null and not (
+    case when tg_op = 'DELETE' then old.returns_wire
+         else new.overall_result = 'fail' and old.overall_result <> 'fail' end
+  ) then
     return null;
   end if;
 
-  select * into v_last from public.inspections
-  where equipment_id = v_unit order by inspected_at desc limit 1;
-  if v_last.overall_result is distinct from 'fail' then
+  select * into v_fail from public.inspections
+  where equipment_id = v_eq.id and overall_result = 'fail'
+  order by inspected_at desc limit 1;
+  if not found or exists (
+    select 1 from public.inspections
+    where equipment_id = v_eq.id and returns_wire and overall_result = 'pass'
+      and inspected_at > v_fail.inspected_at
+  ) then
     return null;
   end if;
 
-  -- a new rejection, a check corrected to one, or the check that had brought
-  -- the wire back was deleted and the rejection before it is the newest again
   update public.equipment
-  set out_of_service_at = case when tg_op = 'INSERT' then now()
-                               else coalesce(out_of_service_at, now()) end,
-      out_of_service_reason = coalesce(v_last.note, '')
-  where id = v_unit;
+  set out_of_service_at = coalesce(out_of_service_at, now()),
+      out_of_service_reason = coalesce(v_fail.note, '')
+  where id = v_eq.id;
   return null;
 end;
 $$;
@@ -325,8 +338,6 @@ create trigger trg_wire_service
   after insert or delete or update of overall_result, note on public.inspections
   for each row execute function public.fn_wire_service();
 
-revoke all on function public.fn_equipment_service_guard() from public, anon, authenticated;
-revoke all on function public.fn_wire_service() from public, anon, authenticated;
 
 -- The same function as in 20261222_readings_categories_permits.sql, with one
 -- more refusal: an item left out or sent twice, or a number or date left empty.
@@ -525,6 +536,13 @@ begin
   );
 end;
 $$;
+
+-- ---------------------------------------------------------------- who may call what
+-- the triggers by nobody; the three steps of an approval by people signed in,
+-- and each of them asks for its permission itself
+revoke all on function public.fn_risk_assessment_guard(), public.fn_risk_part_touch(), public.fn_equipment_service_guard(), public.fn_wire_service() from public, anon, authenticated;
+revoke all on function public.fn_submit_risk_assessment(uuid), public.fn_approve_risk_assessment(uuid, timestamptz), public.fn_return_risk_assessment(uuid, timestamptz, text) from public, anon;
+grant execute on function public.fn_submit_risk_assessment(uuid), public.fn_approve_risk_assessment(uuid, timestamptz), public.fn_return_risk_assessment(uuid, timestamptz, text) to authenticated;
 
 -- ---------------------------------------------------------------- announce it
 insert into public.app_updates (released_on, title, body, is_published, created_by)

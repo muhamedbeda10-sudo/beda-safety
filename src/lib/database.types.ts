@@ -491,6 +491,7 @@ export type Database = {
           note: string | null
           overall_result: string
           photo_url: string | null
+          returns_wire: boolean
         }
         Insert: {
           inspector_name?: string
@@ -502,6 +503,7 @@ export type Database = {
           note?: string | null
           overall_result: string
           photo_url?: string | null
+          returns_wire?: boolean
         }
         Update: {
           inspector_name?: string
@@ -513,6 +515,7 @@ export type Database = {
           note?: string | null
           overall_result?: string
           photo_url?: string | null
+          returns_wire?: boolean
         }
         Relationships: [
           {

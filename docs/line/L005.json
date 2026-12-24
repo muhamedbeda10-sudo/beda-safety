@@ -38,6 +38,12 @@
       "at": "2026-12-24T14:55:14.846Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T15:09:23.621Z",
+      "do": "withdraw",
+      "id": "L005-D1",
+      "why": "Said again with the places it touches in the database"
     }
   ]
 }

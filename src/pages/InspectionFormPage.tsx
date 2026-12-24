@@ -229,7 +229,7 @@ export function InspectionFormPage() {
             <p className="text-sm text-body">
               {t.inspection.savedAt}: <b>{formatDateTime(outcome.savedAt)}</b>
             </p>
-            {equipment.category === 'wire' && (!pass || outcome.wasOut || outcome.isOut) && (
+            {equipment.category === 'wire' && (!pass || outcome.wasOut || outcome.isOut !== false) && (
               <p className="font-bold text-ink">
                 {!pass
                   ? t.outOfService.out
