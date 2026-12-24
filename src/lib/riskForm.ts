@@ -1,5 +1,6 @@
 import type { RiskAssessment, RiskAssessmentRow, RiskAssessmentSection } from './domain'
 import { activeRows, cleanControlType, rowCategories, sectionEnabled } from './domain'
+import { formatDate as formatMoment } from './format'
 import { pickText, type RiskLang } from './riskLang'
 
 /**
@@ -46,6 +47,9 @@ export interface FormModel {
   location: string
   date: string
   docNo: string
+  /** who wrote it and who approved it, the date on a line of its own; `approved` is empty until then */
+  written: string
+  approved: string
   sections: FormSection[]
 }
 
@@ -75,7 +79,10 @@ export function buildFormModel(
   rows: RiskAssessmentRow[],
   sections: RiskAssessmentSection[],
   formatDate: (d: string) => string,
+  writers: string,
+  approver: string,
 ): FormModel {
+  const signed = (who: string, on: string) => [who, on].filter(Boolean).join('\n')
   // a switched-off main point stays off the sheet, hazards and all
   // and so does a switched-off hazard
   rows = activeRows(rows, sections)
@@ -130,6 +137,8 @@ export function buildFormModel(
     location: head.location,
     date: formatDate(head.assessed_on),
     docNo: String(head.doc_no),
+    written: signed(writers, formatDate(head.assessed_on)),
+    approved: head.approved_at ? signed(approver, formatMoment(head.approved_at)) : '',
     sections: out,
   }
 }

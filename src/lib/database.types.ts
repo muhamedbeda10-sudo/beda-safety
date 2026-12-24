@@ -175,6 +175,8 @@ export type Database = {
           model: string
           name: string
           next_due_date: string
+          out_of_service_at: string | null
+          out_of_service_reason: string | null
           qr_code: string
           schedule_monthdays: number[] | null
           interval_days: number | null
@@ -858,6 +860,12 @@ export type Database = {
           location: string
           note: string | null
           project_name: string
+          returned_at: string | null
+          returned_by: string | null
+          return_note: string | null
+          submitted_at: string | null
+          submitted_by: string | null
+          written_by: string[]
           title: string
           title_ar: string
         }
@@ -1280,6 +1288,15 @@ export type Database = {
           p_location?: string | null
         }
         Returns: string
+      }
+      fn_submit_risk_assessment: { Args: { p_id: string }; Returns: undefined }
+      fn_approve_risk_assessment: {
+        Args: { p_id: string; p_submitted_at: string }
+        Returns: undefined
+      }
+      fn_return_risk_assessment: {
+        Args: { p_id: string; p_submitted_at: string; p_note: string }
+        Returns: undefined
       }
       fn_current_role: { Args: never; Returns: string }
       fn_can: { Args: { p_permission: string }; Returns: boolean }

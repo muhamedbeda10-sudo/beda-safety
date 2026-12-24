@@ -1,0 +1,43 @@
+{
+  "piece": "L005",
+  "name": "فصل كتابة تقييم المخاطر عن اعتماده، وتسجيل التصاريح، وخروج الواير المرفوض من الخدمة",
+  "way": "short",
+  "opened": "2026-12-24T14:27:26.119Z",
+  "log": [
+    {
+      "at": "2026-12-24T14:27:26.470Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T14:54:59.318Z",
+      "do": "decide",
+      "id": "L005-D1",
+      "kind": "permission",
+      "what": "اعتماد تقييم المخاطر يبقى صلاحية لوحدها (risk.approve) للمالك والمديرين واللي بيدا يحدده، ومحدش يعتمد اللي كتبه. الحسابات الشغالة اللي بتسجل الملاحظات تاخد صلاحية رؤية التصاريح وتسجيلها (permits.view وpermits.edit)، والحذف يفضل للمدير. الواير المرفوض يخرج من الخدمة لوحده، وما يرجعش غير بفحص سليم من حد معاه equipment.manage"
+    },
+    {
+      "at": "2026-12-24T14:54:59.378Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Risk: write, send, approve or return with a note, each a function of the database; direct writes of the approval are refused. Permits granted to active users who record observations. A rejected wire goes out of service by a trigger. An unfinished inspection is refused in the database"
+    },
+    {
+      "at": "2026-12-24T14:55:14.224Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T14:55:14.297Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. Local database from the migrations, made-up people, as owner, admin, inspector, equipment manager, store, report reader, two risk writers, no permission and signed out: approval, return, own writing, stale sending, direct writes, permits, wires out and back, deleted and corrected checks, unfinished inspections. In the browser at 390 and 1440, light and dark: the whole path of an assessment, print and Excel, permit issued and closed, wire rejected, scanned, returned, connection cut after saving. Existing assessments unchanged by the migration",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T14:55:14.846Z",
+      "do": "start",
+      "station": 8
+    }
+  ]
+}

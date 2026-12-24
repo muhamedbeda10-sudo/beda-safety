@@ -7,6 +7,7 @@ import { answerLabel, dueStatus, scheduleSummary } from '../lib/domain'
 import { todayRiyadh, formatDateOnly, formatDateTime } from '../lib/format'
 import { useAuth } from '../auth/AuthProvider'
 import { EquipmentFormModal } from '../components/EquipmentFormModal'
+import { OutOfServiceNote } from '../components/OutOfServiceNote'
 import {
   Card,
   Spinner,
@@ -110,6 +111,7 @@ export function EquipmentDetailPage() {
       return
     }
     await refetch()
+    await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
   }
@@ -130,7 +132,8 @@ export function EquipmentDetailPage() {
           </div>
           <div className="flex flex-col items-end gap-1">
             {!equipment.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
-            {equipment.is_active && (
+            {equipment.out_of_service_at && <Badge tone="red">{t.outOfService.badge}</Badge>}
+            {equipment.is_active && !equipment.out_of_service_at && (
               <Badge tone={status === 'overdue' ? 'red' : status === 'due_today' ? 'amber' : 'green'}>
                 {t.dueStatus[status]}
               </Badge>
@@ -209,6 +212,8 @@ export function EquipmentDetailPage() {
           )}
         </div>
       </Card>
+
+      <OutOfServiceNote unit={equipment} canReturn={canManage && can('inspections.submit')} />
 
       {equipment.category === 'department' && (
         <div className="grid gap-2 sm:grid-cols-2">
@@ -320,6 +325,7 @@ export function EquipmentDetailPage() {
           onSaved={async () => {
             setEditIns(null)
             await refetch()
+            await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
             await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
           }}
         />

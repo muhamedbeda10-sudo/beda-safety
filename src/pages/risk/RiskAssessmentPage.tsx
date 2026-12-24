@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import type {
   RiskAssessment,
@@ -12,11 +12,14 @@ import {
   RISK_CATEGORIES,
   RISK_LIKELIHOOD,
   RISK_SEVERITY,
+  RISK_STATE_TONE,
   activeRows,
   cleanControlType,
+  riskState,
   rowCategories,
   rowEnabled,
   sectionEnabled,
+  wroteRisk,
 } from '../../lib/domain'
 import { useAuth } from '../../auth/AuthProvider'
 import { formatDateOnly } from '../../lib/format'
@@ -39,6 +42,7 @@ import {
 } from '../../components/ui'
 import { RiskMatrix, RatingCell } from './RiskMatrix'
 import { RiskLangToggle } from './RiskLangToggle'
+import { RiskApproval } from './RiskApproval'
 import { pickLists, pickOne, pickText, useRiskLang, type RiskLang } from '../../lib/riskLang'
 import { CONTROL_TYPE_LABEL, RISK_CATEGORY_LABEL, docLabel } from '../../i18n/riskDoc'
 import { t, dbErrorMessage } from '../../i18n/ar'
@@ -157,6 +161,7 @@ function RowFormModal({
   sections,
   defaultSectionId,
   nextOrder,
+  changedMeanwhile,
   onSaved,
   onClose,
 }: {
@@ -165,6 +170,8 @@ function RowFormModal({
   sections: RiskAssessmentSection[]
   defaultSectionId?: string | null
   nextOrder: number
+  /** why it cannot be saved now, or null */
+  changedMeanwhile: () => Promise<string | null>
   onSaved: () => Promise<unknown>
   onClose: () => void
 }) {
@@ -208,8 +215,13 @@ function RowFormModal({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     setBusy(true)
+    const refused = await changedMeanwhile()
+    setError(refused)
+    if (refused) {
+      setBusy(false)
+      return
+    }
     const base = {
       ...f,
       section_id: sectionId || null,
@@ -415,12 +427,15 @@ function SectionFormModal({
   assessmentId,
   existing,
   nextOrder,
+  changedMeanwhile,
   onSaved,
   onClose,
 }: {
   assessmentId: string
   existing?: RiskAssessmentSection
   nextOrder: number
+  /** why it cannot be saved now, or null */
+  changedMeanwhile: () => Promise<string | null>
   onSaved: () => Promise<unknown>
   onClose: () => void
 }) {
@@ -432,8 +447,13 @@ function SectionFormModal({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
-    setError(null)
     setBusy(true)
+    const refused = await changedMeanwhile()
+    setError(refused)
+    if (refused) {
+      setBusy(false)
+      return
+    }
     const payload = { ref_no: refNo.trim(), title: title.trim(), title_ar: titleAr.trim() }
     const result = existing
       ? await supabase.from('risk_assessment_sections').update(payload).eq('id', existing.id)
@@ -808,7 +828,10 @@ function SectionHeading({
 export function RiskAssessmentPage() {
   const { id } = useParams<{ id: string }>()
   const { can, profile } = useAuth()
-  const canEdit = can('risk.edit')
+  const queryClient = useQueryClient()
+  const mayEdit = can('risk.edit')
+  // a sent or approved assessment is read only until its writer says to change it
+  const [unlocked, setUnlocked] = useState(false)
   // the main point a new hazard lands under; '' means the button at the top
   const [addUnder, setAddUnder] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<RiskAssessmentRow | null>(null)
@@ -850,36 +873,54 @@ export function RiskAssessmentPage() {
     )
   }
 
-  async function approve() {
-    if (!window.confirm(t.risk.approveConfirm)) return
-    setActionError(null)
-    const { error: err } = await supabase
-      .from('risk_assessments')
-      .update({ approved_by: profile?.id ?? null, approved_at: new Date().toISOString() })
-      .eq('id', id!)
-    if (err) {
-      setActionError(dbErrorMessage(err))
-      return
-    }
-    await head.refetch()
+  /**
+   * Asked before every change: was it sent or approved since this screen last
+   * read it? Then the change would quietly take that away, so it is not made.
+   */
+  async function changedMeanwhile(): Promise<string | null> {
+    const seen = head.data!
+    const { data: now } = await head.refetch()
+    const s = now ? riskState(now) : 'draft'
+    if (s !== 'sent' && s !== 'approved') return null
+    if (unlocked && now!.submitted_at === seen.submitted_at && s === riskState(seen)) return null
+    setUnlocked(false)
+    return t.risk.changedMeanwhile
+  }
+
+  /** The same, for the buttons on the page itself; true when the change may go on. */
+  async function mayChange(): Promise<boolean> {
+    const refused = await changedMeanwhile()
+    setActionError(refused)
+    return !refused
+  }
+
+  /** After any change: the change itself, and the approval it may have taken away. */
+  async function reload() {
+    await Promise.all([
+      rows.refetch(),
+      sections.refetch(),
+      head.refetch(),
+      queryClient.invalidateQueries({ queryKey: ['risk-assessments'] }),
+      queryClient.invalidateQueries({ queryKey: ['risk-print', id] }),
+    ])
   }
 
   async function removeRow(row: RiskAssessmentRow) {
     if (!window.confirm(t.risk.deleteRowConfirm)) return
-    setActionError(null)
+    if (!(await mayChange())) return
     const { error: err } = await supabase.from('risk_assessment_rows').delete().eq('id', row.id)
     if (err) {
       setActionError(dbErrorMessage(err))
       return
     }
-    await rows.refetch()
+    await reload()
   }
 
   // Deleting a main point leaves its hazards behind, unfiled rather than gone —
   // losing a dozen hazards to one mis-click is not a thing anyone can undo here.
   async function removeSection(section: RiskAssessmentSection) {
     if (!window.confirm(t.risk.deleteSectionConfirm)) return
-    setActionError(null)
+    if (!(await mayChange())) return
     const { error: err } = await supabase
       .from('risk_assessment_sections')
       .delete()
@@ -888,13 +929,16 @@ export function RiskAssessmentPage() {
       setActionError(dbErrorMessage(err))
       return
     }
-    await Promise.all([sections.refetch(), rows.refetch()])
+    await reload()
   }
 
   // Switching a main point off keeps everything in it — it only stops counting.
   async function setSectionEnabled(section: RiskAssessmentSection, on: boolean) {
-    setActionError(null)
     setSwitching(section.id)
+    if (!(await mayChange())) {
+      setSwitching(null)
+      return
+    }
     const { error: err } = await supabase
       .from('risk_assessment_sections')
       .update({ is_enabled: on })
@@ -908,13 +952,16 @@ export function RiskAssessmentPage() {
       )
       return
     }
-    await sections.refetch()
+    await reload()
     setSwitching(null)
   }
 
   async function setRowEnabled(row: RiskAssessmentRow, on: boolean) {
-    setActionError(null)
     setSwitching(row.id)
+    if (!(await mayChange())) {
+      setSwitching(null)
+      return
+    }
     const { error: err } = await supabase
       .from('risk_assessment_rows')
       .update({ is_enabled: on })
@@ -928,7 +975,7 @@ export function RiskAssessmentPage() {
       )
       return
     }
-    await rows.refetch()
+    await reload()
     setSwitching(null)
   }
 
@@ -973,11 +1020,14 @@ export function RiskAssessmentPage() {
     // Main points numbered 1, 2, 3… in order keep that numbering after a move;
     // numbers typed any other way (1.1, A, …) are left exactly as typed.
     const sequential = sections.data!.every((x, i) => x.ref_no.trim() === String(i + 1))
-    setActionError(null)
     setMoving(true)
+    if (!(await mayChange())) {
+      setMoving(false)
+      return
+    }
     const err = await saveOrder('risk_assessment_sections', list, sequential)
     if (err) setActionError(dbErrorMessage(err))
-    await sections.refetch()
+    await reload()
     setMoving(false)
   }
 
@@ -988,15 +1038,21 @@ export function RiskAssessmentPage() {
     const inGroup = swapped(groupRows, groupRows.findIndex((r) => r.id === row.id), dir)
     if (!inGroup) return
     const ordered = groups.flatMap((g) => (g.rows === groupRows ? inGroup : g.rows))
-    setActionError(null)
     setMoving(true)
+    if (!(await mayChange())) {
+      setMoving(false)
+      return
+    }
     const err = await saveOrder('risk_assessment_rows', ordered)
     if (err) setActionError(dbErrorMessage(err))
-    await rows.refetch()
+    await reload()
     setMoving(false)
   }
 
   const a = head.data
+  const state = riskState(a)
+  const settled = state === 'sent' || state === 'approved'
+  const canEdit = mayEdit && (!settled || unlocked)
   const counted = activeRows(rows.data, sections.data)
   const pointsOff = sections.data.filter((x) => !sectionEnabled(x)).length
   const nextOrder = rows.data.reduce((m, r) => Math.max(m, r.sort_order), 0) + 1
@@ -1041,24 +1097,11 @@ export function RiskAssessmentPage() {
             {t.risk.docNo} {a.doc_no}
           </Badge>
           <Badge tone="slate">{formatDateOnly(a.assessed_on)}</Badge>
-          {a.approved_at ? (
-            <Badge tone="green">{t.risk.approved}</Badge>
-          ) : (
-            <Badge tone="amber">{t.risk.notApproved}</Badge>
-          )}
+          <Badge tone={RISK_STATE_TONE[state]}>{t.risk.states[state]}</Badge>
           {worst > 0 && (
             <span className="flex items-center gap-1.5 text-sm font-semibold text-mute">
               {t.risk.worst} <RatingCell rating={worst} />
             </span>
-          )}
-          {canEdit && !a.approved_at && (
-            <button
-              type="button"
-              className={btnQuiet}
-              onClick={() => void approve()}
-            >
-              {t.risk.approve}
-            </button>
           )}
         </div>
         {lang === 'mix' && a.title_ar && (
@@ -1066,6 +1109,19 @@ export function RiskAssessmentPage() {
             {a.title_ar}
           </p>
         )}
+        <RiskApproval
+          assessment={a}
+          hasRows={rows.data.length > 0}
+          mayEdit={mayEdit}
+          mayApprove={can('risk.approve')}
+          own={wroteRisk(a, profile?.id)}
+          unlocked={unlocked}
+          onUnlock={() => setUnlocked(true)}
+          onDone={async () => {
+            setUnlocked(false)
+            await reload()
+          }}
+        />
       </Card>
 
       <details className="card">
@@ -1226,7 +1282,8 @@ export function RiskAssessmentPage() {
           sections={sections.data}
           defaultSectionId={addUnder}
           nextOrder={nextOrder}
-          onSaved={() => rows.refetch()}
+          changedMeanwhile={changedMeanwhile}
+          onSaved={reload}
           onClose={() => setAddUnder(null)}
         />
       )}
@@ -1236,7 +1293,8 @@ export function RiskAssessmentPage() {
           existing={editTarget}
           sections={sections.data}
           nextOrder={nextOrder}
-          onSaved={() => rows.refetch()}
+          changedMeanwhile={changedMeanwhile}
+          onSaved={reload}
           onClose={() => setEditTarget(null)}
         />
       )}
@@ -1244,7 +1302,8 @@ export function RiskAssessmentPage() {
         <SectionFormModal
           assessmentId={id}
           nextOrder={nextSectionOrder}
-          onSaved={() => sections.refetch()}
+          changedMeanwhile={changedMeanwhile}
+          onSaved={reload}
           onClose={() => setShowAddSection(false)}
         />
       )}
@@ -1253,7 +1312,8 @@ export function RiskAssessmentPage() {
           assessmentId={id}
           existing={editSection}
           nextOrder={nextSectionOrder}
-          onSaved={() => sections.refetch()}
+          changedMeanwhile={changedMeanwhile}
+          onSaved={reload}
           onClose={() => setEditSection(null)}
         />
       )}
