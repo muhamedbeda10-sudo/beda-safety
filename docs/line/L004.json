@@ -1,0 +1,64 @@
+{
+  "piece": "L004",
+  "name": "رفع صورة الفحص، ومسح المعدة يبقى إيقاف",
+  "way": "short",
+  "opened": "2026-12-24T12:07:53.099Z",
+  "log": [
+    {
+      "at": "2026-12-24T12:07:53.354Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T12:10:28.196Z",
+      "do": "decide",
+      "id": "L004-D1",
+      "kind": "permission",
+      "what": "رفع صورة الفحص يبقى لأي حد مسموح له يسجل فحص (كان للمدير بس)، وزرار مسح المعدة يتشال ودالته في القاعدة توقف المعدة وتسيب فحوصاتها بدل ما تمسحهم. باقي الصلاحيات زي ما هي"
+    },
+    {
+      "at": "2026-12-24T12:10:42.268Z",
+      "do": "withdraw",
+      "id": "L004-D1",
+      "why": "Said again with the two places it touches in the database"
+    },
+    {
+      "at": "2026-12-24T12:10:42.334Z",
+      "do": "decide",
+      "id": "L004-D2",
+      "kind": "permission",
+      "what": "رفع صورة الفحص يبقى لأي حد مسموح له يسجل فحص، وكان للمدير بس (alter policy inspection_photos_upload). وزرار مسح المعدة يتشال، ودالته fn_delete_equipment في القاعدة (security definer زي ما كانت) توقف المعدة وتسيب فحوصاتها بدل ما تمسحهم. باقي الصلاحيات زي ما هي"
+    },
+    {
+      "at": "2026-12-24T12:10:42.393Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The upload rule asks for inspections.submit. fn_delete_equipment stops the unit and keeps its history, same guard and grants. The Delete button of a unit is gone, Deactivate stays; the list has a filter Inactive; a stopped unit shows no due badge; the lists and reports are read again after a stop"
+    },
+    {
+      "at": "2026-12-24T12:13:10.834Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T12:13:10.891Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. On a local database from the migrations with made-up people, before and after, as owner, admin, inspector, equipment manager, store, report reader, view only, no permission and signed out: the photo goes up for the owner, admin and inspector only (admin only before); the old delete call stops the unit and keeps its inspection for owner, admin and equipment manager, refused for the rest; no direct delete gets through; no existing row changed. In the browser: stop, filter Inactive, scan refused, activate, scan opens, photo saved, both lines in the audit log; phone, desk and dark",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T12:13:11.365Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T12:13:19.735Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it, with trials on the local database: does not block. Worked in: a stopped unit no longer shows red in the list, the way back also takes off the comment of the function. Left and told to the owner: a stopped unit keeps its code; an inspection can still be deleted one by one by whoever may edit inspections. Not proven here: the policy on the hosted storage table itself, looked at after it is put on",
+      "sheet": 3,
+      "mark": "7f786573f365"
+    }
+  ]
+}

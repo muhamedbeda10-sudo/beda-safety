@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Equipment } from '../lib/domain'
@@ -18,7 +18,6 @@ import {
   inputCls,
   btnPrimary,
   btnSecondary,
-  btnDanger,
 } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -58,7 +57,6 @@ async function fetchDetail(id: string) {
 export function EquipmentDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { can } = useAuth()
-  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [showEdit, setShowEdit] = useState(false)
   const [editIns, setEditIns] = useState<InspectionRow | null>(null)
@@ -91,22 +89,17 @@ export function EquipmentDetailPage() {
       return
     }
     await refetch()
-    await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
-    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
-  }
-
-  async function onDeleteEquipment() {
-    if (!window.confirm(t.equipment.deleteEquipmentConfirm)) return
-    const { error: err } = await supabase.rpc('fn_delete_equipment', {
-      p_equipment_id: equipment.id,
-    })
-    if (err) {
-      window.alert(dbErrorMessage(err))
-      return
-    }
-    await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
-    await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
-    navigate('/equipment')
+    // every screen that counts or lists working units only
+    await Promise.all(
+      [
+        'equipment-list',
+        'dashboard-counts',
+        'daily-report',
+        'report-factory-counts',
+        'reports',
+        'equipment-qr-sheet',
+      ].map((key) => queryClient.invalidateQueries({ queryKey: [key] })),
+    )
   }
 
   async function onDeleteInspection(id: string) {
@@ -137,9 +130,11 @@ export function EquipmentDetailPage() {
           </div>
           <div className="flex flex-col items-end gap-1">
             {!equipment.is_active && <Badge tone="slate">{t.common.inactive}</Badge>}
-            <Badge tone={status === 'overdue' ? 'red' : status === 'due_today' ? 'amber' : 'green'}>
-              {t.dueStatus[status]}
-            </Badge>
+            {equipment.is_active && (
+              <Badge tone={status === 'overdue' ? 'red' : status === 'due_today' ? 'amber' : 'green'}>
+                {t.dueStatus[status]}
+              </Badge>
+            )}
           </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 border-t border-hair pt-3 text-sm">
@@ -244,17 +239,13 @@ export function EquipmentDetailPage() {
           <button type="button" className={btnSecondary} onClick={() => setShowEdit(true)}>
             {t.common.edit}
           </button>
-          {equipment.is_active ? (
-            <button type="button" className={btnSecondary} onClick={() => void onToggleActive(false)}>
-              {t.common.deactivate}
-            </button>
-          ) : (
-            <button type="button" className={btnSecondary} onClick={() => void onToggleActive(true)}>
-              {t.common.activate}
-            </button>
-          )}
-          <button type="button" className={btnDanger} onClick={() => void onDeleteEquipment()}>
-            {t.common.delete}
+          {/* a unit is stopped, never deleted: its history has to stay */}
+          <button
+            type="button"
+            className={`${btnSecondary} ${canPrint ? 'col-span-2' : ''}`}
+            onClick={() => void onToggleActive(!equipment.is_active)}
+          >
+            {equipment.is_active ? t.common.deactivate : t.common.activate}
           </button>
         </div>
       )}
