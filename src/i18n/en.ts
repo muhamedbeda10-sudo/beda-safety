@@ -272,6 +272,28 @@ export const t = {
     returned: 'Risk assessment returned to you',
   },
 
+  gate: {
+    youAreAt: 'You are at',
+    factory: 'Factory',
+    gate: 'Main gate',
+    gates: 'Factory gates',
+    unknown: 'No factory has this code',
+    observe: 'Record an observation',
+    scanArea: 'Scan an area',
+    walk: 'Walk-round today',
+    noAreas: 'No department is registered here yet',
+    done: 'Done',
+    doneNotOk: 'Done, not OK',
+    left: 'Not yet',
+    notToday: 'Not today',
+    stillOpen: 'Still open in',
+    noneOpen: 'No open observation here',
+    all: 'Show them all',
+    open: 'Open',
+    late: 'Late',
+    due: 'due',
+  },
+
   rounds: {
     title: 'Rounds this week',
     hint: 'done of expected',

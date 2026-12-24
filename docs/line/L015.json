@@ -1,0 +1,44 @@
+{
+  "piece": "L015",
+  "name": "كود مدخل المصنع وصفحته",
+  "way": "short",
+  "opened": "2026-12-24T15:16:22.586Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:16:22.921Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T15:16:22.989Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A fixed code for each factory's gate, printed from the QR sheet; scanning it opens the factory's page: today's walk, what is open, a new observation with the factory filled in. No change in the database or the permissions"
+    },
+    {
+      "at": "2026-12-24T15:28:11.669Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:28:11.733Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. With a stand-in camera: the address on the label, the code alone and an unknown gate; signing in returns to the gate page; the sheet of units still lists units only. Not tried: a real phone's camera and a real printed label",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T15:28:12.353Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:28:27.243Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it. Three findings, worked in and tried again by the builder, not read a second time: a phone's own camera could not open the code, the list stopped at 50 without saying so, a walk expected on a rest day",
+      "sheet": 3,
+      "mark": "0d68fe465cad"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import QRCode from 'qrcode'
 import { supabase } from '../lib/supabase'
-import { FACTORIES } from '../lib/domain'
+import { FACTORIES, gateCode, gateUrl } from '../lib/domain'
 import { Spinner, ErrorBox, EmptyState, PageHeader, inputCls, btnPrimary, btnSecondary, selectCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -27,6 +27,19 @@ async function fetchUnits(): Promise<Unit[]> {
   if (error) throw error
   return (data ?? []) as Unit[]
 }
+
+/** The gates are not units; they are listed only when asked for, so a print of all the units stays as it was. */
+const GATE = 'gate'
+const GATES: Unit[] = FACTORIES.map((f) => ({
+  id: gateCode(f),
+  name: `${t.gate.factory} ${f}`,
+  tag_number: `${t.gate.factory} ${f}`,
+  qr_code: gateUrl(f),
+  location: f,
+  area: t.gate.gate,
+  category: GATE,
+  created_at: '9999',
+}))
 
 /** Sizes that suit common sticker sheets; the QR stays big enough to scan from a phone. */
 const SIZES = {
@@ -59,7 +72,7 @@ export function QrSheetPage() {
   const filtered = useMemo(() => {
     if (!data) return []
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    return data.filter((u) => {
+    return (category === GATE ? GATES : data).filter((u) => {
       if (factory && u.location !== factory) return false
       if (category && (u.category ?? 'other') !== category) return false
       if (since && u.created_at.slice(0, 10) < since) return false
@@ -95,7 +108,7 @@ export function QrSheetPage() {
   useEffect(() => {
     if (!data) return
     let cancelled = false
-    const missing = data.filter((u) => !svgs[u.qr_code])
+    const missing = [...data, ...GATES].filter((u) => !svgs[u.qr_code])
     if (missing.length === 0) return
     void Promise.all(
       missing.map(async (u) => [u.qr_code, await QRCode.toString(u.qr_code, { type: 'svg', margin: 1 })] as const),
@@ -124,9 +137,11 @@ export function QrSheetPage() {
         <PageHeader
           title={t.qrSheet.title}
           subtitle={
-            filtered.length === data.length
-              ? `${data.length} ${t.equipment.units}`
-              : `${filtered.length} ${t.common.of} ${data.length}`
+            category === GATE
+              ? `${filtered.length} ${t.gate.gates.toLowerCase()}`
+              : filtered.length === data.length
+                ? `${data.length} ${t.equipment.units}`
+                : `${filtered.length} ${t.common.of} ${data.length}`
           }
           action={
             <div className="flex gap-2">
@@ -173,6 +188,7 @@ export function QrSheetPage() {
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">{t.equipment.category}: {t.common.all}</option>
+            <option value={GATE}>{t.gate.gates}</option>
             {categories.map((c) => (
               <option key={c} value={c}>
                 {t.equipment.categories[c] ?? c}

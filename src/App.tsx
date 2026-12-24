@@ -6,6 +6,7 @@ import { Spinner } from './components/ui'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { MorePage } from './pages/MorePage'
+import { GatePage } from './pages/GatePage'
 import { InspectionFormPage } from './pages/InspectionFormPage'
 import { EquipmentListPage } from './pages/EquipmentListPage'
 import { EquipmentDetailPage } from './pages/EquipmentDetailPage'
@@ -75,6 +76,14 @@ export default function App() {
                         <Suspense fallback={<Spinner />}>
                           <ScanPage />
                         </Suspense>
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/gate/:code"
+                    element={
+                      <RequirePermission any={[...SEE_INSPECTIONS, 'inspections.submit', 'observations.view']}>
+                        <GatePage />
                       </RequirePermission>
                     }
                   />

@@ -216,7 +216,10 @@ export function ObservationFormPage() {
     if (!isNew) return null
     // raised from an item answered Not OK: its words, to be completed
     const finding = (location.state as { finding?: string } | null)?.finding
-    return { ...toForm(null), description: finding ? `${finding}\n` : '' }
+    const blank = { ...toForm(null), description: finding ? `${finding}\n` : '' }
+    // raised from a factory's gate: the factory is known
+    const factory = FACTORIES.find((f) => f === params.get('factory'))
+    return factory ? { ...blank, factory } : blank
   })
   const [prefilled, setPrefilled] = useState(false)
   const [busySide, setBusySide] = useState<'before' | 'after' | null>(null)
