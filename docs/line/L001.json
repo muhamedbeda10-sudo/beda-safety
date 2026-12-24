@@ -8,6 +8,28 @@
       "at": "2026-12-24T09:31:56.149Z",
       "do": "start",
       "station": 6
+    },
+    {
+      "at": "2026-12-24T09:33:03.402Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check of Hadi 0.16.0 with its settings and workflow, and the record in docs/hadi.md. No code of the application"
+    },
+    {
+      "at": "2026-12-24T09:33:03.496Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T09:33:03.538Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run build passes; a trial on a local copy with a stand-in for GitHub: 19 of 19, incomplete changes refused, a complete one let through. Not run: a judgement on GitHub itself"
+    },
+    {
+      "at": "2026-12-24T09:33:03.790Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
