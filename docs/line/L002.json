@@ -44,6 +44,13 @@
       "at": "2026-12-24T10:28:03.904Z",
       "do": "start",
       "station": 8
+    },
+    {
+      "at": "2026-12-24T10:30:00.433Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by two reviewers who did not build it: nothing blocks. The remark on the count of one factory being read apart is worked in and the report was run again: 95% (40/42). Left: long ranges are not read in pages, as before",
+      "mark": "9c0bc72b7a5b"
     }
   ]
 }
