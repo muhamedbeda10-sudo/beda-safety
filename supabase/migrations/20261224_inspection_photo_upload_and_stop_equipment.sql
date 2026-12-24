@@ -11,6 +11,8 @@
 --    it; the name stays for phones that still have the old screen open. The
 --    permission it asks for (equipment.manage) and its grants are unchanged.
 --
+-- A stopped unit keeps its code and QR value, so a new unit cannot take them.
+--
 -- No existing row is changed. It works with the screens before and after it.
 --
 -- To go back:
@@ -18,8 +20,9 @@
 --     with check (bucket_id = 'inspection-photos'
 --       and public.fn_current_role() = any (array['inspector', 'supervisor', 'admin']));
 --   and, for the function, its body in 20260805_delete_equipment.sql with the
---   guard `if not public.fn_can('equipment.manage') then`. That brings back
---   deleting for good.
+--   guard `if not public.fn_can('equipment.manage') then`, and
+--   comment on function public.fn_delete_equipment(uuid) is null;
+--   That brings back deleting for good.
 
 alter policy inspection_photos_upload on storage.objects
   with check (bucket_id = 'inspection-photos' and public.fn_can('inspections.submit'));

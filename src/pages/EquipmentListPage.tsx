@@ -195,7 +195,7 @@ export function EquipmentListPage() {
         <div className="space-y-3">
           {filtered.map((eq) => {
             const status = dueStatus(eq.next_due_date, today)
-            const overdue = status === 'overdue'
+            const overdue = eq.is_active && status === 'overdue'
             return (
               <Link key={eq.id} to={`/equipment/${eq.id}`} className="block">
                 <div

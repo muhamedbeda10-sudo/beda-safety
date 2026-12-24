@@ -34,6 +34,23 @@
       "do": "pass",
       "station": 6,
       "note": "The upload rule asks for inspections.submit. fn_delete_equipment stops the unit and keeps its history, same guard and grants. The Delete button of a unit is gone, Deactivate stays; the list has a filter Inactive; a stopped unit shows no due badge; the lists and reports are read again after a stop"
+    },
+    {
+      "at": "2026-12-24T12:13:10.834Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T12:13:10.891Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. On a local database from the migrations with made-up people, before and after, as owner, admin, inspector, equipment manager, store, report reader, view only, no permission and signed out: the photo goes up for the owner, admin and inspector only (admin only before); the old delete call stops the unit and keeps its inspection for owner, admin and equipment manager, refused for the rest; no direct delete gets through; no existing row changed. In the browser: stop, filter Inactive, scan refused, activate, scan opens, photo saved, both lines in the audit log; phone, desk and dark",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T12:13:11.365Z",
+      "do": "start",
+      "station": 8
     }
   ]
 }
