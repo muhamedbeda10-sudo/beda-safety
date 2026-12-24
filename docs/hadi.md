@@ -36,4 +36,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 |---|---|---|
 | `hadi-gate` | The check, its settings, its workflow, this record. No code of the application | `8b25310` |
 | L002 | Coverage in the daily report counts working equipment only, above and below. The first login is taken out of `README.md` | `b6539be` |
-| L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.1, the check and its workflow only | `99fa82f` |
+| L003 | `hadi-gate` renewed from Hadi 0.16.0 to 0.17.1: the check, its workflow and one new setting, the build `merge` asks for | `99fa82f` |
