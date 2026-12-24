@@ -22,6 +22,18 @@
       "id": "L003-D2",
       "kind": "permission",
       "what": "تحديث hadi-gate من هادي 0.16.0 لإصدار 0.17.0، الفاحص بس. الجديد في اللي بيعدّي: الرجوع لكود نسخة رئيسية سابقة بالظبط يعدّي من غير مراجعة ولا تعليق"
+    },
+    {
+      "at": "2026-12-24T10:48:34.805Z",
+      "do": "withdraw",
+      "id": "L003-D1",
+      "why": "Said again in L003-D2 with what passes now"
+    },
+    {
+      "at": "2026-12-24T10:48:34.869Z",
+      "do": "pass",
+      "station": 6,
+      "note": "The check and its workflow as Hadi 0.17.0 gives them, the settings unchanged. docs/release.md written and docs/hadi.md brought up to date. No code of the application"
     }
   ]
 }
