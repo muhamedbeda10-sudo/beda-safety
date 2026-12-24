@@ -53,6 +53,20 @@
       "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
       "sheet": 3,
       "mark": "ffeb964ff517"
+    },
+    {
+      "at": "2026-12-24T20:35:46.644Z",
+      "do": "start",
+      "station": 8,
+      "why": "The gate code page (L015) joined this request on the owner's word"
+    },
+    {
+      "at": "2026-12-24T20:35:46.696Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The files of this piece were not changed by the gate page. That page was read by a reviewer who did not build it: may be released, nothing stops it",
+      "sheet": 3,
+      "mark": "18857aafd891"
     }
   ]
 }

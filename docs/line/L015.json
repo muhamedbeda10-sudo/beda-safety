@@ -39,6 +39,20 @@
       "note": "Read by a reviewer who did not build it. Three findings, worked in and tried again by the builder, not read a second time: a phone's own camera could not open the code, the list stopped at 50 without saying so, a walk expected on a rest day",
       "sheet": 3,
       "mark": "0d68fe465cad"
+    },
+    {
+      "at": "2026-12-24T20:35:48.175Z",
+      "do": "start",
+      "station": 8,
+      "why": "The gate code page (L015) joined this request on the owner's word"
+    },
+    {
+      "at": "2026-12-24T20:35:48.221Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it, on this version: may be released. Worked in and tried by the builder, not read again: the label always holds the app's own address, a day of rest holds back the daily walk only, an address with an ending is still read. Left: Cancel on the new observation goes to the list, not to the gate. A real camera and a real label are the owner's to try",
+      "sheet": 3,
+      "mark": "18857aafd891"
     }
   ]
 }
