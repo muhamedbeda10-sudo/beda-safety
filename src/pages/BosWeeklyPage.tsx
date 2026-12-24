@@ -10,7 +10,7 @@ import {
   riyadhDateOf,
   riyadhDayRangeUtc,
   todayRiyadh,
-  weekdayOf,
+  saturdayOf,
 } from '../lib/format'
 import { Spinner, ErrorBox, btnPrimary, btnSecondary } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
@@ -34,11 +34,6 @@ interface InspectionRow {
   note: string | null
   profiles: { name: string } | null
   inspection_answers: AnswerRow[]
-}
-
-/** The Saturday on or before a date. */
-function saturdayOf(date: string): string {
-  return datePlusDays(date, -((weekdayOf(date) - 6 + 7) % 7))
 }
 
 function isIsoDate(v: string | null): v is string {

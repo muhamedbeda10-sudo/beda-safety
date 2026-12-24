@@ -1,0 +1,61 @@
+{
+  "piece": "L009",
+  "name": "محتاج متابعة وجولات الأسبوع في الرئيسية",
+  "way": "short",
+  "opened": "2026-12-24T15:11:53.957Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:14:22.032Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T15:14:22.113Z",
+      "do": "pass",
+      "station": 6,
+      "note": "A list of what waits for the person, first on the home page, and a table of the week's rounds for each factory. No change in the database, the permissions or the figures that were there"
+    },
+    {
+      "at": "2026-12-24T15:27:04.889Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T15:28:10.528Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. On the local database with made-up people: owner, admin, inspector, store, report reader, equipment manager, risk writer, no permission; at 390 and 1440, light and dark. Seven rejected wires, a permit left open, sixty late observations, a rest day today",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T15:28:11.225Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T15:28:26.081Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it. Three findings, worked in and tried again by the builder, not read a second time: many rejected wires hid the rest, a daily walk was expected on a rest day, an empty home for who only reads risk",
+      "sheet": 3,
+      "mark": "0d68fe465cad"
+    },
+    {
+      "at": "2026-12-24T17:18:39.602Z",
+      "do": "start",
+      "station": 8,
+      "why": "Taken out of the branch it was built on with L007 and set on the newest main; the review found an overdue unit shown as done"
+    },
+    {
+      "at": "2026-12-24T17:18:39.693Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Two independent readings on this version. The first stopped it: a unit checked this week, then due again and missed, showed as done. Repaired with four smaller findings, tried again by the builder as owner, admin and inspector, phone and desk, light and dark, with one list and all lists failing. The second reading: may be released. Left: a failed refresh drops the rows of the failed list until the next good one, and says so",
+      "sheet": 3,
+      "mark": "8c274b3e0270"
+    }
+  ],
+  "was": [
+    "L006"
+  ]
+}
