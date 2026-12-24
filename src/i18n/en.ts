@@ -501,6 +501,8 @@ export const t = {
     approveConfirm: 'Approve this assessment? Your name goes on it.',
     reject: 'Reject',
     markDone: 'Done — hand over',
+    markDoneConfirm: (no: number) =>
+      `Hand over request #${no}? Its items leave the stock now. This cannot be undone.`,
     cancel: 'Cancel',
     rejectReason: 'Why is it rejected?',
     cancelReason: 'Why is it cancelled? The held stock goes back.',
