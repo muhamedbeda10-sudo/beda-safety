@@ -26,6 +26,18 @@
       "station": 7,
       "note": "Who and when: the inspection was deleted from its screen as owner and admin, phone and desk, and from the database as an account with inspections.edit; each time one line with the account, its name and the time. Who may delete: the same calls as nine kinds of account and signed out, before and after, gave the same answers. A delete that is undone leaves no line; nobody but managers reads the log and nobody changes it. The way back was run. npm run typecheck and npm run build pass. On a local database with made-up people",
       "sheet": 3
+    },
+    {
+      "at": "2026-12-24T17:34:23.254Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T17:34:23.519Z",
+      "do": "decide",
+      "id": "L012-D1",
+      "kind": "permission",
+      "what": "دالة جديدة fn_inspection_delete_log من نوع security definer بتكتب سطر في سجل التعديلات لما فحص يتمسح: مين وإمتى وبيانات الفحص. ومقفولة على كل الحسابات: revoke all on function public.fn_inspection_delete_log() from public, anon, authenticated. مين يقدر يمسح زي ما هو"
     }
   ]
 }

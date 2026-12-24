@@ -1,5 +1,5 @@
 -- When an inspection is deleted, the audit log keeps who deleted it and when,
--- with the inspection as it was.
+-- with the inspection's own row. The answers of its checklist are not kept.
 --
 -- Recording only: who may delete stays as it is, and fn_delete_inspection is
 -- not touched. The trigger stands on the table, so a delete that comes by any
@@ -12,6 +12,9 @@
 -- To go back:
 --   drop trigger trg_inspection_delete_log on public.inspections;
 --   drop function public.fn_inspection_delete_log();
+
+-- a save that is under way is not made to wait long: this gives up instead
+set local lock_timeout = '5s';
 
 create or replace function public.fn_inspection_delete_log()
 returns trigger
