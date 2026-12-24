@@ -230,6 +230,7 @@ export function DashboardPage() {
       {!canSeeInspections &&
         !can('observations.view') &&
         !can('permits.view') &&
+        !can('waste.view') &&
         !can('risk.view') && (
         <Card>
           <p className="font-bold text-ink">{t.dashboard.nothingHereTitle}</p>

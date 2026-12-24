@@ -311,6 +311,175 @@ export type Database = {
         }
         Relationships: []
       }
+      waste_companies: {
+        Row: {
+          id: string
+          created_at: string
+          updated_at: string
+          created_by: string | null
+          updated_by: string | null
+          name: string
+          is_carrier: boolean
+          is_receiver: boolean
+          licence_no: string
+          licence_expires_on: string | null
+          note: string
+          is_active: boolean
+        }
+        Insert: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          name: string
+          is_carrier?: boolean
+          is_receiver?: boolean
+          licence_no?: string
+          licence_expires_on?: string | null
+          note?: string
+          is_active?: boolean
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string | null
+          updated_by?: string | null
+          name?: string
+          is_carrier?: boolean
+          is_receiver?: boolean
+          licence_no?: string
+          licence_expires_on?: string | null
+          note?: string
+          is_active?: boolean
+        }
+        Relationships: []
+      }
+      waste_pickups: {
+        Row: {
+          id: string
+          form_id: string | null
+          created_at: string
+          updated_at: string
+          created_by: string
+          updated_by: string
+          pickup_year: number
+          seq: number
+          pickup_no: string
+          picked_on: string
+          factory: string
+          carrier_id: string
+          receiver_id: string | null
+          vehicle_no: string
+          driver_name: string
+          manifest_no: string
+          note: string
+          licence_reason: string
+          signed_forms: string[]
+          cancelled_at: string | null
+          cancelled_by: string | null
+          cancel_reason: string
+        }
+        Insert: {
+          id: string
+          created_at?: string
+          updated_at?: string
+          created_by: string
+          updated_by: string
+          pickup_year: number
+          seq: number
+          pickup_no: string
+          picked_on: string
+          factory: string
+          carrier_id: string
+          receiver_id?: string | null
+          vehicle_no?: string
+          driver_name?: string
+          manifest_no?: string
+          note?: string
+          licence_reason?: string
+          signed_forms?: string[]
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancel_reason?: string
+        }
+        Update: {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          created_by?: string
+          updated_by?: string
+          pickup_year?: number
+          seq?: number
+          pickup_no?: string
+          picked_on?: string
+          factory?: string
+          carrier_id?: string
+          receiver_id?: string | null
+          vehicle_no?: string
+          driver_name?: string
+          manifest_no?: string
+          note?: string
+          licence_reason?: string
+          signed_forms?: string[]
+          cancelled_at?: string | null
+          cancelled_by?: string | null
+          cancel_reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'waste_pickups_carrier_id_fkey'
+            columns: ['carrier_id']
+            isOneToOne: false
+            referencedRelation: 'waste_companies'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'waste_pickups_receiver_id_fkey'
+            columns: ['receiver_id']
+            isOneToOne: false
+            referencedRelation: 'waste_companies'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'waste_pickups_created_by_fkey'
+            columns: ['created_by']
+            isOneToOne: false
+            referencedRelation: 'profiles'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      waste_pickup_lines: {
+        Row: {
+          pickup_id: string
+          waste_type: string
+          quantity: number
+          unit: string
+        }
+        Insert: {
+          pickup_id: string
+          waste_type: string
+          quantity: number
+          unit: string
+        }
+        Update: {
+          pickup_id?: string
+          waste_type?: string
+          quantity?: number
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'waste_pickup_lines_pickup_id_fkey'
+            columns: ['pickup_id']
+            isOneToOne: false
+            referencedRelation: 'waste_pickups'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       work_permits: {
         Row: {
           id: string
@@ -1291,6 +1460,14 @@ export type Database = {
           p_location?: string | null
         }
         Returns: string
+      }
+      fn_save_waste_pickup: {
+        Args: { p_id: string; p_seen: string | null; p_pickup: Json }
+        Returns: string
+      }
+      fn_cancel_waste_pickup: {
+        Args: { p_id: string; p_seen: string; p_reason: string }
+        Returns: undefined
       }
       fn_submit_risk_assessment: { Args: { p_id: string }; Returns: undefined }
       fn_approve_risk_assessment: {

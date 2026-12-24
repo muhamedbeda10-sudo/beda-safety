@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import type { Permission } from '../lib/domain'
-import { Card, PageHeader } from '../components/ui'
+import { useNavItems } from '../components/nav'
+import { Card, EmptyState, PageHeader, SectionTitle } from '../components/ui'
 import { t } from '../i18n/ar'
 
 const s = {
@@ -58,16 +59,53 @@ const links: SettingsLink[] = [
   },
 ]
 
-/** Settings a person can actually use. Account actions live in the header's
- *  user menu, where everyone can reach them. */
+/** Settings a person can actually use, and on a phone the sections its bar has no
+ *  room for. Account actions live in the header's user menu, where everyone can
+ *  reach them. */
 export function MorePage() {
   const { can, isAdmin } = useAuth()
+  const { inMore } = useNavItems()
   const visible = links.filter((l) => (l.needs === 'admin' ? isAdmin : can(l.needs)))
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t.nav.settings} subtitle={t.settings.subtitle} />
+      {inMore.length > 0 && (
+        <section className="md:hidden">
+          <PageHeader title={t.nav.more} />
+          <Card className="divide-y divide-hair p-0">
+            {inMore.map((x) => (
+              <Link
+                key={x.to}
+                to={x.to}
+                className="flex min-h-14 items-center gap-3.5 px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint text-accent">
+                  {x.icon}
+                </span>
+                <span className="min-w-0 flex-1 font-bold text-ink">{x.label}</span>
+                <svg viewBox="0 0 24 24" {...s} className="h-5 w-5 shrink-0 text-faint rtl:rotate-180">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </Link>
+            ))}
+          </Card>
+        </section>
+      )}
 
+      {visible.length === 0 ? (
+        <div className={inMore.length > 0 ? 'hidden md:block' : ''}>
+          <EmptyState message={t.settings.none} />
+        </div>
+      ) : (
+      <section>
+        <div className={inMore.length > 0 ? 'hidden md:block' : ''}>
+          <PageHeader title={t.nav.settings} subtitle={t.settings.subtitle} />
+        </div>
+        {inMore.length > 0 && (
+          <div className="md:hidden">
+            <SectionTitle>{t.nav.settings}</SectionTitle>
+          </div>
+        )}
       <Card className="divide-y divide-hair p-0">
         {visible.map((l) => (
           <Link
@@ -88,6 +126,8 @@ export function MorePage() {
           </Link>
         ))}
       </Card>
+      </section>
+      )}
     </div>
   )
 }

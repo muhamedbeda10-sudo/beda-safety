@@ -22,6 +22,11 @@ import { RiskPrintPage } from './pages/risk/RiskPrintPage'
 import { ObservationListPage } from './pages/observations/ObservationListPage'
 import { ObservationFormPage } from './pages/observations/ObservationFormPage'
 import { ObservationReportPage } from './pages/observations/ObservationReportPage'
+import { WasteShell } from './pages/waste/WasteShell'
+import { PickupListPage } from './pages/waste/PickupListPage'
+import { PickupFormPage } from './pages/waste/PickupFormPage'
+import { WasteMonthlyPage } from './pages/waste/WasteMonthlyPage'
+import { WasteCompaniesPage } from './pages/waste/WasteCompaniesPage'
 import { PermitListPage } from './pages/permits/PermitListPage'
 import { PermitFormPage } from './pages/permits/PermitFormPage'
 import { StoreShell } from './pages/ppe/StoreShell'
@@ -58,9 +63,8 @@ export default function App() {
                   <Route
                     path="/more"
                     element={
-                      <RequirePermission any={['holidays.manage', 'updates.manage']}>
-                        <MorePage />
-                      </RequirePermission>
+                      // each entry in it asks for its own permission
+                      <MorePage />
                     }
                   />
 
@@ -214,6 +218,54 @@ export default function App() {
                     element={
                       <RequirePermission any={['permits.view']}>
                         <PermitFormPage key="view" />
+                      </RequirePermission>
+                    }
+                  />
+
+                  {/* waste that left the factories */}
+                  <Route
+                    path="/waste"
+                    element={
+                      <RequirePermission any={['waste.view']}>
+                        <WasteShell>
+                          <PickupListPage />
+                        </WasteShell>
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/waste/monthly"
+                    element={
+                      <RequirePermission any={['waste.view']}>
+                        <WasteShell>
+                          <WasteMonthlyPage />
+                        </WasteShell>
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/waste/companies"
+                    element={
+                      <RequirePermission any={['waste.view']}>
+                        <WasteShell>
+                          <WasteCompaniesPage />
+                        </WasteShell>
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/waste/new"
+                    element={
+                      <RequirePermission any={['waste.edit']}>
+                        <PickupFormPage key="new" />
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/waste/:id"
+                    element={
+                      <RequirePermission any={['waste.view']}>
+                        <PickupFormPage key="view" />
                       </RequirePermission>
                     }
                   />

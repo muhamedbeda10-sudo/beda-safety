@@ -12,10 +12,12 @@ import type {
   InspectionMode,
 } from '../lib/domain'
 import {
-  CATEGORY_CHECKLISTS,
   CATEGORY_FREQUENCY,
   CHECK_KINDS,
-  WIRE_CHECKLISTS,
+  STOCK_CHECKLISTS,
+  startingChecklist,
+  SWL_UNITS,
+  readSwl,
   WIRE_TYPES,
   EQUIPMENT_CATEGORIES,
   EXT_TYPES,
@@ -23,6 +25,7 @@ import {
   FREQUENCIES,
   generateQrCode,
 } from '../lib/domain'
+import { parseQuantity } from '../lib/waste'
 import { todayRiyadh, nextWeekdayOnOrAfter, nextMonthdaysOnOrAfter, weekdayOf } from '../lib/format'
 import { Modal, Field, inputCls, btnPrimary, btnSecondary, ErrorBox, Spinner, selectCls } from './ui'
 import { t, dbErrorMessage } from '../i18n/ar'
@@ -52,12 +55,6 @@ const fromTemplate = (tpl: CheckTemplate): CheckRow => ({
   min: tpl.min == null ? '' : String(tpl.min),
   max: tpl.max == null ? '' : String(tpl.max),
 })
-
-/** Every stock checklist, to tell whether the editor still holds one untouched. */
-const STOCK_LISTS: CheckTemplate[][] = [
-  ...Object.values(CATEGORY_CHECKLISTS),
-  ...Object.values(WIRE_CHECKLISTS),
-].filter((l) => l.length > 0)
 
 const parseLimit = (v: string): number | null | 'bad' => {
   const x = v.trim().replace(',', '.')
@@ -119,6 +116,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     existing?.ext_type || (existing?.category === 'wire' ? WIRE_TYPES[0] : EXT_TYPES[0]),
   )
   const [capacity, setCapacity] = useState(existing?.capacity ?? '')
+  const [swl, setSwl] = useState(() => readSwl(existing?.category === 'wire' ? existing.capacity : ''))
   const [manufactureYear, setManufactureYear] = useState(existing?.manufacture_year ?? '')
   const [model, setModel] = useState(existing?.model ?? '')
   const [serialNo, setSerialNo] = useState(existing?.serial_no ?? '')
@@ -173,7 +171,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     const current = checks.map((c) => c.text.trim()).filter(Boolean)
     return (
       current.length === 0 ||
-      STOCK_LISTS.some((list) => list.map((x) => x.text).join('|') === current.join('|'))
+      STOCK_CHECKLISTS.some((list) => list.map((x) => x.text).join('|') === current.join('|'))
     )
   }
 
@@ -195,12 +193,18 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
     // each round has its own rhythm (BOS daily, the new rounds weekly)
     const freq = CATEGORY_FREQUENCY[next]
     if (freq) setFrequency(freq)
-    loadDefaults(next === 'wire' ? WIRE_CHECKLISTS[wireType] : CATEGORY_CHECKLISTS[next])
+    loadDefaults(startingChecklist(next, location, wireType))
   }
 
   function onWireTypeChange(next: WireType) {
     setExtType(next)
-    if (!existing) loadDefaults(WIRE_CHECKLISTS[next])
+    if (!existing) loadDefaults(startingChecklist('wire', location, next))
+  }
+
+  function onFactoryChange(next: string) {
+    setLocation(next)
+    // what a first-aid box holds is not the same in every factory
+    if (!existing && category === 'first_aid') loadDefaults(startingChecklist(category, next, 'Steel'))
   }
 
   function setCheck(i: number, patch: Partial<CheckRow>) {
@@ -281,6 +285,16 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       }
     }
 
+    const load = parseQuantity(swl.value)
+    // a wire's load as it was saved stays, word for word, until somebody changes it
+    const before = existing?.category === 'wire' ? existing.capacity : ''
+    const same = !!before && swl.value === readSwl(before).value && swl.unit === readSwl(before).unit
+    if (category === 'wire' && !same && load === null) {
+      setError(t.equipment.badSwl)
+      return
+    }
+    const rated = category !== 'wire' ? capacity.trim() : same ? before : `${load} ${swl.unit}`
+
     const sortedMonthdays = [...monthdays].sort((a, b) => a - b)
     if (frequency === 'monthly' && sortedMonthdays.length === 0) {
       setError(t.equipment.pickAtLeastOneDay)
@@ -295,7 +309,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
         : category === 'hose'
           ? `صندوق حريق ${extType} ${capacity.trim()}`.trim()
           : category === 'wire'
-            ? `${extType === 'Fabric' ? 'سلينج قماش' : 'واير صلب'} ${capacity.trim()}`.trim()
+            ? `${extType === 'Fabric' ? 'سلينج قماش' : 'واير صلب'} ${rated}`
             : name.trim()
     const hasType = category === 'extinguisher' || category === 'hose' || category === 'wire'
     const base = {
@@ -305,7 +319,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
       area: area.trim(),
       category,
       ext_type: hasType ? extType : '',
-      capacity: hasType ? capacity.trim() : '',
+      capacity: hasType ? rated : '',
       manufacture_year:
         category === 'extinguisher' || category === 'hose' ? manufactureYear.trim() : '',
       model: category === 'panel' ? model.trim() : '',
@@ -469,7 +483,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               </div>
             </>
           ) : category === 'wire' ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t.equipment.wireType}>
                 <select
                   className={selectCls}
@@ -484,13 +498,28 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
                 </select>
               </Field>
               <Field label={t.equipment.swl}>
-                <input
-                  required
-                  className={inputCls}
-                  value={capacity}
-                  onChange={(e) => setCapacity(e.target.value)}
-                  placeholder="2 Ton"
-                />
+                <div className="flex gap-2">
+                  <input
+                    required
+                    inputMode="decimal"
+                    className={`${inputCls} min-w-0`}
+                    value={swl.value}
+                    onChange={(e) => setSwl({ ...swl, value: e.target.value })}
+                    placeholder="2"
+                  />
+                  <select
+                    required={!existing || existing.category !== 'wire' || !!readSwl(existing.capacity).unit}
+                    aria-label={t.equipment.swlUnit}
+                    className={`${selectCls} w-24 shrink-0`}
+                    value={swl.unit}
+                    onChange={(e) => setSwl({ ...swl, unit: e.target.value })}
+                  >
+                    <option value="">{t.equipment.unit}</option>
+                    {SWL_UNITS.map((u) => (
+                      <option key={u}>{u}</option>
+                    ))}
+                  </select>
+                </div>
               </Field>
             </div>
           ) : category === 'panel' ? (
@@ -546,7 +575,7 @@ export function EquipmentFormModal({ existing, onClose, onSaved }: Props) {
               required
               className={selectCls}
               value={location}
-              onChange={(e) => setLocation(e.target.value)}
+              onChange={(e) => onFactoryChange(e.target.value)}
             >
               {locationOptions.map((f) => (
                 <option key={f} value={f}>

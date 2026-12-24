@@ -1,0 +1,84 @@
+{
+  "piece": "L008",
+  "name": "سجل المخلفات والنماذج الشهرية وشريط الموبايل",
+  "way": "short",
+  "opened": "2026-12-24T15:33:05.319Z",
+  "log": [
+    {
+      "at": "2026-12-24T15:33:05.650Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T16:28:16.861Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Waste: companies, pickups with a number of their own, a quantity and a unit for each kind, the signed form in a private bucket, the three monthly forms and the log in Excel, alerts on the home page, the phone's bar of five. One migration that only adds"
+    },
+    {
+      "at": "2026-12-24T16:28:17.160Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T16:28:17.219Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass on hadi-ui 0.17.3. Local database from the migrations, made-up people in eight roles and signed out: saving, saving again after a lost answer, old versions, ended licence, cancel, direct writes, pictures, audit. In the browser at 390, 768, 1024, 1280 and 1440, light and dark: forms, Arabic digits, slow and dropped connection, two tabs, leaving with unsaved typing, filters, both Excel files. Existing assessments unchanged by the migration. Not tried: a real phone camera, the real storage",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T16:28:17.823Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T16:28:17.884Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read three times by reviewers who did not build it. First: fifteen findings, six that stop. Second, on the repairs: eight, one that stops, a newer save wiped from an old tab. Third, on those repairs: eight, three that stop. All that stopped were repaired; the repairs of the third were tried by the builder with the reviewer's own scripts, not read a fourth time. Left: cancelling right after a correction whose answer was lost says somebody changed it; a jump of several pages back at once does not ask",
+      "sheet": 3,
+      "mark": "90effb268297"
+    },
+    {
+      "at": "2026-12-24T16:28:18.973Z",
+      "do": "decide",
+      "id": "L008-D1",
+      "kind": "permission",
+      "what": "سجل المخلفات: الحسابات الشغالة اللي بتسجل الملاحظات تاخد رؤية المخلفات وتسجيلها (waste.view وwaste.edit). بيانات الشركات للمالك والمديرين، وصلاحية العقود (waste.docs) محدش ياخدها غير اللي بيدا يحدده. الكتابة من دوال القاعدة بس، ومقفولة على اللي مش مسجل دخول: revoke insert, update, delete on public.waste_pickups, public.waste_pickup_lines from anon, authenticated; revoke all on public.waste_companies, public.waste_pickups, public.waste_pickup_lines from anon; revoke all on function public.fn_waste_company_stamp() from public, anon, authenticated; revoke all on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) from public, anon; grant execute on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) to authenticated"
+    },
+    {
+      "at": "2026-12-24T16:28:35.079Z",
+      "do": "withdraw",
+      "id": "L008-D1",
+      "why": "The words did not name the rule for uploading the signed form"
+    },
+    {
+      "at": "2026-12-24T16:28:35.156Z",
+      "do": "decide",
+      "id": "L008-D2",
+      "kind": "permission",
+      "what": "سجل المخلفات: الحسابات الشغالة اللي بتسجل الملاحظات تاخد رؤية المخلفات وتسجيلها (waste.view وwaste.edit)، وترفع صورة النموذج الموقّع في مكان مقفول: create policy waste_forms_upload. بيانات الشركات للمالك والمديرين، وصلاحية العقود (waste.docs) محدش ياخدها غير اللي بيدا يحدده. الكتابة من دوال القاعدة بس، ومقفولة على اللي مش مسجل دخول: revoke insert, update, delete on public.waste_pickups, public.waste_pickup_lines from anon, authenticated; revoke all on public.waste_companies, public.waste_pickups, public.waste_pickup_lines from anon; revoke all on function public.fn_waste_company_stamp() from public, anon, authenticated; revoke all on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) from public, anon; grant execute on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) to authenticated"
+    },
+    {
+      "at": "2026-12-24T16:29:00.173Z",
+      "do": "withdraw",
+      "id": "L008-D2",
+      "why": "The words did not name every rule of the new tables"
+    },
+    {
+      "at": "2026-12-24T16:29:00.259Z",
+      "do": "decide",
+      "id": "L008-D3",
+      "kind": "permission",
+      "what": "سجل المخلفات: الحسابات الشغالة اللي بتسجل الملاحظات تاخد رؤية المخلفات وتسجيلها (waste.view وwaste.edit)، وترفع صورة النموذج الموقّع في مكان مقفول. بيانات الشركات للمالك والمديرين، وصلاحية العقود (waste.docs) محدش ياخدها غير اللي بيدا يحدده. الكتابة من دوال القاعدة بس (security definer وبتسأل عن الصلاحية بنفسها)، ومقفولة على اللي مش مسجل دخول. التفاصيل: enable row level security public.waste_companies; enable row level security public.waste_pickups; enable row level security public.waste_pickup_lines; create policy waste_companies_select; create policy waste_companies_insert; create policy waste_companies_update; create policy waste_pickups_select; create policy waste_pickup_lines_select; create policy waste_forms_read; create policy waste_forms_upload; revoke insert, update, delete on public.waste_pickups, public.waste_pickup_lines from anon, authenticated; revoke all on public.waste_companies, public.waste_pickups, public.waste_pickup_lines from anon; revoke all on function public.fn_waste_company_stamp() from public, anon, authenticated; revoke all on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) from public, anon; grant execute on function public.fn_save_waste_pickup(uuid, timestamptz, jsonb), public.fn_cancel_waste_pickup(uuid, timestamptz, text) to authenticated"
+    },
+    {
+      "at": "2026-12-24T16:29:00.341Z",
+      "do": "decide",
+      "id": "L008-D4",
+      "kind": "delete",
+      "what": "لما حد يصحّح رفعة مخلفات متسجلة، كمياتها القديمة بتتبدل بالجديدة، والقديمة بتفضل في سجل التعديلات. مفيش مسح لأي بيانات موجودة دلوقتي: delete from public.waste_pickup_lines"
+    }
+  ]
+}

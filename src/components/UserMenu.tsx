@@ -113,6 +113,7 @@ export function UserMenu() {
           <div className="hd-menu-line" />
           <button
             type="button"
+            data-leaves
             onClick={() => void signOut()}
             className={`${itemCls} hd-danger`}
           >
