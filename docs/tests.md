@@ -24,7 +24,7 @@ npm run test:screens   # the pages in a browser, about a minute; the first time 
 | `tests/db/inspections.test.ts` | What makes an item and a unit not OK, on each limit and beside it; what is refused; who signed; wires; correcting and deleting |
 | `tests/db/permissions.test.ts` | The actions in its lists, each tried by one person per permission, the owner, an administrator, a stopped one, somebody with nothing and somebody not signed in, asked of the database itself. A new table or function that is not in its lists fails it |
 | `tests/db/policies.txt` | Every row policy of the database, word for word. One that is added, changed or taken out fails `permissions.test.ts` |
-| `tests/db/twice.test.ts` | The same thing pressed twice, two people at the same moment, stock that never goes under zero, movements that never change |
+| `tests/db/twice.test.ts` | The same thing pressed twice, an inspection sent again after a dropped line, two people at the same moment, stock that never goes under zero, movements that never change |
 | `tests/unit/domain.test.ts` | What the screens work out by themselves: overdue and due soon, limits, levels of risk, gate codes |
 | `tests/unit/format.test.ts` | The day in Riyadh on a phone that stands elsewhere, and the first date of a unit |
 | `tests/screens/` | An inspection and a store request from the page to the database, each pressed twice; the name, note and photo of an inspection; the first date of a new unit; the camera; every page on a phone and on a desk; which pages each kind of user gets |
@@ -47,6 +47,6 @@ npm run test:screens   # the pages in a browser, about a minute; the first time 
 - From the page: observations, permits, risk, waste, returns, raising a store request, the catalogue, employees, holidays and users are opened, not filled in. Their rules are tried in the database. Of the form of a unit only the first date of a new one, and the page that opens after it, are held.
 - **The date of a unit that is edited.** Saving the form of a weekly, two-weekly or monthly unit counts its date again from today, whatever was changed in it, and does not step over holidays. Whether that is wanted is an open question, so no test holds it.
 - A login of one person can sign an inspection with another name, past the page. The page never does.
-- **An inspection whose answer never came back** and is sent again is saved twice: the database has nothing to know the second by. The button holds a double press, and that is tested.
+- Whether a real phone's line drops the way the test drops it: the answer is lost there after the save has arrived.
 - A unit with one answer, sent with no answer at all, is saved as not OK. The page never sends that; the database does not refuse it.
 - A closing of more than 14 days in a row: the next date is moved 14 days at the most, and can fall on a holiday.

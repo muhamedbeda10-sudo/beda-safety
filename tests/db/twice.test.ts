@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type pg from 'pg'
 import { describe, expect, it } from 'vitest'
 import { PEOPLE, type Who } from './people.ts'
-import { shelf, Scene } from './scene.ts'
+import { shelf, Scene, unit } from './scene.ts'
 import { useDatabase } from './use-database.ts'
 
 /** The same thing pressed twice, two people at the same moment, and the stock that has to stay right. */
@@ -229,6 +229,52 @@ describe('somebody else was there in between', () => {
         permit.id,
       ])
       expect(changed.rows[0].permit_no).toBe(permit.permit_no)
+    }),
+  )
+})
+
+describe('an inspection sent again because its answer never came back', () => {
+  const send = (s: Scene, request: string, u: { id: string }, who: Who = 'inspector', result = 'ok') =>
+    s.call(who, 'fn_submit_inspection_once', { p_request_id: request, p_equipment_id: u.id, p_result: result })
+  const count = (s: Scene, u: { id: string }) =>
+    s.one('select count(*) from inspections where equipment_id = $1', [u.id])
+
+  it(
+    'is the same inspection, as it was first answered',
+    scene(async (s) => {
+      const u = await unit(s)
+      const request = randomUUID()
+      const first = await send(s, request, u)
+      expect(await send(s, request, u, 'inspector', 'not_ok')).toBe(first)
+      expect(await count(s, u)).toBe(1)
+      expect(await s.one('select overall_result from inspections where id = $1', [first])).toBe('pass')
+      // the next round of the same unit has an id of its own
+      expect(await send(s, randomUUID(), u)).not.toBe(first)
+      expect(await count(s, u)).toBe(2)
+    }),
+  )
+
+  it(
+    'an id of one inspection is no way to another unit, nor to another person’s, nor may it be missing',
+    scene(async (s) => {
+      const [u, other] = [await unit(s), await unit(s)]
+      const request = randomUUID()
+      await send(s, request, u)
+      expect(await s.refusal(send(s, request, other))).toMatch(/^INVALID_REQUEST/)
+      expect(await s.refusal(send(s, request, u, 'equipmentKeeper'))).toMatch(/^INVALID_REQUEST/)
+      expect(await s.refusal(send(s, null as never, u))).toMatch(/^INVALID_REQUEST/)
+      expect([await count(s, u), await count(s, other)]).toEqual([1, 0])
+    }),
+  )
+
+  it(
+    'what was refused can be sent again with the same id',
+    scene(async (s) => {
+      const u = await unit(s)
+      const request = randomUUID()
+      expect(await s.refusal(send(s, request, u, 'inspector', 'maybe'))).toBe('INVALID_RESULT')
+      await send(s, request, u)
+      expect(await count(s, u)).toBe(1)
     }),
   )
 })

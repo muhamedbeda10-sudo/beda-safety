@@ -192,6 +192,13 @@ export const t = {
     cameraError: 'Camera unavailable — make sure camera access is allowed',
     starting: 'Starting camera…',
     tapToFocus: 'Tap the screen to focus',
+    savedOk: 'Saved',
+    isOk: 'is OK',
+    openUnit: 'Open it',
+    justSaved: 'This one was just saved. Point at the next one',
+    leftIn: 'left in',
+    noneLeft: 'Nothing left in',
+    next: 'Next',
   },
 
   inspection: {
@@ -211,7 +218,6 @@ export const t = {
     notANumber: 'Type a number only, e.g. 7.5',
     title: 'Inspection Form',
     condition: 'Equipment Condition',
-    pickCondition: 'Choose the equipment condition before submitting',
     savedAt: 'Recorded at',
     checklist: 'Checklist Items',
     ok: 'OK',
@@ -221,8 +227,17 @@ export const t = {
     addPhoto: 'Add photo',
     removePhoto: 'Remove photo',
     generalNote: 'General note (optional)',
-    submit: 'Submit Inspection',
-    incomplete: 'Answer all items before submitting',
+    submit: 'Save inspection',
+    saveAndNext: 'Save and scan next',
+    saveAgain: 'Save again',
+    answered: 'answered',
+    allAnswered: 'All answered',
+    pickShort: 'Choose OK or Not OK',
+    notConfirmed: 'Not confirmed yet',
+    unsureTitle: 'The connection dropped while saving',
+    unsureSent: 'Sent at',
+    unsure:
+      'It may be recorded already. When you are connected, press "Save again": it is recorded once only.',
     uploadingPhoto: 'Uploading photo…',
     resultPass: 'Inspection passed — all items OK',
     resultFail: 'Inspection failed — some items are not OK',
@@ -1263,6 +1278,7 @@ export const t = {
     generic: 'Unexpected error — please try again',
     forbidden: 'You do not have permission for this action',
     network: 'Could not reach the server',
+    signedOut: 'Your sign-in ran out. Sign out, then sign in again',
     invalidEmail: 'Invalid email address',
     weakPassword: 'Password too short — at least 6 characters',
     emailExists: 'This email is already in use',
@@ -1278,10 +1294,11 @@ const dbErrorByCode: Record<string, string> = {
   FORBIDDEN: t.errors.forbidden,
   NOT_FOUND: 'Record not found',
   EQUIPMENT_NOT_FOUND: 'Equipment not found or inactive',
-  INVALID_RESULT: 'Invalid result value',
+  INVALID_RESULT: 'An item has no answer yet. Answer it, then save',
   NO_ANSWERS: 'Answer the checklist items first',
   REASON_REQUIRED: 'A rejected wire needs a rejection reason',
   INVALID_READING: 'A reading is not valid — type a number or pick a date',
+  INVALID_REQUEST: 'This save could not be matched. Scan the code again',
   INVALID_ITEM: 'This checklist changed — reopen the inspection and try again',
   INCOMPLETE: 'Some items are not answered. If all of them look answered, the checklist changed: scan the code again',
   OUT_OF_SERVICE: 'This wire is out of service. Only a passing check by someone who manages equipment brings it back',
@@ -1314,6 +1331,7 @@ export function dbErrorMessage(err: unknown): string {
       return 'This equipment code is already in use — possibly by a deactivated item shown in the equipment list.'
     return 'This value is already in use'
   }
+  if (/jwt expired/i.test(msg)) return t.errors.signedOut
   const idx = msg.indexOf(': ')
   if (idx > 0 && /^[A-Z_]+$/.test(msg.slice(0, idx))) {
     return dbErrorByCode[msg.slice(0, idx)] ?? t.errors.generic

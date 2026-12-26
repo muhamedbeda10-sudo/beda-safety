@@ -4,12 +4,14 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
 import type { AnswerResult, Equipment, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
+import type { Afterwards } from './ScanPage'
+import { forgetPending, keepPending, readPending, wasRefused } from '../lib/pendingInspection'
 import { readingOutOfRange } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
 import { OutOfServiceNote } from '../components/OutOfServiceNote'
 import { uploadInspectionPhoto } from '../lib/photos'
-import { formatDateOnly, formatDateTime, todayRiyadh } from '../lib/format'
-import { Card, Spinner, ErrorBox, Badge, btnPrimary, btnSecondary, inputCls } from '../components/ui'
+import { formatDateOnly, formatDateTime, formatTime, todayRiyadh } from '../lib/format'
+import { Card, Spinner, ErrorBox, btnPrimary, btnSecondary, inputCls } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
 async function fetchEquipment(equipmentId: string) {
@@ -37,7 +39,7 @@ async function fetchEquipment(equipmentId: string) {
 }
 
 interface SubmitOutcome {
-  unit: Pick<Equipment, 'id' | 'name' | 'tag_number' | 'category'>
+  unit: Pick<Equipment, 'id' | 'name' | 'tag_number' | 'category' | 'location' | 'area'>
   pass: boolean
   savedAt: string
   nextDue: string | null
@@ -57,7 +59,7 @@ export function InspectionFormPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { memberName, can } = useAuth()
+  const { memberName, profile, can } = useAuth()
   // inspections may ONLY be opened from a real QR scan
   const state = location.state as { viaScan?: boolean; outcome?: SubmitOutcome } | null
   const viaScan = state?.viaScan === true
@@ -82,22 +84,36 @@ export function InspectionFormPage() {
     enabled: !!equipmentId && viaScan,
   })
 
+  // On a shared login the person is fixed by the password they signed in with.
+  const who = memberName ?? ''
+  const pendingKey = `${equipmentId}.${profile?.id ?? ''}.${who}`
+  // a save whose answer never came back: the form opens as it was sent
+  const [kept] = useState(() => (viaScan && !outcome ? readPending(pendingKey, todayRiyadh()) : null))
+  /** The same id with every press, so that pressing again records nothing twice. */
+  const [requestId, setRequestId] = useState(() => kept?.requestId ?? crypto.randomUUID())
+  /** When it was sent, while nobody knows whether it was recorded: nothing changes until then. */
+  const [unsure, setUnsure] = useState<string | null>(kept?.sentAt ?? null)
+
   // simple mode
-  const [result, setResult] = useState<'ok' | 'not_ok' | null>(null)
+  const [result, setResult] = useState<'ok' | 'not_ok' | null>(kept?.form.result ?? null)
   // checklist mode
-  const [answers, setAnswers] = useState<Record<string, AnswerResult>>({})
-  const [itemNotes, setItemNotes] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, AnswerResult>>(kept?.form.answers ?? {})
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>(kept?.form.itemNotes ?? {})
   // reading items: the number / date / text typed in
-  const [values, setValues] = useState<Record<string, string>>({})
+  const [values, setValues] = useState<Record<string, string>>(kept?.form.values ?? {})
   // shared
-  const [note, setNote] = useState('')
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null)
+  const [note, setNote] = useState(kept?.form.note ?? '')
+  const [photoUrl, setPhotoUrl] = useState<string | null>(kept?.form.photoUrl ?? null)
   const [uploading, setUploading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  // On a shared login the person is fixed by the password they signed in with.
-  const who = memberName ?? ''
+  // a long list hides what is said at its ends
+  const told = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (submitError) told.current?.scrollIntoView({ block: 'center' })
+    else if (unsure) window.scrollTo(0, 0)
+  }, [submitError, unsure])
 
   const isChecklist = data?.equipment.inspection_mode === 'checklist'
 
@@ -118,13 +134,11 @@ export function InspectionFormPage() {
   /** a dated thing that is not there has no date to write */
   const missing = (it: EquipmentChecklistItem) => it.kind === 'date' && answers[it.id] === 'not_ok'
   // numbers and dates must be filled in; a text note may stay empty
-  const allAnswered =
-    !isChecklist ||
-    (data?.checklist.length
-      ? data.checklist.every((it) =>
-          isCheck(it) || missing(it) ? answers[it.id] : it.kind === 'text' || !!values[it.id]?.trim(),
-        )
-      : false)
+  const required = (data?.checklist ?? []).filter((it) => it.kind !== 'text')
+  const answered = required.filter((it) =>
+    isCheck(it) || missing(it) ? answers[it.id] : !!values[it.id]?.trim(),
+  ).length
+  const allAnswered = !isChecklist || (!!data?.checklist.length && answered === required.length)
 
   const today = todayRiyadh()
   /** What the server will make of a reading, shown before saving. */
@@ -152,6 +166,8 @@ export function InspectionFormPage() {
   const anyBadNumber = isChecklist && (data?.checklist ?? []).some(badNumber)
   const isWire = data?.equipment.category === 'wire'
   const reasonMissing = isWire && willFail && !note.trim()
+  /** These end on their result: what was wrong, the wire's state, the area's observation. */
+  const staysOnResult = (pass: boolean) => !pass || isWire || data?.equipment.category === 'department'
 
   async function onSubmit() {
     if (!data) return
@@ -159,67 +175,100 @@ export function InspectionFormPage() {
     setSubmitting(true)
     sent.add(location.key)
 
-    let rpcErr
-    let newId: string | null = null
-    if (isChecklist) {
-      const payload: EquipmentAnswerInput[] = data.checklist.map((it) =>
-        isCheck(it)
-          ? {
-              equipment_checklist_item_id: it.id,
-              item_text_snapshot: it.item_text,
-              result: answers[it.id],
-              note: itemNotes[it.id]?.trim() || undefined,
-            }
-          : {
-              equipment_checklist_item_id: it.id,
-              item_text_snapshot: it.item_text,
-              // the server judges a reading; this is only a placeholder, but for a
-              // dated thing that is not there
-              result: missing(it) ? 'not_ok' : 'na',
-              value: missing(it) ? undefined : values[it.id]?.trim() || undefined,
-            },
-      )
-      ;({ data: newId, error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
+    const payload: EquipmentAnswerInput[] = data.checklist.map((it) =>
+      isCheck(it)
+        ? {
+            equipment_checklist_item_id: it.id,
+            item_text_snapshot: it.item_text,
+            result: answers[it.id],
+            note: itemNotes[it.id]?.trim() || undefined,
+          }
+        : {
+            equipment_checklist_item_id: it.id,
+            item_text_snapshot: it.item_text,
+            // the server judges a reading; this is only a placeholder, but for a
+            // dated thing that is not there
+            result: missing(it) ? 'not_ok' : 'na',
+            value: missing(it) ? undefined : values[it.id]?.trim() || undefined,
+          },
+    )
+    const sentAt = unsure ?? new Date().toISOString()
+    keepPending(pendingKey, {
+      requestId,
+      sentAt,
+      form: { result, answers, itemNotes, values, note, photoUrl },
+    })
+    // a line that hangs is a line that dropped
+    const stop = new AbortController()
+    const timer = setTimeout(() => stop.abort(), 25_000)
+    const {
+      data: newId,
+      error: rpcErr,
+      status,
+    } = await supabase
+      .rpc('fn_submit_inspection_once', {
+        p_request_id: requestId,
         p_equipment_id: data.equipment.id,
-        p_answers: payload as unknown as Json,
+        ...(isChecklist ? { p_answers: payload as unknown as Json } : { p_result: result ?? undefined }),
         p_note: note.trim() || undefined,
         p_photo_url: photoUrl ?? undefined,
         p_inspector_name: who || undefined,
-      }))
-    } else {
-      ;({ data: newId, error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
-        p_equipment_id: data.equipment.id,
-        p_result: result ?? undefined,
-        p_note: note.trim() || undefined,
-        p_photo_url: photoUrl ?? undefined,
-        p_inspector_name: who || undefined,
-      }))
-    }
+      })
+      .abortSignal(stop.signal)
+    clearTimeout(timer)
 
     if (rpcErr) {
       sent.delete(location.key)
       setSubmitting(false)
-      setSubmitError(dbErrorMessage(rpcErr))
+      if (wasRefused(status, rpcErr.code, !!unsure)) {
+        // the database said no: nothing was recorded, and the form is free again
+        forgetPending(pendingKey)
+        setRequestId(crypto.randomUUID())
+        setUnsure(null)
+        setSubmitError(dbErrorMessage(rpcErr))
+      } else {
+        setUnsure(sentAt)
+        // an answer that settles nothing is still told, such as a sign-in that ran out
+        if (status >= 400) setSubmitError(dbErrorMessage(rpcErr))
+      }
       return
     }
 
+    // it is recorded; what is read back for the result may not hold it up
+    const enough = new AbortController()
+    const readTimer = setTimeout(() => enough.abort(), 8_000)
     const [{ data: updated }, { data: saved }] = await Promise.all([
-      supabase.from('equipment').select('next_due_date, out_of_service_at').eq('id', data.equipment.id).maybeSingle(),
+      supabase.from('equipment').select('next_due_date, out_of_service_at').eq('id', data.equipment.id).abortSignal(enough.signal).maybeSingle(),
       // the server has the last word on pass / fail once readings are judged
       newId
-        ? supabase.from('inspections').select('overall_result').eq('id', newId).maybeSingle()
+        ? supabase.from('inspections').select('overall_result').eq('id', newId).abortSignal(enough.signal).maybeSingle()
         : Promise.resolve({ data: null }),
     ])
+
+    clearTimeout(readTimer)
+    forgetPending(pendingKey)
 
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-detail'] })
     await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
+    await queryClient.invalidateQueries({ queryKey: ['place-left'] })
 
     const pass = saved ? saved.overall_result === 'pass' : !willFail
-    const { id, name, tag_number, category } = data.equipment
+    const { id, name, tag_number, category, location: factory, area } = data.equipment
+    if (!staysOnResult(pass)) {
+      if (here.current !== location.key) return
+      const next: Afterwards = {
+        saved: { tag_number, nextDue: updated?.next_due_date ?? null },
+        last: id,
+        place: { location: factory, area },
+      }
+      // in place of the form, so that Back does not open it again
+      navigate('/scan', { replace: true, state: next })
+      return
+    }
     const shown: SubmitOutcome = {
-      unit: { id, name, tag_number, category },
+      unit: { id, name, tag_number, category, location: factory, area },
       failed: isChecklist
         ? data.checklist
             .filter((it) => (isCheck(it) ? answers[it.id] === 'not_ok' : readingFails(it)))
@@ -291,6 +340,7 @@ export function InspectionFormPage() {
           </Link>
           <Link
             to="/scan"
+            state={{ last: unit.id, place: { location: unit.location, area: unit.area } } satisfies Afterwards}
             className={btnSecondary}
           >
             {t.inspection.scanAnother}
@@ -339,210 +389,219 @@ export function InspectionFormPage() {
 
   const { equipment, checklist } = data
 
+  // in doubt it can always be sent: the list may have changed since, and only the
+  // server's answer frees the form
   const submitDisabled =
-    submitting || uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)
+    submitting ||
+    (!unsure && (uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)))
+  /** What is left to do, said beside the button. */
+  const left = unsure
+    ? t.inspection.notConfirmed
+    : isChecklist && !allAnswered
+      ? `${answered} ${t.common.of} ${required.length} ${t.inspection.answered}`
+      : !isChecklist && !result
+        ? t.inspection.pickShort
+        : reasonMissing
+          ? t.inspection.rejectReasonMissing
+          : anyBadNumber
+            ? t.inspection.notANumber
+            : isChecklist
+              ? t.inspection.allAnswered
+              : null
 
   return (
-    <div className="space-y-4">
-      {who && (
-        <div className="flex items-center gap-2 rounded-2xl border border-accent/20 bg-brand-tint px-4 py-2.5">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5 text-accent">
-            <path d="M20 21a8 8 0 1 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-          </svg>
-          <p className="flex-1 text-sm text-accent">
-            {t.inspection.signedInAs}: <b>{who}</b>
+    <div className="mx-auto max-w-2xl space-y-4 pb-10 md:pb-0">
+      <header>
+        <h1 className="page-title" dir="ltr">
+          {equipment.tag_number}
+        </h1>
+        <p className="mt-0.5 text-sm text-mute">
+          <bdi>{equipment.name}</bdi>, <bdi>{[equipment.location, equipment.area].filter(Boolean).join(' ')}</bdi>
+          {' · '}
+          {t.frequency[equipment.frequency]}
+        </p>
+        {who && (
+          <p className="mt-0.5 text-sm text-mute">
+            {t.inspection.signedInAs}: <b className="text-ink">{who}</b>
           </p>
-        </div>
-      )}
-
-      <Card>
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-lg font-extrabold text-ink">{equipment.name}</p>
-            <p className="font-mono text-sm font-bold text-accent" dir="ltr">
-              {equipment.tag_number}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <Badge tone="teal">
-              {equipment.location}
-              {equipment.area ? ` · ${equipment.area}` : ''}
-            </Badge>
-            <Badge tone="slate">{t.frequency[equipment.frequency]}</Badge>
-          </div>
-        </div>
-      </Card>
+        )}
+      </header>
 
       <OutOfServiceNote unit={equipment} canReturn={can('equipment.manage')} />
 
-      {isChecklist ? (
-        <>
-          <h2 className="hd-title-2 text-ink">{t.equipment.checklistItems}</h2>
-          <div className="space-y-3">
-            {checklist.map((item, idx) => (
-              <Card key={item.id} className="space-y-2">
-                <div className="flex items-start gap-2">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-raised text-xs font-bold text-body">
-                    {idx + 1}
-                  </span>
-                  <p className="flex-1 font-semibold text-ink">{item.item_text}</p>
-                </div>
-                {!isCheck(item) ? (
-                  <ReadingInput
-                    item={item}
-                    value={values[item.id] ?? ''}
-                    fails={readingFails(item)}
-                    invalid={badNumber(item)}
-                    missing={missing(item)}
-                    onMissing={(on) =>
-                      setAnswers(({ [item.id]: _, ...rest }) => (on ? { ...rest, [item.id]: 'not_ok' } : rest))
-                    }
-                    onChange={(v) => setValues((cur) => ({ ...cur, [item.id]: v }))}
-                  />
-                ) : (
-                <>
-                <div className="grid grid-cols-3 gap-2">
-                  {(
-                    [
-                      ['ok', t.inspection.ok, 'emerald'],
-                      ['not_ok', t.inspection.notOk, 'red'],
-                      ['na', t.inspection.na, 'slate'],
-                    ] as const
-                  ).map(([val, label, tone]) => {
-                    const active = answers[item.id] === val
-                    const activeCls =
-                      tone === 'emerald'
-                        ? 'border-good bg-good text-surface'
-                        : tone === 'red'
-                          ? 'border-danger bg-danger text-surface'
-                          : 'border-body bg-body text-surface'
-                    return (
-                      <button
-                        type="button"
-                        key={val}
-                        onClick={() => setAnswers((a) => ({ ...a, [item.id]: val }))}
-                        className={`min-h-11 rounded-xl border-2 py-2 text-sm font-bold transition ${
-                          active ? activeCls : 'border-edge bg-surface text-body'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    )
-                  })}
-                </div>
-                {answers[item.id] === 'not_ok' && (
-                  <input
-                    className={inputCls}
-                    placeholder={t.common.notePlaceholder}
-                    value={itemNotes[item.id] ?? ''}
-                    onChange={(e) => setItemNotes((n) => ({ ...n, [item.id]: e.target.value }))}
-                  />
-                )}
-                </>
-                )}
-              </Card>
-            ))}
+      {unsure && (
+        <div role="alert" className="hd-notice text-warn" data-tone="warning">
+          <div>
+            <p className="font-semibold">{t.inspection.unsureTitle}</p>
+            <p className="mt-1 text-sm text-body">
+              {t.inspection.unsureSent} {formatTime(unsure)}. {t.inspection.unsure}
+            </p>
           </div>
-        </>
-      ) : (
-        <>
-          <h2 className="hd-title-2 text-ink">{t.inspection.condition}</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setResult('ok')}
-              className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
-                result === 'ok'
-                  ? 'border-good bg-good text-surface'
-                  : 'border-edge bg-surface text-body'
-              }`}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
-                <path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" />
-              </svg>
-              {t.inspection.ok}
-            </button>
-            <button
-              type="button"
-              onClick={() => setResult('not_ok')}
-              className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
-                result === 'not_ok'
-                  ? 'border-danger bg-danger text-surface'
-                  : 'border-edge bg-surface text-body'
-              }`}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
-                <path strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
-              </svg>
-              {t.inspection.notOk}
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
-      <Card className="space-y-3">
-        {isWire && willFail && (
-          <label htmlFor="insp-note" className="block text-sm font-bold text-danger">
-            {t.inspection.rejectReason}
-          </label>
-        )}
-        <textarea
-          id="insp-note"
-          className={`${inputCls} min-h-20 ${reasonMissing ? 'border-danger' : ''}`}
-          placeholder={isWire && willFail ? t.inspection.rejectReasonHint : t.inspection.generalNote}
-          aria-required={isWire && willFail}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-
-        {photoUrl ? (
-          <div className="flex items-center gap-3">
-            <img src={photoUrl} alt="" className="h-20 w-20 rounded-lg border border-edge object-cover" />
-            <button type="button" className="text-sm font-bold text-danger" onClick={() => setPhotoUrl(null)}>
-              {t.inspection.removePhoto}
-            </button>
-          </div>
+      {/* what was sent stays as it was sent until its answer is known */}
+      <fieldset disabled={submitting || !!unsure} className="min-w-0 space-y-4">
+        {isChecklist ? (
+          <Card className="p-0">
+            <h2 className="sr-only">{t.equipment.checklistItems}</h2>
+            <ol className="divide-y divide-hair">
+              {checklist.map((item) => (
+                <li key={item.id} className="space-y-2 px-4 py-3">
+                  <p className="font-semibold text-ink" dir="auto">
+                    {item.item_text}
+                  </p>
+                  {!isCheck(item) ? (
+                    <ReadingInput
+                      item={item}
+                      value={values[item.id] ?? ''}
+                      fails={readingFails(item)}
+                      invalid={badNumber(item)}
+                      missing={missing(item)}
+                      onMissing={(on) =>
+                        setAnswers(({ [item.id]: _, ...rest }) => (on ? { ...rest, [item.id]: 'not_ok' } : rest))
+                      }
+                      onChange={(v) => setValues((cur) => ({ ...cur, [item.id]: v }))}
+                    />
+                  ) : (
+                    <>
+                      <div role="group" aria-label={item.item_text} className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            ['ok', t.inspection.ok, 'border-good bg-good text-surface'],
+                            ['not_ok', t.inspection.notOk, 'border-danger bg-danger text-surface'],
+                            ['na', t.inspection.na, 'border-body bg-body text-surface'],
+                          ] as const
+                        ).map(([val, label, activeCls]) => (
+                          <button
+                            type="button"
+                            key={val}
+                            aria-pressed={answers[item.id] === val}
+                            onClick={() => setAnswers((a) => ({ ...a, [item.id]: val }))}
+                            className={`min-h-12 rounded-xl border text-sm font-bold transition ${
+                              answers[item.id] === val ? activeCls : 'border-edge bg-surface text-ink'
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      {answers[item.id] === 'not_ok' && (
+                        <input
+                          className={inputCls}
+                          aria-label={`${t.common.notePlaceholder}: ${item.item_text}`}
+                          placeholder={t.common.notePlaceholder}
+                          value={itemNotes[item.id] ?? ''}
+                          onChange={(e) => setItemNotes((n) => ({ ...n, [item.id]: e.target.value }))}
+                        />
+                      )}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </Card>
         ) : (
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-bold text-accent">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
-              />
-            </svg>
-            {uploading ? t.inspection.uploadingPhoto : t.inspection.addPhoto}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              disabled={uploading}
-              onChange={(e) => void onPhotoSelected(e.target.files?.[0])}
-            />
-          </label>
+          <>
+            <h2 className="hd-title-2 text-ink">{t.inspection.condition}</h2>
+            <div role="group" aria-label={t.inspection.condition} className="grid grid-cols-2 gap-3">
+              {(
+                [
+                  ['ok', t.inspection.ok, 'border-good bg-good text-surface', 'm5 13 4 4L19 7'],
+                  ['not_ok', t.inspection.notOk, 'border-danger bg-danger text-surface', 'M6 6l12 12M18 6 6 18'],
+                ] as const
+              ).map(([val, label, activeCls, path]) => (
+                <button
+                  key={val}
+                  type="button"
+                  aria-pressed={result === val}
+                  onClick={() => setResult(val)}
+                  className={`flex flex-col items-center gap-2 rounded-2xl border px-4 py-8 text-xl font-extrabold transition active:scale-[0.97] ${
+                    result === val ? activeCls : 'border-edge bg-surface text-ink'
+                  }`}
+                >
+                  <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-10 w-10">
+                    <path strokeLinecap="round" strokeLinejoin="round" d={path} />
+                  </svg>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </>
         )}
-      </Card>
 
-      {submitError && <ErrorBox message={submitError} />}
+        <Card className="space-y-3">
+          <label
+            htmlFor="insp-note"
+            className={isWire && willFail ? 'block text-sm font-bold text-danger' : 'sr-only'}
+          >
+            {isWire && willFail ? t.inspection.rejectReason : t.inspection.generalNote}
+          </label>
+          <textarea
+            id="insp-note"
+            className={`${inputCls} min-h-20 ${reasonMissing ? 'border-danger' : ''}`}
+            placeholder={isWire && willFail ? t.inspection.rejectReasonHint : t.inspection.generalNote}
+            aria-required={isWire && willFail}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
 
-      <button
-        type="button"
-        onClick={() => void onSubmit()}
-        disabled={submitDisabled}
-        className={`${btnPrimary} w-full py-3.5 text-lg`}
-      >
-        {submitting ? t.common.saving : t.inspection.submit}
-      </button>
-      {isChecklist && !allAnswered && (
-        <p className="text-center text-sm font-semibold text-mute">{t.inspection.incomplete}</p>
-      )}
-      {!isChecklist && !result && (
-        <p className="text-center text-sm font-semibold text-mute">{t.inspection.pickCondition}</p>
-      )}
-      {reasonMissing && (
-        <p className="text-center text-sm font-semibold text-danger">{t.inspection.rejectReasonMissing}</p>
-      )}
+          {photoUrl ? (
+            <div className="flex items-center gap-3">
+              <img src={photoUrl} alt="" className="h-20 w-20 rounded-lg border border-edge object-cover" />
+              <button
+                type="button"
+                className="min-h-11 px-2 text-sm font-bold text-danger"
+                onClick={() => setPhotoUrl(null)}
+              >
+                {t.inspection.removePhoto}
+              </button>
+            </div>
+          ) : unsure ? null : (
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-accent">
+              <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M4 8h3l2-3h6l2 3h3v11H4V8Zm8 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
+                />
+              </svg>
+              {uploading ? t.inspection.uploadingPhoto : t.inspection.addPhoto}
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                disabled={uploading}
+                onChange={(e) => void onPhotoSelected(e.target.files?.[0])}
+              />
+            </label>
+          )}
+        </Card>
+      </fieldset>
+
+      <div ref={told}>{submitError && <ErrorBox message={submitError} />}</div>
+
+      {/* always in sight: on a phone it stands on the menu, which is 58px high */}
+      <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-hair bg-surface px-4 py-2 md:sticky md:bottom-4 md:rounded-2xl md:border md:shadow-pop">
+        <p role="status" className="min-w-0 flex-1 text-sm text-body">
+          {left}
+        </p>
+        <button
+          type="button"
+          onClick={() => void onSubmit()}
+          disabled={submitDisabled}
+          className={`${btnPrimary} min-h-12 px-5`}
+        >
+          {submitting
+            ? t.common.saving
+            : unsure
+              ? t.inspection.saveAgain
+              : staysOnResult(!willFail)
+                ? t.inspection.submit
+                : t.inspection.saveAndNext}
+        </button>
+      </div>
     </div>
   )
 }
