@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { t } from '../../src/i18n/ar'
-import { DESK, expect, signIn, test } from './app.ts'
+import { DESK, PHONE, expect, signIn, test } from './app.ts'
 
 test.use({ viewport: DESK })
 
@@ -15,8 +15,7 @@ async function add(page: Page, tag: string, frequency: string, more: () => Promi
   await form.getByLabel(t.equipment.frequencyLabel).selectOption(frequency)
   await more()
   await form.getByRole('button', { name: t.common.save, exact: true }).click()
-  // saved: the label to print opens
-  await expect(page).toHaveURL(/\/label/)
+  await expect(page).toHaveURL(/\/equipment\/[0-9a-f-]{36}/)
 }
 
 test('the first date of a new unit is counted from the day in Riyadh', async ({ page, rows }) => {
@@ -45,3 +44,17 @@ test('the first date of a new unit is counted from the day in Riyadh', async ({ 
   })
   expect(await due(monthly)).toBe('2026-12-28')
 })
+
+for (const [size, viewport] of [['phone', PHONE], ['desk', DESK]] as const) {
+  test(`${size}: after a new unit the label opens for who may print it, and the unit itself for who may not`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    for (const [who, address] of [['admin', /\/label$/], ['equipmentKeeper', /\/equipment\/[0-9a-f-]{36}$/]] as const) {
+      const tag = randomUUID()
+      await signIn(page, who)
+      await add(page, tag, 'daily')
+      await expect(page).toHaveURL(address)
+      await expect(page.locator('main').getByText(tag).first()).toBeVisible()
+      await expect(page.getByText(t.errors.forbidden)).toHaveCount(0)
+    }
+  })
+}
