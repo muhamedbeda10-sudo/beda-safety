@@ -9,14 +9,16 @@ export const PHONE = { width: 390, height: 844 }
 export const DESK = { width: 1280, height: 800 }
 
 /** Opens the app as somebody who has signed in. */
-export async function signIn(page: Page, who: Who) {
+export async function signIn(page: Page, who: Who, name?: string) {
   await page.addInitScript(
-    ([key, value, id]) => {
+    ([key, value, id, name]) => {
       localStorage.setItem(key, value)
       // the window with the latest news stays shut
       localStorage.setItem(`linkmisr.whatsnew.${id}`, '2099-01-01T00:00:00Z')
+      // on a shared login, whose password it was
+      if (name) localStorage.setItem(`linkmisr.member.${id}`, JSON.stringify({ name }))
     },
-    ['sb-127-auth-token', JSON.stringify(session(who)), PEOPLE[who].id],
+    ['sb-127-auth-token', JSON.stringify(session(who)), PEOPLE[who].id, name ?? ''],
   )
 }
 

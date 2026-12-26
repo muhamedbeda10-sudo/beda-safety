@@ -97,7 +97,7 @@ describe('what makes an item, and with it the unit, not OK', () => {
     ['a written note', { kind: 'text' }, { value: 'two are missing' }, 'pass'],
     ['a written note sent as not OK', { kind: 'text' }, { value: 'two are missing', result: 'not_ok' }, 'pass'],
     ['an empty note', { kind: 'text' }, {}, 'pass'],
-  ])('%s: %4$s', (_name, item, answer, expected) =>
+  ])('%s', (_name, item, answer, expected) =>
     scene(async (s) => {
       expect(await judged(s, item, answer)).toBe(expected)
     })(),
@@ -188,6 +188,21 @@ describe('which unit, and who signed', () => {
   )
 
   it(
+    'the photos are kept, of the unit and of an item',
+    scene(async (s) => {
+      const u = await unit(s, {}, [{}])
+      const answer = { equipment_checklist_item_id: u.items[0], result: 'ok', photo_url: 'item.jpg' }
+      const id = await s.call('inspector', 'fn_submit_equipment_inspection', {
+        p_equipment_id: u.id,
+        p_answers: [answer],
+        p_photo_url: 'unit.jpg',
+      })
+      expect(await s.one('select photo_url from inspections where id = $1', [id])).toBe('unit.jpg')
+      expect(await s.one('select photo_url from inspection_answers where inspection_id = $1', [id])).toBe('item.jpg')
+    }),
+  )
+
+  it(
     'a shared login has to name one of its own people who is still on it',
     scene(async (s) => {
       const u = await unit(s)
@@ -264,6 +279,21 @@ describe('a lifting wire', () => {
       const back = await check(s, w, 'ok', 'equipmentKeeper')
       await s.call('corrector', 'fn_delete_inspection', { p_inspection_id: back })
       expect(await out(s, w)).toEqual({ out: true, reason: 'broken strand' })
+    }),
+  )
+})
+
+describe('a wire whose check is corrected', () => {
+  it(
+    'needs a reason to become a rejection, and then leaves service',
+    scene(async (s) => {
+      const w = await unit(s, { category: 'wire' })
+      const id = await submit(s, w, null, { p_result: 'ok' })
+      const correct = (note: string) =>
+        s.call('corrector', 'fn_update_inspection', { p_inspection_id: id, p_note: note, p_result: 'not_ok' })
+      expect(await s.refusal(correct(' '))).toBe('REASON_REQUIRED')
+      await correct('broken strand')
+      expect(await s.one('select out_of_service_reason from equipment where id = $1', [w.id])).toBe('broken strand')
     }),
   )
 })

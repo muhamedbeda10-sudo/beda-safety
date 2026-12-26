@@ -1,4 +1,5 @@
 import { t } from '../../src/i18n/ar'
+import { SHARED_NAMES } from '../db/people.ts'
 import { unit, type Scene } from '../db/scene.ts'
 import { expect, openAsScanned, PHONE, signIn, test } from './app.ts'
 
@@ -40,6 +41,42 @@ test('a list: a reading out of its limits fails the unit, and the form says so b
   expect(await rows(results(u.id))).toEqual([{ result: 'fail' }])
 })
 
+test('a shared login: the name, the note, the photo and a thing that is missing all arrive', async ({ page, rows }) => {
+  const u = await rows((s) => unit(s, {}, [{}, { kind: 'date' }]))
+  await signIn(page, 'shared', SHARED_NAMES[0])
+  await openAsScanned(page, u.id)
+
+  await page.getByRole('button', { name: t.inspection.notOk, exact: true }).click()
+  await page.getByPlaceholder(t.common.notePlaceholder, { exact: true }).fill('dented')
+  await page.getByRole('button', { name: t.inspection.missing, exact: true }).click()
+  await page.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PICTURE })
+  await expect(page.getByRole('button', { name: t.inspection.removePhoto })).toBeVisible()
+  await page.locator('textarea').fill('seen from the door')
+  await page.getByRole('button', { name: t.inspection.submit }).click()
+  await expect(page.getByText(t.inspection.resultFail)).toBeVisible()
+
+  const saved = await rows((s) =>
+    s.one('select inspector_name as who, note, photo_url as photo from inspections where equipment_id = $1', [u.id]),
+  )
+  expect(saved).toEqual({
+    who: SHARED_NAMES[0],
+    note: 'seen from the door',
+    photo: expect.stringMatching(/\/inspection-photos\/.+\.jpg$/),
+  })
+  expect(
+    await rows((s) =>
+      s.sql(
+        `select a.result, a.value, a.note from inspection_answers a join inspections i on i.id = a.inspection_id
+         where i.equipment_id = $1 order by a.item_text_snapshot`,
+        [u.id],
+      ),
+    ),
+  ).toEqual([
+    { result: 'not_ok', value: null, note: 'dented' },
+    { result: 'not_ok', value: null, note: null },
+  ])
+})
+
 test('a wire is not rejected without a reason', async ({ page, rows }) => {
   const u = await rows((s) => unit(s, { category: 'wire' }))
   await signIn(page, 'inspector')
@@ -75,3 +112,9 @@ test('the form does not open from an address, only from a scan', async ({ page, 
   await page.goto(`/inspect/${u.id}`)
   await expect(page).toHaveURL(/\/scan$/)
 })
+
+/** One dot. */
+const PICTURE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+)

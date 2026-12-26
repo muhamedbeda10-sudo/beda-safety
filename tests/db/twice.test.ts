@@ -27,6 +27,9 @@ const adjust = (s: Scene, g: Shelf, qty: number, who: Who = 'storekeeper') =>
     PEOPLE[who].id,
   ])
 
+const NEW_PERMIT = `insert into work_permits (permit_types, work_description, issued_on, valid_from, valid_to)
+  values ('{hot}', 'Test', '2026-12-26', '2026-12-26 08:00+03', '2026-12-26 12:00+03') returning id, permit_no`
+
 describe('the stock is what its movements add up to', () => {
   it(
     'a request takes nothing until it is handed over, and then exactly its number',
@@ -163,6 +166,73 @@ describe('pressed a second time', () => {
   )
 })
 
+describe('somebody else was there in between', () => {
+  it(
+    'a pickup that was changed meanwhile is neither saved over nor cancelled',
+    scene(async (s) => {
+      const company = await s.one("insert into waste_companies (name) values ('Test carrier') returning id")
+      const id = randomUUID()
+      const save = (who: Who, seen: string | null, note: string) =>
+        s.call(who, 'fn_save_waste_pickup', {
+          p_id: id,
+          p_seen: seen,
+          p_pickup: {
+            form_id: randomUUID(),
+            carrier_id: company,
+            picked_on: '2026-12-01',
+            factory: 'F1',
+            note,
+            lines: [{ waste_type: 'wood', quantity: 5, unit: 'kg' }],
+          },
+        })
+      const stamp = () => s.one('select updated_at::text from waste_pickups where id = $1', [id])
+      await save('owner', null, 'first')
+      const seen = await stamp()
+      await save('admin', seen, 'second')
+      expect(await s.refusal(save('owner', seen, 'third'))).toBe('WASTE_CHANGED')
+      const cancel = s.call('owner', 'fn_cancel_waste_pickup', { p_id: id, p_seen: seen, p_reason: 'x' })
+      expect(await s.refusal(cancel)).toBe('WASTE_CHANGED')
+      expect(await s.one('select note from waste_pickups where id = $1', [id])).toBe('second')
+    }),
+  )
+
+  it(
+    'an assessment sent again is not approved by who read the one before',
+    scene(async (s) => {
+      const id = (await s.as('admin', "insert into risk_assessments (title) values ('Test') returning id")).rows[0].id
+      await s.as('admin', "insert into risk_assessment_rows (assessment_id, hazard) values ($1, 'Hazard')", [id])
+      const sentAt = async (at: string) => {
+        await s.at(at)
+        await s.call('admin', 'fn_submit_risk_assessment', { p_id: id })
+        return s.one('select submitted_at::text from risk_assessments where id = $1', [id])
+      }
+      const first = await sentAt('2026-12-26 10:00+03')
+      await s.as('admin', "update risk_assessment_rows set hazard = 'Other' where assessment_id = $1", [id])
+      await sentAt('2026-12-26 11:00+03')
+      const approve = s.call('owner', 'fn_approve_risk_assessment', { p_id: id, p_submitted_at: first })
+      expect(await s.refusal(approve)).toBe('RISK_CHANGED')
+    }),
+  )
+
+  it(
+    'what was handed over keeps the price of that day, and a permit its number',
+    scene(async (s) => {
+      const g = await shelf(s, 10)
+      const id = await raise(s, g, 4)
+      await approve(s, id)
+      const issue = await handOver(s, id)
+      await s.sql('update ppe_variants set unit_price = 99 where id = $1', [g.variant])
+      expect(await s.one('select unit_price::text from ppe_issue_lines where issue_id = $1', [issue])).toBe('25.00')
+
+      const permit = (await s.as('observer', NEW_PERMIT)).rows[0]
+      const changed = await s.as('observer', "update work_permits set permit_no = 'x', seq = 99 where id = $1 returning *", [
+        permit.id,
+      ])
+      expect(changed.rows[0].permit_no).toBe(permit.permit_no)
+    }),
+  )
+})
+
 describe('two people at the same moment', () => {
   /**
    * The first does something and has not finished; the second starts, and has to
@@ -240,5 +310,14 @@ describe('two people at the same moment', () => {
     )
     expect(refused).toBe('STOCK_NEGATIVE')
     expect(stock).toBe(4)
+  })
+
+  it('two permits get two numbers', async () => {
+    const { refused } = await atOnce(
+      laid(1)([]),
+      (s) => s.as('observer', NEW_PERMIT),
+      (s) => s.as('observer', NEW_PERMIT),
+    )
+    expect(refused).toBeNull()
   })
 })

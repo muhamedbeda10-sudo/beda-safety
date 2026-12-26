@@ -9,7 +9,9 @@ export default defineConfig({
   workers: 2,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['github']] : 'list',
-  use: { baseURL: ADDRESS, serviceWorkers: 'block', trace: 'retain-on-failure' },
+  use: { baseURL: ADDRESS, serviceWorkers: 'block',
+    // not the factory's: a day taken from the phone's own clock shows
+    timezoneId: 'America/New_York', trace: 'retain-on-failure' },
   webServer: {
     command: 'node tests/screens/server.ts',
     url: `${ADDRESS}/rest/v1/`,

@@ -46,6 +46,7 @@ export const PEOPLE = {
     'store.returns',
     'store.stock',
   ]),
+  storeViewer: person('Store viewer', ['store.view']),
   /** Reads the reports and nothing else. */
   reader: person('Reader', ['reports.view']),
   observer: person('Observer', ['observations.view', 'observations.edit', 'permits.view', 'permits.edit']),

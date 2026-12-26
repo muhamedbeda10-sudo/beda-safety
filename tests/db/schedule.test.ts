@@ -210,4 +210,37 @@ describe('after an inspection is deleted', () => {
       expect(await s.one('select next_due_date from equipment where id = $1', [u.id])).toBe('2026-12-26')
     }),
   )
+
+  it(
+    'the chosen weekday, days of the month and days off hold here too',
+    scene(async (s) => {
+      await s.at('2027-01-20 10:00+03')
+      await restOn(s, FRIDAY)
+      // the inspection before the deleted one was on Saturday 26 December
+      const cases: [Record<string, unknown>, string][] = [
+        [{ frequency: 'weekly', schedule_weekday: SUNDAY }, '2026-12-27'],
+        [{ frequency: 'biweekly', schedule_weekday: SUNDAY }, '2027-01-03'],
+        // the 15th of January is a Friday
+        [{ frequency: 'monthly', schedule_monthdays: '{15}' }, '2027-01-16'],
+      ]
+      for (const [schedule, expected] of cases) {
+        const u = await unit(s, schedule)
+        await inspected(s, u.id, '2026-12-26 09:00+03')
+        const last = await inspected(s, u.id, '2027-01-20 09:00+03')
+        await s.call('corrector', 'fn_delete_inspection', { p_inspection_id: last })
+        expect(await s.one('select next_due_date from equipment where id = $1', [u.id])).toBe(expected)
+      }
+    }),
+  )
+
+  it(
+    'due today is the day in Riyadh',
+    scene(async (s) => {
+      await s.at('2026-12-26 22:30+00')
+      const u = await unit(s)
+      const only = await inspected(s, u.id, '2026-12-26 09:00+03')
+      await s.call('corrector', 'fn_delete_inspection', { p_inspection_id: only })
+      expect(await s.one('select next_due_date from equipment where id = $1', [u.id])).toBe('2026-12-27')
+    }),
+  )
 })

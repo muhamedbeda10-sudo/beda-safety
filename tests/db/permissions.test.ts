@@ -231,6 +231,7 @@ const ACTIONS: Record<string, Action> = {
     allowed: 'nobody',
   },
   'delete a request that waits': { sql: remove('ppe_requests', 'pending'), allowed: ['store.request'] },
+  'delete a request that was approved': { sql: remove('ppe_requests', 'approved'), allowed: ['store.request'] },
   'delete a request that was handed over': { sql: remove('ppe_requests', 'done'), allowed: 'nobody' },
   'change the lines of a request that waits': {
     sql: (m) => ['update ppe_request_lines set qty = 2 where request_id = $1', [m.pending]],
@@ -526,6 +527,24 @@ describe('each action works for whom it should, and for nobody else', () => {
 })
 
 describe('nothing stands outside the lists above', () => {
+  // A policy that opens something beside the actions above shows here. When one was meant to
+  // change: read the difference, then `npx vitest run permissions -u`.
+  it(
+    'the policies are the ones in policies.txt',
+    scene(async (s) => {
+      const rows = await s.sql(
+        `select schemaname || '.' || tablename as on, policyname, cmd, permissive, roles::text as roles,
+                regexp_replace(coalesce(qual, '-'), '\\s+', ' ', 'g') as sees,
+                regexp_replace(coalesce(with_check, '-'), '\\s+', ' ', 'g') as writes
+         from pg_policies order by schemaname, tablename, policyname`,
+      )
+      const text = rows.map(
+        (r) => `${r.on} ${r.cmd} ${r.policyname} ${r.permissive} ${r.roles}\n  using: ${r.sees}\n  check: ${r.writes}`,
+      )
+      await expect(text.join('\n') + '\n').toMatchFileSnapshot('policies.txt')
+    }),
+  )
+
   it(
     'every table and view is in SEEN_BY, so a new one is not forgotten',
     scene(async (s) => {
@@ -657,6 +676,31 @@ describe('owner, administrators and the others', () => {
   )
 
   it(
+    'nor puts a name on it, nor on the owner’s',
+    scene(async (s) => {
+      const add = (who: Who, whom: Who) =>
+        s.as(who, "insert into profile_members (profile_id, name) values ($1, 'New Name')", [PEOPLE[whom].id])
+      expect(await s.refusal(add('admin', 'otherAdmin'))).toMatch(/row-level security/)
+      expect(await s.refusal(add('admin', 'owner'))).toMatch(/row-level security/)
+      expect(await s.refusal(add('owner', 'admin'))).toBeNull()
+    }),
+  )
+
+  it(
+    'a password on a shared login has six letters at least, and opens nothing once the login is stopped',
+    scene(async (s) => {
+      const id = await s.one('select id from profile_members where profile_id = $1 limit 1', [PEOPLE.shared.id])
+      const set = (word: string) => s.call('admin', 'fn_set_member_password', { p_member_id: id, p_password: word })
+      expect(await s.refusal(set('12345'))).toBe('WEAK_PASSWORD')
+      await set('123456')
+      const whose = () => s.sql("select * from fn_resolve_member_login($1, '123456')", [PEOPLE.shared.email])
+      expect(await whose()).toHaveLength(1)
+      await s.sql('update profiles set is_active = false where id = $1', [PEOPLE.shared.id])
+      expect(await whose()).toHaveLength(0)
+    }),
+  )
+
+  it(
     'a stopped person does nothing any more, whatever was ticked for them',
     scene(async (s) => {
       const u = await unit(s)
@@ -690,6 +734,25 @@ describe('owner, administrators and the others', () => {
 })
 
 describe('nobody approves the risk assessment they wrote', () => {
+  it(
+    'nor who sent it, and none is born approved',
+    scene(async (s) => {
+      const a = (
+        await s.as(
+          'admin',
+          "insert into risk_assessments (title, approved_at, approved_by, submitted_at) values ('Test', now(), $1, now()) returning *",
+          [PEOPLE.owner.id],
+        )
+      ).rows[0]
+      expect([a.approved_at, a.approved_by, a.submitted_at]).toEqual([null, null, null])
+      await s.as('admin', "insert into risk_assessment_rows (assessment_id, hazard) values ($1, 'Hazard')", [a.id])
+      await s.call('owner', 'fn_submit_risk_assessment', { p_id: a.id })
+      const sentAt = await s.one('select submitted_at::text from risk_assessments where id = $1', [a.id])
+      const approve = s.call('owner', 'fn_approve_risk_assessment', { p_id: a.id, p_submitted_at: sentAt })
+      expect(await s.refusal(approve)).toBe('RISK_OWN')
+    }),
+  )
+
   it(
     'not the owner either, and a change after the approval takes it back to writing',
     scene(async (s) => {
