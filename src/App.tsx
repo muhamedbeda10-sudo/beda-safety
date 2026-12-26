@@ -28,6 +28,7 @@ import { PickupListPage } from './pages/waste/PickupListPage'
 import { PickupFormPage } from './pages/waste/PickupFormPage'
 import { WasteMonthlyPage } from './pages/waste/WasteMonthlyPage'
 import { WasteCompaniesPage } from './pages/waste/WasteCompaniesPage'
+import { WastePapersPage } from './pages/waste/WastePapersPage'
 import { PermitListPage } from './pages/permits/PermitListPage'
 import { PermitFormPage } from './pages/permits/PermitFormPage'
 import { StoreShell } from './pages/ppe/StoreShell'
@@ -258,6 +259,16 @@ export default function App() {
                       <RequirePermission any={['waste.view']}>
                         <WasteShell>
                           <WasteCompaniesPage />
+                        </WasteShell>
+                      </RequirePermission>
+                    }
+                  />
+                  <Route
+                    path="/waste/papers"
+                    element={
+                      <RequirePermission any={['waste.docs']}>
+                        <WasteShell>
+                          <WastePapersPage />
                         </WasteShell>
                       </RequirePermission>
                     }
