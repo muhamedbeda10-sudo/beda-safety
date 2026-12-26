@@ -77,6 +77,22 @@ test('a shared login: the name, the note, the photo and a thing that is missing 
   ])
 })
 
+test('a shared login, a unit with one answer: the name and the photo arrive', async ({ page, rows }) => {
+  const u = await rows((s) => unit(s))
+  await signIn(page, 'shared', SHARED_NAMES[1])
+  await openAsScanned(page, u.id)
+  await page.getByRole('button', { name: t.inspection.ok, exact: true }).click()
+  await page.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PICTURE })
+  await expect(page.getByRole('button', { name: t.inspection.removePhoto })).toBeVisible()
+  await page.getByRole('button', { name: t.inspection.submit }).click()
+  await expect(page.getByText(t.inspection.resultPass)).toBeVisible()
+  expect(
+    await rows((s) =>
+      s.one('select inspector_name as who, photo_url as photo from inspections where equipment_id = $1', [u.id]),
+    ),
+  ).toEqual({ who: SHARED_NAMES[1], photo: expect.stringMatching(/\/inspection-photos\/.+\.jpg$/) })
+})
+
 test('a wire is not rejected without a reason', async ({ page, rows }) => {
   const u = await rows((s) => unit(s, { category: 'wire' }))
   await signIn(page, 'inspector')

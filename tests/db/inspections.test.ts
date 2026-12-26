@@ -188,6 +188,16 @@ describe('which unit, and who signed', () => {
   )
 
   it(
+    'what expired yesterday in Riyadh has expired, also just after midnight there',
+    scene(async (s) => {
+      await s.at('2026-12-26 00:30+03')
+      const u = await unit(s, {}, [{ kind: 'date' }])
+      await submit(s, u, [{ value: '2026-12-25' }])
+      expect(await s.one('select overall_result from inspections where equipment_id = $1', [u.id])).toBe('fail')
+    }),
+  )
+
+  it(
     'the photos are kept, of the unit and of an item',
     scene(async (s) => {
       const u = await unit(s, {}, [{}])
@@ -210,6 +220,8 @@ describe('which unit, and who signed', () => {
         submit(s, u, null, { p_result: 'ok', ...(name && { p_inspector_name: name }) }, 'shared')
       expect(await s.refusal(as())).toBe('INSPECTOR_REQUIRED')
       expect(await s.refusal(as('Somebody Else'))).toBe('INSPECTOR_REQUIRED')
+      await s.sql("insert into profile_members (profile_id, name) values ($1, 'On Another')", [PEOPLE.inspector.id])
+      expect(await s.refusal(as('On Another'))).toBe('INSPECTOR_REQUIRED')
       await s.sql('update profile_members set is_active = false where name = $1', [SHARED_NAMES[1]])
       expect(await s.refusal(as(SHARED_NAMES[1]))).toBe('INSPECTOR_REQUIRED')
       await as(SHARED_NAMES[0])

@@ -527,6 +527,19 @@ describe('each action works for whom it should, and for nobody else', () => {
 })
 
 describe('nothing stands outside the lists above', () => {
+  // a public store is read past every policy
+  it(
+    'only the photos of inspections open to who has the link',
+    scene(async (s) => {
+      expect(await s.sql('select id, public from storage.buckets order by id')).toEqual([
+        { id: 'inspection-photos', public: true },
+        { id: 'observation-photos', public: false },
+        { id: 'waste-forms', public: false },
+        { id: 'waste-papers', public: false },
+      ])
+    }),
+  )
+
   // A policy that opens something beside the actions above shows here. When one was meant to
   // change: read the difference, then `npx vitest run permissions -u`.
   it(
@@ -714,9 +727,24 @@ describe('owner, administrators and the others', () => {
     'a new sign-in starts with nothing',
     scene(async (s) => {
       const id = randomUUID()
-      await s.sql("insert into auth.users (id, email) values ($1, 'new@example.com')", [id])
+      await s.sql(
+        `insert into auth.users (id, email, raw_user_meta_data)
+         values ($1, 'new@example.com', '{"name": "New", "role": "admin"}')`,
+        [id],
+      )
       expect(await s.one('select role from profiles where id = $1', [id])).toBe('user')
       expect(await s.one('select count(*) from profile_permissions where profile_id = $1', [id])).toBe(0)
+    }),
+  )
+
+  it(
+    'managing users is not something to tick for somebody who is no administrator',
+    scene(async (s) => {
+      const tick = s.sql("insert into profile_permissions (profile_id, permission) values ($1, 'users.manage')", [
+        PEOPLE.nobody.id,
+      ])
+      await s.refusal(tick)
+      expect((await s.as('nobody', "select fn_can('users.manage') as may")).rows[0].may).toBe(false)
     }),
   )
 

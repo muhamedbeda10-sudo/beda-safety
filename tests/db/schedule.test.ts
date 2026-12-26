@@ -182,6 +182,8 @@ describe('after an inspection is deleted', () => {
       const u = await unit(s, { frequency: 'every_n_days', interval_days: 14, next_due_date: '2027-01-08' })
       // 01:30 on the 11th in Riyadh
       await inspected(s, u.id, '2026-12-10 22:30+00')
+      // the latest one left counts, not the first ever
+      await inspected(s, u.id, '2026-11-27 09:00+03')
       const last = await inspected(s, u.id, '2026-12-25 09:00+03')
       await s.call('corrector', 'fn_delete_inspection', { p_inspection_id: last })
       expect(await s.one('select next_due_date from equipment where id = $1', [u.id])).toBe('2026-12-25')

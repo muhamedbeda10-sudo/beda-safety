@@ -32,4 +32,16 @@ test('the first date of a new unit is counted from the day in Riyadh', async ({ 
     page.getByRole('dialog').getByLabel(t.equipment.showOnWeekday).selectOption('0'),
   )
   expect(await due(weekly)).toBe('2026-12-27')
+
+  const [biweekly, monthly] = [randomUUID(), randomUUID()]
+  await add(page, biweekly, 'biweekly', () =>
+    page.getByRole('dialog').getByLabel(t.equipment.showOnWeekday).selectOption('1'),
+  )
+  expect(await due(biweekly)).toBe('2026-12-28')
+  await add(page, monthly, 'monthly', async () => {
+    const day = (n: string) => page.getByRole('dialog').getByRole('button', { name: n, exact: true })
+    await day('25').click() // today's is chosen already
+    await day('28').click()
+  })
+  expect(await due(monthly)).toBe('2026-12-28')
 })
