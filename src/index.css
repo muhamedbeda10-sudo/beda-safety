@@ -75,7 +75,8 @@
  * shapes, sizes and shadows stay Hadi's. This is their one place. Words, lines
  * and states read on every ground (4.5 to 1, 3 to 1 for lines): four of the
  * older shades were a little too pale for that and are darker by a touch
- * (muted, edge, warning, danger).
+ * (muted, edge, warning, danger). On the dark theme the main button is a light
+ * blue with dark letters, for the same reason.
  */
 .hd-root {
   --hd-bg: #f8fafc;
@@ -100,13 +101,13 @@
 
   /* green passed, amber to look at, red failed or late, blue a note */
   --hd-success: #047857;
-  --hd-success-tint: #ecfdf5;
+  --hd-success-tint: #d1fae5;
   --hd-success-fill: #059669;
   --hd-warning: #a94c08;
-  --hd-warning-tint: #fffbeb;
+  --hd-warning-tint: #fef3c7;
   --hd-warning-fill: #d97706;
   --hd-danger: #cc1f1f;
-  --hd-danger-tint: #fef2f2;
+  --hd-danger-tint: #fee2e2;
   --hd-danger-fill: #dc2626;
   --hd-info: #0c4a6e;
   --hd-info-tint: #f0f9ff;
