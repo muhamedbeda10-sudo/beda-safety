@@ -1,0 +1,46 @@
+# The tests of the app, on every pull request (docs/tests.md).
+# They build their own database here and throw it away. No secret and no address of the
+# factory is given to them, and none may be added: the repository is public.
+name: Tests
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules and permissions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services: &database
+      database:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ['127.0.0.1:55432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  screens:
+    name: Screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: *database
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:screens -- --trace off
