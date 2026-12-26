@@ -44,7 +44,7 @@ npm run test:screens   # the pages in a browser, about a minute; the first time 
 - **The database of the factory itself.** `tests/db/sql/base.sql` and `holidays.sql` are the tables and functions from before the first migration, written down on 2026-12-24 from what stood there. Whether the factory's database is still what the files say is not looked at. `fn_update_my_name` was known to differ then.
 - A real phone's camera, the label printer, printed pages, and the Excel files.
 - The figures of the daily report, the store report and the monthly waste forms.
-- From the page: observations, permits, risk, waste, returns, raising a store request, the catalogue, employees, holidays and users are opened, not filled in. Their rules are tried in the database. Of the form of a unit only the first date of a new one is held.
+- From the page: observations, permits, risk, waste, returns, raising a store request, the catalogue, employees, holidays and users are opened, not filled in. Their rules are tried in the database. Of the form of a unit only the first date of a new one, and the page that opens after it, are held.
 - **The date of a unit that is edited.** Saving the form of a weekly, two-weekly or monthly unit counts its date again from today, whatever was changed in it, and does not step over holidays. Whether that is wanted is an open question, so no test holds it.
 - A login of one person can sign an inspection with another name, past the page. The page never does.
 - **An inspection whose answer never came back** and is sent again is saved twice: the database has nothing to know the second by. The button holds a double press, and that is tested.
