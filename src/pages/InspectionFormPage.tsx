@@ -88,7 +88,7 @@ export function InspectionFormPage() {
   const who = memberName ?? ''
   const pendingKey = `${equipmentId}.${profile?.id ?? ''}.${who}`
   // a save whose answer never came back: the form opens as it was sent
-  const [kept] = useState(() => (viaScan && !outcome ? readPending(pendingKey) : null))
+  const [kept] = useState(() => (viaScan && !outcome ? readPending(pendingKey, todayRiyadh()) : null))
   /** The same id with every press, so that pressing again records nothing twice. */
   const [requestId, setRequestId] = useState(() => kept?.requestId ?? crypto.randomUUID())
   /** When it was sent, while nobody knows whether it was recorded: nothing changes until then. */
@@ -233,15 +233,20 @@ export function InspectionFormPage() {
       }
       return
     }
-    forgetPending(pendingKey)
 
+    // it is recorded; what is read back for the result may not hold it up
+    const enough = new AbortController()
+    const readTimer = setTimeout(() => enough.abort(), 8_000)
     const [{ data: updated }, { data: saved }] = await Promise.all([
-      supabase.from('equipment').select('next_due_date, out_of_service_at').eq('id', data.equipment.id).maybeSingle(),
+      supabase.from('equipment').select('next_due_date, out_of_service_at').eq('id', data.equipment.id).abortSignal(enough.signal).maybeSingle(),
       // the server has the last word on pass / fail once readings are judged
       newId
-        ? supabase.from('inspections').select('overall_result').eq('id', newId).maybeSingle()
+        ? supabase.from('inspections').select('overall_result').eq('id', newId).abortSignal(enough.signal).maybeSingle()
         : Promise.resolve({ data: null }),
     ])
+
+    clearTimeout(readTimer)
+    forgetPending(pendingKey)
 
     await queryClient.invalidateQueries({ queryKey: ['dashboard-counts'] })
     await queryClient.invalidateQueries({ queryKey: ['equipment-list'] })
@@ -384,8 +389,11 @@ export function InspectionFormPage() {
 
   const { equipment, checklist } = data
 
+  // in doubt it can always be sent: the list may have changed since, and only the
+  // server's answer frees the form
   const submitDisabled =
-    submitting || uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)
+    submitting ||
+    (!unsure && (uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)))
   /** What is left to do, said beside the button. */
   const left = unsure
     ? t.inspection.notConfirmed
@@ -549,7 +557,7 @@ export function InspectionFormPage() {
                 {t.inspection.removePhoto}
               </button>
             </div>
-          ) : (
+          ) : unsure ? null : (
             <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm font-bold text-accent">
               <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-6 w-6">
                 <path

@@ -1,9 +1,10 @@
 import type { AnswerResult } from './domain'
+import { riyadhDateOf } from './format'
 
 /**
- * An inspection that was sent while its answer never came back. It is kept for
- * this tab until the server says whether it was recorded, so that opening the
- * unit again shows the same form with the same id, and not an empty one that
+ * An inspection that was sent while its answer never came back. It is kept on
+ * this device until the server says whether it was recorded, so that opening the
+ * unit again, in another tab or after closing the app, shows the same form with the same id, and not an empty one that
  * would be recorded a second time.
  */
 export interface PendingInspection {
@@ -20,14 +21,15 @@ export interface PendingInspection {
 }
 
 const PREFIX = 'linkmisr.inspection.'
-/** After this a unit is looked at again, not sent again. */
-const KEPT_FOR = 12 * 60 * 60 * 1000
 
-export function readPending(key: string, now = Date.now()): PendingInspection | null {
+/** The one kept for this person and unit, if it was sent today: another day is another round. */
+export function readPending(key: string, today: string): PendingInspection | null {
   try {
-    const kept = JSON.parse(sessionStorage.getItem(PREFIX + key) ?? 'null') as PendingInspection | null
+    const kept = JSON.parse(localStorage.getItem(PREFIX + key) ?? 'null') as PendingInspection | null
     if (!kept?.requestId || !kept.form) return null
-    return now - Date.parse(kept.sentAt) < KEPT_FOR ? kept : null
+    if (riyadhDateOf(kept.sentAt) === today) return kept
+    localStorage.removeItem(PREFIX + key)
+    return null
   } catch {
     return null
   }
@@ -35,7 +37,7 @@ export function readPending(key: string, now = Date.now()): PendingInspection | 
 
 export function keepPending(key: string, pending: PendingInspection) {
   try {
-    sessionStorage.setItem(PREFIX + key, JSON.stringify(pending))
+    localStorage.setItem(PREFIX + key, JSON.stringify(pending))
   } catch {
     /* no room or no storage: the open form still holds the id */
   }
@@ -43,7 +45,7 @@ export function keepPending(key: string, pending: PendingInspection) {
 
 export function forgetPending(key: string) {
   try {
-    sessionStorage.removeItem(PREFIX + key)
+    localStorage.removeItem(PREFIX + key)
   } catch {
     /* nothing was kept */
   }

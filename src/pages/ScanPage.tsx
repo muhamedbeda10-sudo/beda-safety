@@ -62,6 +62,7 @@ export function ScanPage() {
   // read by the camera, which is not started again for it
   const lastId = useRef(last)
   lastId.current = last
+  const lastSeen = useRef(0)
   const today = todayRiyadh()
   const left = useQuery({
     queryKey: ['place-left', place?.location, place?.area, today],
@@ -127,8 +128,11 @@ export function ScanPage() {
       }
       void resolveEquipment(result.getText()).then((id) => {
         if (cancelled) return
-        if (id && id === lastId.current) {
-          // the phone still looks at the unit that was just saved
+        const seen = lastSeen.current
+        if (id && id === lastId.current) lastSeen.current = Date.now()
+        if (id && id === lastId.current && (!seen || Date.now() - seen < 4000)) {
+          // the phone still looks at the unit that was just saved; pointed away and
+          // back at it, it opens, for a check after a repair
           setError(null)
           setAgain(true)
           setTimeout(() => {

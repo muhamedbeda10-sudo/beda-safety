@@ -1278,6 +1278,7 @@ export const t = {
     generic: 'Unexpected error — please try again',
     forbidden: 'You do not have permission for this action',
     network: 'Could not reach the server',
+    signedOut: 'Your sign-in ran out. Sign out, then sign in again',
     invalidEmail: 'Invalid email address',
     weakPassword: 'Password too short — at least 6 characters',
     emailExists: 'This email is already in use',
@@ -1293,7 +1294,7 @@ const dbErrorByCode: Record<string, string> = {
   FORBIDDEN: t.errors.forbidden,
   NOT_FOUND: 'Record not found',
   EQUIPMENT_NOT_FOUND: 'Equipment not found or inactive',
-  INVALID_RESULT: 'Invalid result value',
+  INVALID_RESULT: 'An item has no answer yet. Answer it, then save',
   NO_ANSWERS: 'Answer the checklist items first',
   REASON_REQUIRED: 'A rejected wire needs a rejection reason',
   INVALID_READING: 'A reading is not valid — type a number or pick a date',
@@ -1330,6 +1331,7 @@ export function dbErrorMessage(err: unknown): string {
       return 'This equipment code is already in use — possibly by a deactivated item shown in the equipment list.'
     return 'This value is already in use'
   }
+  if (/jwt expired/i.test(msg)) return t.errors.signedOut
   const idx = msg.indexOf(': ')
   if (idx > 0 && /^[A-Z_]+$/.test(msg.slice(0, idx))) {
     return dbErrorByCode[msg.slice(0, idx)] ?? t.errors.generic
