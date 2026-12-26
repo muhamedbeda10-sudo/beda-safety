@@ -1,9 +1,10 @@
 # Hadi in Linkmisr Safety
 
-The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. The application uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Last piece: the last row of Batches.
+The application uses `hadi-ui` 0.18.0 (`vendor/`), today the look only: `adopt.css` and `fonts.css`, with the application's own colours over it in `src/index.css`. It moves to Hadi's components in eight releases, in the order under "The move to Hadi's components". The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. Way: existing. Last piece: the last row of Batches.
 Faults looked at: H004.
-Newest seen: 0.17.6. Its repair is in `DataTable`, which this application does not use; `/report` and `/store/report` print whole. It comes with the next update.
-How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
+Newest seen: 0.18.0. A version of 31 December repairs `StepBar` and `DateRows` (`DateDot` after a `DateSpan`): neither is used before it is in.
+Asks: `docs/asks.md`.
+How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`.
 
 ## How a change is merged
 
@@ -35,6 +36,19 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, the rec
 | 2026-12-24 | `hadi-ui` 0.17.3 in place of 0.5.2, the look stays as it was. The check of the gates stays on 0.17.1 until its one renewal at the end | | Hadi 0.17.3 went out; the owner said the check is renewed once, at the end |
 | 2026-12-24 | Handing over a store request asks first. Cancel in the box for the reason stops the rejecting or cancelling. The second press on what closes a window does nothing | Leaving them, or the store requests alone | Chosen by the owner: «صلّح التلاتة» |
 | 2026-12-26 | `hadi-gate` is taken out: the check, its settings and its workflow. The tests, the build and the independent review stay. It says yes to no other open pull request | Keeping it, or renewing it at the end as decided on 2026-12-24 | Said by the owner: «شيل الفحص من الاتنين» |
+| 2026-12-26 | Everything of Hadi but its colours: the application keeps its own logo and the colours it had before Hadi (`5e46b9a`). Four of them, the quiet text, the edge of a field, the warning and the danger, are a touch darker so that they can be read | Hadi's ground, text, lines, states and dark theme, which came in with the look of 2026-12-23 | Said by the owner; the plan answered «موافق على الكل» |
+| 2026-12-26 | No assistant in this application | Hadi's `Assistant` | Said by the owner: «السيفتي ما فيهوش اي اي» |
+| 2026-12-26 | Edit and Delete of an inspection are shown only to whoever has `inspections.edit`. No permission changes: the database already refused the others | Showing them on `equipment.manage`, where they end in a refusal | The same yes |
+| 2026-12-26 | An id goes with each saved inspection, so that a dropped connection makes no second one. The migration only adds | Leaving it to the person to look | The same yes |
+| 2026-12-26 | What cannot be tried here (a phone's camera, the label printer, sign-in, users) goes out with the move; the reading of the camera and sign-in itself are not touched, and the owner tries one scan and one label after | Waiting for a trial at the factory before each release | The same yes |
+
+## The move to Hadi's components
+
+1. The colours and the library 0.18.0. 2. The inspection on the phone. 3. The side menu, the home page, the look of the sign-in page. 4. Equipment, the BOS sheet, the daily report, the labels. 5. Observations and permits. 6. Risk. 7. The store. 8. Waste, users, settings, holidays, updates.
+
+Each release has its own trial, its own reader and its own version to go back to. The automatic tests of the application are in before the first one, and each one passes them. The official printed forms, the old addresses and the printed labels stay as they are.
+
+Not taken from Hadi, and why: `Assistant` (the owner); `ActionRing` (it hides actions that are pressed all day); `StepBar` (faulty until the version of 31 December); `FlowChart` and `LinkMap` (nothing here is a chain of orders); `Facing` (no two sides to compare); `OwnDashboard` (one home page serves each role); `Wall` (no screen on a wall).
 
 ## Batches
 
@@ -56,3 +70,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, the rec
 | L016 | `hadi-gate` taken out: `.github/hadi-gate.mjs`, `.github/hadi-gate.json`, `.github/workflows/hadi-gate.yml`. No code of the application and no migration | `5503f16` |
 | L012 | A deleted inspection leaves a line in the audit log: who deleted it and when, with the inspection's own row, without its answers. No screen shows the log. No code of the application. One migration, `20261228_inspection_delete_log.sql`, put on the factory's database after the owner's word and just before the merge; it changes no existing row and no permission, and the way back is written in it | `c38199d` |
 | L013 | The papers of the waste companies: files in a closed place, a newer file beside the older, a warning before the end. One migration, `20261229_waste_papers.sql`, put on the factory's database after the owner's word and just before the merge. It only adds and gives nobody a permission; the way back is written in it | `af66ff2` |
+| L017 | The application's own colours, light and dark, in place of Hadi's, and `hadi-ui` from 0.17.5 to 0.18.0. No page changes: on a phone the buttons that choose the language of a risk assessment and Open or Closed of an observation are 36 high in place of 24, from the library. No migration | `94bfe00` |
