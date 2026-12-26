@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { formatDateOnly, formatDateTime, todayRiyadh } from '../../lib/format'
+import { useLeaveGuard } from '../../lib/useLeaveGuard'
 import { fetchCompanies } from '../../lib/waste'
 import {
   MAX_PAPER_BYTES,
@@ -52,7 +53,13 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
     note: paper?.note ?? '',
     is_active: paper?.is_active ?? true,
   })
-  const [file, setFile] = useState<{ id: string; file: File; path: string | null } | null>(null)
+  const [file, setFile] = useState<{
+    id: string
+    file: File
+    path: string | null
+    /** the end as it stood before this file was chosen */
+    before: Pick<typeof form, 'expires_on' | 'noEnd'>
+  } | null>(null)
   const [saving, setSaving] = useState(false)
   const [touched, setTouched] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -60,8 +67,10 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
     setTouched(true)
     setForm((f) => ({ ...f, ...part }))
   }
-  function close() {
+  const release = useLeaveGuard(touched, t.waste.leave)
+  async function close() {
     if (saving || (touched && !window.confirm(t.waste.leave))) return
+    await release()
     onClose()
   }
 
@@ -72,11 +81,21 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
     if (f.size === 0) return setError(t.papers.emptyFile)
     if (f.size > MAX_PAPER_BYTES) return setError(t.papers.tooBig)
     setTouched(true)
-    setFile({ id: crypto.randomUUID(), file: f, path: null })
-    // the day of the older file is not the day of this one
-    if (paper?.versions.length && !file && !form.noEnd && form.expires_on === (paper.expires_on ?? '')) {
-      set({ expires_on: '', noEnd: false })
-    }
+    setFile({
+      id: crypto.randomUUID(),
+      file: f,
+      path: null,
+      before: file?.before ?? { expires_on: form.expires_on, noEnd: form.noEnd },
+    })
+    // the end of the older file is not the end of this one
+    const asStored = form.expires_on === (paper?.expires_on ?? '') && form.noEnd === !paper?.expires_on
+    if (paper?.versions.length && !file && asStored) set({ expires_on: '', noEnd: false })
+  }
+
+  function removeFile() {
+    // the end written for this file must not land on the older one
+    if (file && paper?.versions.length) set(file.before)
+    setFile(null)
   }
 
   async function onSubmit(e: FormEvent) {
@@ -114,6 +133,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
       if (err) throw err
       void qc.invalidateQueries({ queryKey: ['needs-a-look'] })
       await qc.invalidateQueries({ queryKey: ['waste', 'papers'] })
+      await release()
       onClose()
     } catch (err) {
       setError(dbErrorMessage(err))
@@ -147,7 +167,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
   )
 
   return (
-    <Modal title={paper ? t.papers.edit : t.papers.add} onClose={close}>
+    <Modal title={paper ? t.papers.edit : t.papers.add} onClose={() => void close()}>
       <form onSubmit={onSubmit} noValidate>
         <fieldset disabled={saving} className="space-y-4">
           {companies.error && (
@@ -179,7 +199,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
                   <bdi className="min-w-0 break-all text-sm text-body">{file.file.name}</bdi>
                   {/* once sent it may be on the paper already, even when no answer came */}
                   {!file.path && (
-                    <button type="button" className={btnQuiet} onClick={() => setFile(null)}>
+                    <button type="button" className={btnQuiet} onClick={removeFile}>
                       {t.papers.removeFile}
                     </button>
                   )}
@@ -220,7 +240,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
             <button type="submit" className={btnPrimary}>
               {saving ? t.common.saving : t.common.save}
             </button>
-            <button type="button" className={btnSecondary} onClick={close}>
+            <button type="button" className={btnSecondary} onClick={() => void close()}>
               {t.common.cancel}
             </button>
           </div>
