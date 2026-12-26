@@ -252,7 +252,8 @@ export function EquipmentListPage() {
       {showAdd && (
         <EquipmentFormModal
           onClose={() => setShowAdd(false)}
-          onSaved={(id) => navigate(`/equipment/${id}/label`)}
+          // the label is only for who may print it; the others see the unit they saved
+          onSaved={(id) => navigate(canPrint ? `/equipment/${id}/label` : `/equipment/${id}`)}
         />
       )}
     </div>
