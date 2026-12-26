@@ -1,24 +1,20 @@
 # Hadi in Linkmisr Safety
 
-Hadi 0.17.1 for the check of the gates. The application itself uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last file in `docs/line/`.
+The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. The application uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Last piece: the last row of Batches.
 Faults looked at: H004.
 Newest seen: 0.17.6. Its repair is in `DataTable`, which this application does not use; `/report` and `/store/report` print whole. It comes with the next update.
-How it is tried and released: `docs/release.md`. The line: `docs/line/`, written by `hadi-gate` when the first piece is opened. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
+How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
 
 - A merge into `main` goes straight to the factory.
-- Every change to the code is a piece, opened before the code is written: `node .github/hadi-gate.mjs new "<name>" --way short` (or `page`, `repair`, `existing`), then each step when it happens. Papers alone (`docs/`, `.md`) need no piece.
-- A piece that is not `short` also needs `docs/asks.md` and the papers its stations name. The first such piece writes them.
-- Merge with `node .github/hadi-gate.mjs merge <number>` and in no other way, from the change after the one that put the check in. No rule of the repository locks the merge button (2026-12-24). Pressed by hand it still merges, and the run on `main` turns red afterwards.
-- The check runs on GitHub Actions, set with `--public`: on `pull_request`, since GitHub blocks `pull_request_target` in public repositories by default. A change could rewrite its own judge that way, so any change under `.github/` is looked at by a person.
-- When the repository is made private: `init --public no` puts back `pull_request_target`, so that a change is judged by the copy on `main` again. That is a change to the check and needs the owner's comment. GitHub Actions has to be able to run on the account first: while it does not, no result is written, and `merge` refuses whole changes too.
+- Before it: `npm run typecheck` and `npm run build` pass, the change was tried on the local version as every role it concerns, on phone and desk size, and someone who did not build it reviewed it. What is looked at and what stops a release: `docs/release.md`.
+- The check `Vercel` ended well on the very version that is merged: it is the build with the types, and it runs on every push. Nothing holds the merge button when it did not, so it is looked at each time.
+- Deleting data, permissions, a new cost, a changed rule or calculation, a step with no way back and the plan of large work wait for the owner's own word on that very change, and so does what cannot be tried here, listed at the top of `docs/release.md`. No program asks for it any more, so whoever merges looks for it and writes in the pull request where it was said.
+- A change to the database is put on the factory's database after that word and just before the merge, and works with the version that runs before it.
 - Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
-- A run that was cancelled holds `merge` back only until a newer run of the same name has ended well.
-- To go back: a branch from `main`, `node .github/hadi-gate.mjs back <version>`, commit, `check`, merge. The code goes back, the papers stay. When people are held up and the build did not run: `merge <number> --unchecked "<what is broken>"`. A build that failed still holds it, a fault of the host too.
-- `merge` asks that the check `Vercel` ended well on the very version: it is the build, `npm run build` with the types, and it runs on every push, papers too.
-- The checks of the application are `npm run typecheck` and `npm run build`. `hadi-gate` does not run them: it reads the record only.
-- To renew the check: `init` again from a newer Hadi, by the short way, with a `decide permission` that names `hadi-gate`.
+- Every change adds its row to Batches, with the version to go back to.
+- To go back: the host's own way back to the version before, then a pull request that reverts the change, so that `main` says what runs. After its own way back the host stops releasing new merges by itself: promote the reverted version by hand once it is built, and see that the next merge goes out.
 
 ## Decisions
 
@@ -36,8 +32,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | 2026-12-24 | No backup of the database for now | A free nightly copy | Said by the owner: «من غير نسخ دلوقتي» |
 | 2026-12-24 | `hadi-ui` 0.17.3 in place of 0.5.2, the look stays as it was. The check of the gates stays on 0.17.1 until its one renewal at the end | | Hadi 0.17.3 went out; the owner said the check is renewed once, at the end |
 | 2026-12-24 | Handing over a store request asks first. Cancel in the box for the reason stops the rejecting or cancelling. The second press on what closes a window does nothing | Leaving them, or the store requests alone | Chosen by the owner: «صلّح التلاتة» |
-| 2026-12-24 | assumed: no `--go-on` | | Releasing by itself is about the merge; the plan of large work still waits for the owner |
-| 2026-12-24 | assumed: no `--stop` in Claude Code | | The request was the check before a merge only |
+| 2026-12-26 | `hadi-gate` is taken out: the check, its settings and its workflow. The tests, the build and the independent review stay. It says yes to no other open pull request | Keeping it, or renewing it at the end as decided on 2026-12-24 | Said by the owner: «شيل الفحص من الاتنين» |
 
 ## Batches
 
@@ -52,3 +47,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, written
 | L007 | The library `hadi-ui` from 0.17.3 to 0.17.5. `adopt.css` and `fonts.css` are the same files in both, so the built application is the same byte for byte. No code of the application and no migration | `d7fd8fe` |
 | L009 | The home page starts with what waits for the person, then the week's rounds for each factory. No migration | `d72f584` |
 | L014 | The second press of a double one (`src/lib/secondPress.ts`), the question before a store request is handed over, Cancel in the box for the reason. No migration | `829006c` |
+| L016 | `hadi-gate` taken out: `.github/hadi-gate.mjs`, `.github/hadi-gate.json`, `.github/workflows/hadi-gate.yml`. No code of the application and no migration | `5503f16` |
