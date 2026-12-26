@@ -3,13 +3,13 @@
 The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. The application uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Last piece: the last row of Batches.
 Faults looked at: H004.
 Newest seen: 0.17.6. Its repair is in `DataTable`, which this application does not use; `/report` and `/store/report` print whole. It comes with the next update.
-How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
+How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/asks.md`. The tests: `docs/tests.md`.
 
 ## How a change is merged
 
 - A merge into `main` goes straight to the factory.
-- Before it: `npm run typecheck` and `npm run build` pass, the change was tried on the local version as every role it concerns, on phone and desk size, and someone who did not build it reviewed it. What is looked at and what stops a release: `docs/release.md`.
-- The check `Vercel` ended well on the very version that is merged: it is the build with the types, and it runs on every push. Nothing holds the merge button when it did not, so it is looked at each time.
+- Before it: `npm run typecheck`, `npm run build` and the tests pass, the change was tried on the local version as every role it concerns, on phone and desk size, and someone who did not build it reviewed it. What is looked at and what stops a release: `docs/release.md`.
+- The checks `Vercel`, `Rules and permissions` and `Screens` ended well on the very version that is merged: the build with the types, and the tests (`docs/tests.md`). They run on every push to a pull request. Nothing holds the merge button when they did not, so they are looked at each time.
 - Deleting data, permissions, a new cost, a changed rule or calculation, a step with no way back and the plan of large work wait for the owner's own word on that very change, and so does what cannot be tried here, listed at the top of `docs/release.md`. No program asks for it any more, so whoever merges looks for it and writes in the pull request where it was said.
 - A change to the database is put on the factory's database after that word and just before the merge, and works with the version that runs before it.
 - Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
@@ -35,6 +35,7 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, the rec
 | 2026-12-24 | `hadi-ui` 0.17.3 in place of 0.5.2, the look stays as it was. The check of the gates stays on 0.17.1 until its one renewal at the end | | Hadi 0.17.3 went out; the owner said the check is renewed once, at the end |
 | 2026-12-24 | Handing over a store request asks first. Cancel in the box for the reason stops the rejecting or cancelling. The second press on what closes a window does nothing | Leaving them, or the store requests alone | Chosen by the owner: «صلّح التلاتة» |
 | 2026-12-26 | `hadi-gate` is taken out: the check, its settings and its workflow. The tests, the build and the independent review stay. It says yes to no other open pull request | Keeping it, or renewing it at the end as decided on 2026-12-24 | Said by the owner: «شيل الفحص من الاتنين» |
+| 2026-12-26 | Tests that run by themselves on every pull request, on what the application does today, before its screens change | | Asked by the owner: «ضيف اختبارات للسلامة» |
 
 ## Batches
 
@@ -56,3 +57,4 @@ How it is tried and released: `docs/release.md`. The line: `docs/line/`, the rec
 | L016 | `hadi-gate` taken out: `.github/hadi-gate.mjs`, `.github/hadi-gate.json`, `.github/workflows/hadi-gate.yml`. No code of the application and no migration | `5503f16` |
 | L012 | A deleted inspection leaves a line in the audit log: who deleted it and when, with the inspection's own row, without its answers. No screen shows the log. No code of the application. One migration, `20261228_inspection_delete_log.sql`, put on the factory's database after the owner's word and just before the merge; it changes no existing row and no permission, and the way back is written in it | `c38199d` |
 | L013 | The papers of the waste companies: files in a closed place, a newer file beside the older, a warning before the end. One migration, `20261229_waste_papers.sql`, put on the factory's database after the owner's word and just before the merge. It only adds and gives nobody a permission; the way back is written in it | `af66ff2` |
+| Tests | `tests/`, their workflow and settings, five development packages. No code of the application, no migration; the built application is the same byte for byte | `94bfe00` |
