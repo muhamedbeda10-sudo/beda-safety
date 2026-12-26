@@ -5,7 +5,8 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/AuthProvider'
 import { obsOverdue, wroteRisk } from '../lib/domain'
 import { permitState } from '../lib/permits'
-import { formatDateOnly, formatDateTime, todayRiyadh } from '../lib/format'
+import { datePlusDays, formatDateOnly, formatDateTime, todayRiyadh } from '../lib/format'
+import { licenceEnded } from '../lib/waste'
 import { Badge, Card, ErrorBox, SectionTitle, Skeleton } from '../components/ui'
 import { t, dbErrorMessage } from '../i18n/ar'
 
@@ -126,6 +127,56 @@ async function assessments(me: string, approves: boolean, writes: boolean): Prom
   })
 }
 
+async function wasteLicences(today: string): Promise<Item[]> {
+  const { data, error } = await supabase
+    .from('waste_companies')
+    .select('id, name, licence_expires_on')
+    .eq('is_active', true)
+    .lte('licence_expires_on', datePlusDays(today, 30))
+    .order('licence_expires_on')
+  if (error) throw error
+  return (data ?? []).map((c) => {
+    const ended = licenceEnded(c, today)
+    return {
+      key: 'licence' + c.id,
+      title: ended ? t.look.licenceEnded : t.look.licenceEnding,
+      detail: formatDateOnly(c.licence_expires_on!),
+      note: c.name,
+      to: '/waste/companies',
+      tone: ended ? 'red' : 'amber',
+    }
+  })
+}
+
+/** A line for each year, since the log shows a year at a time. */
+async function unsignedPickups(): Promise<Item[]> {
+  const page = 1000 // the service hands out no more at a time
+  const byYear = new Map<string, string[]>()
+  for (let from = 0, got = page; got === page; from += page) {
+    const { data, error } = await supabase
+      .from('waste_pickups')
+      .select('picked_on')
+      .is('cancelled_at', null)
+      .filter('signed_forms', 'eq', '{}')
+      .order('picked_on')
+      .order('id')
+      .range(from, from + page - 1)
+    if (error) throw error
+    got = data.length
+    for (const p of data) {
+      const year = p.picked_on.slice(0, 4)
+      byYear.set(year, [...(byYear.get(year) ?? []), p.picked_on])
+    }
+  }
+  return [...byYear].map(([year, days]) => ({
+    key: 'unsigned' + year,
+    title: `${t.look.unsigned} ${year}: ${days.length}`,
+    detail: `${t.look.oldestPickup} ${formatDateOnly(days[0])}`,
+    to: `/waste?form=missing&year=${year}`,
+    tone: 'amber',
+  }))
+}
+
 /**
  * The first thing on the home page: what waits for this person, worst first.
  * Each list is asked for only when the person may open it. Late inspections are
@@ -140,9 +191,10 @@ export function NeedsALook() {
   const observations = can('observations.view')
   const approves = can('risk.approve')
   const writes = can('risk.edit')
+  const waste = can('waste.view')
 
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['needs-a-look', me, today, inspections, permits, observations, approves, writes],
+    queryKey: ['needs-a-look', me, today, inspections, permits, observations, approves, writes, waste],
     queryFn: async () => {
       // one list that does not load, after a second try, must not hide the others
       let failed: unknown = null
@@ -151,18 +203,22 @@ export function NeedsALook() {
           failed = e
           return []
         })
-      const [wires, open, late, risk] = await Promise.all([
+      const [wires, open, late, risk, licences, unsigned] = await Promise.all([
         inspections ? orNone(wiresOut) : [],
         permits ? orNone(permitsLeftOpen) : [],
         observations ? orNone(() => lateObservations(today)) : [],
         approves || writes ? orNone(() => assessments(me, approves, writes)) : [],
+        waste ? orNone(() => wasteLicences(today)) : [],
+        waste ? orNone(unsignedPickups) : [],
       ])
       const groups: Group[] = [
         { items: wires, rest: { label: t.look.moreWires, to: '/equipment?status=out_of_service' } },
         { items: open, rest: { label: t.look.morePermits, to: '/permits?state=expired' } },
         // one line for all of them, there is never a rest
         { items: late, rest: { label: '', to: '/observations' } },
+        { items: licences, rest: { label: t.look.moreLicences, to: '/waste/companies' } },
         { items: risk, rest: { label: t.look.moreRisk, to: '/risk' } },
+        { items: unsigned, rest: { label: t.look.moreYears, to: unsigned[SHOWN]?.to ?? '/waste' } },
       ]
       return { groups: groups.filter((g) => g.items.length > 0), failed }
     },
@@ -171,7 +227,7 @@ export function NeedsALook() {
     refetchInterval: 5 * 60 * 1000,
   })
 
-  if (!(inspections || permits || observations || approves || writes || can('risk.view'))) return null
+  if (!(inspections || permits || observations || approves || writes || waste || can('risk.view'))) return null
   if (isPending) return <Skeleton className="h-24 rounded-2xl" />
   if (error && !data) {
     return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />

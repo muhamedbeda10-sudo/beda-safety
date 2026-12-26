@@ -1,6 +1,6 @@
 import type { Borders, Cell } from 'exceljs'
 import type { WorkPermit } from './domain'
-import { formatDateTime } from './format'
+import { formatDateTime, riyadhDateOf } from './format'
 
 /**
  * Permit-to-work log: one row per permit, numbered PTW-<year>-<0001> by the
@@ -79,6 +79,54 @@ const STATE_FILL: Partial<Record<PermitState, string>> = {
   expired: 'FFFDE2E2',
   upcoming: 'FFE0E7FF',
 }
+
+/** The six kinds of the safety department's own log, spelled as its counters expect. */
+const DEPT_CATEGORY: Partial<Record<PermitType, string>> = {
+  hot: 'HOT PTW',
+  height: 'Work at Height PTW',
+  confined: 'Confined Space PTW',
+  lifting: 'Lifting PTW',
+  excavation: 'Excavation PTW',
+  cold: 'Cold PTW',
+}
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
+
+/**
+ * One permit as a row of that log, its 14 columns in order. The log has one kind
+ * for a permit, and knows only open and closed: other kinds, and a cancelled
+ * permit, are said in the comment.
+ */
+export function departmentRow(p: WorkPermit, n: number): (string | number | null)[] {
+  const day = (d: string | null) =>
+    d ? [Number(d.slice(8, 10)), MONTHS[Number(d.slice(5, 7)) - 1], Number(d.slice(0, 4))] : [null, null, null]
+  const main = PERMIT_TYPES.find((x) => p.permit_types.includes(x) && DEPT_CATEGORY[x])
+  const rest = p.permit_types.filter((x) => x !== main)
+  const comment = [
+    p.status === 'cancelled' && 'Cancelled',
+    rest.length > 0 && `${main ? 'Also: ' : ''}${typesLabel(rest)}`,
+    p.close_note,
+  ]
+  return [
+    n,
+    main ? DEPT_CATEGORY[main]! : null,
+    p.permit_no,
+    ...day(p.issued_on),
+    p.factory === 'F2 EXT' ? 'F2.EXT' : p.factory,
+    p.location,
+    p.issuer,
+    p.status === 'open' ? 'Open' : 'Closed',
+    ...day(p.closed_at && riyadhDateOf(p.closed_at)),
+    comment.filter(Boolean).join(' · '),
+  ]
+}
+const DEPT_HEADS: [string, number][] = [
+  ['S/N', 6], ['permit Category', 22], ['permit NO', 16], ['Day', 6], ['Month', 12], ['Year', 7],
+  ['Factory', 9], ['Zone', 24], ['HSE Officer', 22], ['Status', 9],
+  ['Closed Day', 8], ['Closed Month', 12], ['Closed Year', 8], ['commient', 40],
+]
 
 export async function exportPermitLog(
   rows: WorkPermit[],
@@ -161,6 +209,15 @@ export async function exportPermitLog(
   })
   ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + Math.max(1, rows.length), column: last } }
   ws.pageSetup.printTitlesRow = '3:3'
+
+  // the department's columns, oldest first, to be copied into its own log
+  const dept = wb.addWorksheet('permit To Work', { views: [{ state: 'frozen', ySplit: 1 }] })
+  dept.columns = DEPT_HEADS.map(([, width]) => ({ width }))
+  dept.addRow(DEPT_HEADS.map(([h]) => h)).font = { name: 'Arial', size: 10, bold: true }
+  const oldestFirst = [...rows].sort((a, b) => a.permit_year - b.permit_year || a.seq - b.seq)
+  oldestFirst.forEach((p, i) => {
+    dept.addRow(departmentRow(p, i + 1)).font = { name: 'Arial', size: 10 }
+  })
 
   const buffer = await wb.xlsx.writeBuffer()
   const url = URL.createObjectURL(new Blob([buffer], { type: XLSX_MIME }))

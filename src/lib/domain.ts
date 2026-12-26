@@ -58,6 +58,14 @@ export interface CheckTemplate {
 /** Lifting wires and slings: the type decides the checklist. */
 export const WIRE_TYPES = ['Steel', 'Fabric'] as const
 export type WireType = (typeof WIRE_TYPES)[number]
+export const SWL_UNITS = ['Ton', 'kg'] as const
+
+/** "2.5 Ton" as its number and unit. Older text that is not one stays in the number, to be corrected. */
+export function readSwl(text: string): { value: string; unit: string } {
+  const m = /^\s*(\d+(?:\.\d+)?)\s*(ton|kg)s?\s*$/i.exec(text)
+  if (!m) return { value: text.trim(), unit: '' }
+  return { value: m[1], unit: m[2].toLowerCase() === 'kg' ? 'kg' : 'Ton' }
+}
 
 /** Extinguisher agent types, as written on the physical units. */
 export const EXT_TYPES = ['CO2', 'بودرة', 'رغوى', 'مياه'] as const
@@ -103,50 +111,114 @@ export const BOS_SAMPLE_DEPT_ITEMS: string[] = [
   'جميع السلالم سليمة وليس بها عيوب — All ladders sound and free of defects',
 ]
 
+/**
+ * Form F-HSE-06-17, check of the lifting wires: its ten items, each on the type
+ * it speaks of, then what a wire was checked for before and the form leaves out.
+ */
+const WIRE_COMMON = {
+  data: { text: 'البيانات التي توضح حمولة الواير موجودة — The data showing the load of the wire is present' },
+  load: {
+    text: 'حمل الطرد يتناسب مع حمولة الواير قبل رفعه — The load of the package suits the wire before lifting',
+  },
+  grease: { text: 'لا توجد شحوم أو زيوت على الواير — No grease or oil on the wire' },
+  tag: { text: 'بطاقة التعريف مقروءة وكود اللون موجود — ID tag legible and colour code present' },
+} satisfies Record<string, CheckTemplate>
+
 const WIRE_STEEL_ITEMS: CheckTemplate[] = [
-  { text: 'لا يوجد قطع في الأسلاك أو تفكك في الجدائل — No broken wires or loose strands' },
-  { text: 'لا يوجد التواء أو انضغاط أو تشوه (Birdcage) — No kinks, crushing or birdcaging' },
+  WIRE_COMMON.data,
+  { text: 'لا يوجد قطع لـ 3 أسلاك في الجدلة الواحدة — No 3 broken wires in one strand' },
+  { text: 'لا يوجد قطع لـ 6 أسلاك في اللفة الواحدة — No 6 broken wires in one lay' },
+  { text: 'الواير غير معرض للالتواء — The wire is not bent or kinked' },
+  WIRE_COMMON.load,
+  WIRE_COMMON.grease,
+  { text: 'معامل الأمان للواير الصلب 1 : 5 — Safety factor of the steel wire is 5 : 1' },
+  { text: 'لا يوجد انضغاط أو تشوه أو تفكك في الجدائل — No crushing, birdcaging or loose strands' },
   { text: 'لا يوجد صدأ أو تآكل — No rust or corrosion' },
   { text: 'العروة والجلبة (Ferrule) سليمة — Eyes and ferrules intact' },
-  { text: 'بطاقة التعريف والحمولة الآمنة وكود اللون موجودين — ID tag, SWL and colour code present' },
+  WIRE_COMMON.tag,
 ]
 
 const WIRE_FABRIC_ITEMS: CheckTemplate[] = [
-  { text: 'لا يوجد قطع أو تمزق أو احتكاك — No cuts, tears or abrasion' },
+  WIRE_COMMON.data,
+  WIRE_COMMON.load,
+  WIRE_COMMON.grease,
+  { text: 'لا يوجد قطع في الواير القماش — No cuts in the web sling' },
+  { text: 'معامل الأمان للواير القماش 1 : 7 — Safety factor of the web sling is 7 : 1' },
+  {
+    text: 'بيانات الواير القماش موجودة مع مسئول الونش العلوي — The data of the web sling is with the person responsible for the overhead crane',
+  },
+  { text: 'لا يوجد تمزق أو احتكاك — No tears or abrasion' },
   { text: 'الخياطة سليمة — Stitching intact' },
   { text: 'لا يوجد تلف حراري أو كيميائي — No heat or chemical damage' },
   { text: 'لا يوجد عقد أو التواء — No knots or twists' },
-  { text: 'البطاقة مقروءة وعليها الحمولة الآمنة وكود اللون — Label legible with SWL and colour code' },
+  WIRE_COMMON.tag,
 ]
 
-export const WIRE_CHECKLISTS: Record<WireType, CheckTemplate[]> = {
+const WIRE_CHECKLISTS: Record<WireType, CheckTemplate[]> = {
   Steel: WIRE_STEEL_ITEMS,
   Fabric: WIRE_FABRIC_ITEMS,
 }
 
+/**
+ * Form F-HSE-07-11, the weekly round of the first-aid boxes: what a box holds, an
+ * expiry date for each thing that has one. The form of F2 has one ointment more.
+ * It names no quantities, so none is asked for.
+ */
+const firstAidItems = (bruiseOintment: boolean): CheckTemplate[] => [
+  { text: 'الصندوق نظيف وسليم ومقفول — Box clean, undamaged and closed' },
+  { text: 'الصندوق في مكانه وسهل الوصول إليه وعليه علامة — Box in place, accessible and signed' },
+  { text: 'بيتادين — Betadine', kind: 'date' },
+  { text: 'مرهم حروق — Burn ointment', kind: 'date' },
+  ...(bruiseOintment ? [{ text: 'مرهم كدمات — Bruise ointment', kind: 'date' as const }] : []),
+  { text: 'قطرة للعين — Eye drops', kind: 'date' },
+  { text: 'شاش — Gauze' },
+  { text: 'قطن — Cotton' },
+  { text: 'لاصق طبي — Medical tape' },
+  { text: 'جوانتي لاتكس — Latex gloves' },
+  { text: 'صندوق المخلفات الطبية — Medical waste box' },
+  { text: 'نواقص تانية — Other shortages', kind: 'text' },
+]
+const FIRST_AID_F2 = firstAidItems(true)
+
 const plain = (items: string[]): CheckTemplate[] => items.map((text) => ({ text }))
 
 /** Default checklist per category (from the plant's inspection sheets). */
-export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, CheckTemplate[]> = {
-  first_aid: [
-    { text: 'الصندوق نظيف وسليم ومقفول — Box clean, undamaged and closed' },
-    { text: 'الصندوق في مكانه وسهل الوصول إليه وعليه علامة — Box in place, accessible and signed' },
-    { text: 'المحتويات كاملة حسب القائمة — Contents complete per the list' },
-    { text: 'لا توجد مواد منتهية الصلاحية — No expired items' },
-    { text: 'أقرب تاريخ انتهاء صلاحية — Nearest expiry date', kind: 'date' },
-    { text: 'النواقص — Shortages', kind: 'text' },
-  ],
+const CATEGORY_CHECKLISTS: Record<EquipmentCategory, CheckTemplate[]> = {
+  first_aid: firstAidItems(false),
   wire: WIRE_STEEL_ITEMS,
+  // form F-HSE-07-02: its 19 items, then what the round had before and the form
+  // leaves out, the readings and the maintenance representative
   pump_room: [
-    { text: 'الطلمبة الكهربائية سليمة — Electric pump in good condition' },
-    { text: 'طلمبة الديزل سليمة — Diesel pump in good condition' },
-    { text: 'طلمبة الجوكي سليمة — Jockey pump in good condition' },
-    { text: 'لوحات التحكم على وضع التشغيل الأوتوماتيك — Controllers set to AUTO' },
-    { text: 'المحابس الرئيسية مفتوحة ولا يوجد تسريب — Main valves open, no leaks' },
+    ...plain([
+      'اختبار الطلمبة في حالة التشغيل اليدوي — Pump test, manual start',
+      'اختبار الطلمبة في حالة التشغيل الأوتوماتيكي — Pump test, automatic start',
+      'ثبات الضغط — Pressure is steady',
+      'درجة حرارة جسم الطلمبة — Temperature of the pump body',
+      'فتحات تهوية المحرك — Motor ventilation openings',
+      'ثبات كابلات الكهرباء — Electric cables are fixed',
+      'ضبط ضغط التشغيل — Operating pressure is set',
+      'وسيلة تهوية الغرفة تعمل — Room ventilation works',
+      'إضاءة الغرفة ملائمة — Room lighting is suitable',
+      'سلامة جميع المحابس — All valves are sound',
+      'سلامة جميع صمامات عدم الرجوع — All check valves are sound',
+      'المكان خالي من أي عوائق أو مسببات حريق — No obstructions or causes of fire',
+      'توصيل الطلمبات بالمولد الكهربي — Pumps are connected to the generator',
+      'جميع أغطية خزان المياه محكمة الغلق وبحالة سليمة — All water tank covers are tight and sound',
+      'منسوب المياه داخل الخزان كافي ويتم التعويض بصفة دورية — Water level is enough and topped up regularly',
+      'العوامة الخاصة بمنسوب المياه تعمل وبحالة جيدة — The water level float works and is in good condition',
+      'طلمبات الغاطس كلاهما يعمل بحالة جيدة — Both submersible pumps work well',
+      'يوجد حساس دخان داخل غرفة الطلمبات — There is a smoke detector in the pump room',
+      'توجد طفايات حريق بغرفة الطلمبات — There are fire extinguishers in the pump room',
+      'طلمبة الديزل سليمة — Diesel pump in good condition',
+      'طلمبة الجوكي سليمة — Jockey pump in good condition',
+      'لوحات التحكم على وضع التشغيل الأوتوماتيك — Controllers set to AUTO',
+      'المحابس الرئيسية مفتوحة ولا يوجد تسريب — Main valves open, no leaks',
+    ]),
     { text: 'ضغط الشبكة — System pressure', kind: 'number', unit: 'bar' },
     { text: 'مستوى خزان المياه — Water tank level', kind: 'number', unit: '%', min: 0, max: 100 },
     { text: 'مستوى السولار — Diesel fuel level', kind: 'number', unit: '%', min: 0, max: 100 },
     { text: 'الأعطال — Faults', kind: 'text' },
+    { text: 'ممثل إدارة الصيانة — Maintenance representative', kind: 'text' },
   ],
   extinguisher: plain([
     'ضغط الطفاية — Pressure',
@@ -170,6 +242,20 @@ export const CATEGORY_CHECKLISTS: Record<EquipmentCategory, CheckTemplate[]> = {
   ]),
   department: plain([...BOS_GENERAL_ITEMS, ...BOS_SAMPLE_DEPT_ITEMS]),
   other: [],
+}
+
+/** Every list a new unit may start with. */
+export const STOCK_CHECKLISTS: CheckTemplate[][] = [
+  ...Object.values(CATEGORY_CHECKLISTS),
+  ...Object.values(WIRE_CHECKLISTS),
+  FIRST_AID_F2,
+].filter((l) => l.length > 0)
+
+/** The list a new unit starts with, by its category, its factory and the type of a wire. */
+export function startingChecklist(category: EquipmentCategory, factory: string, wireType: WireType) {
+  if (category === 'wire') return WIRE_CHECKLISTS[wireType]
+  if (category === 'first_aid' && factory === 'F2') return FIRST_AID_F2
+  return CATEGORY_CHECKLISTS[category]
 }
 
 /**
@@ -206,6 +292,7 @@ export const PERMISSION_GROUPS = [
   { key: 'risk', permissions: ['risk.view', 'risk.edit', 'risk.approve'] },
   { key: 'observations', permissions: ['observations.view', 'observations.edit'] },
   { key: 'permits', permissions: ['permits.view', 'permits.edit'] },
+  { key: 'waste', permissions: ['waste.view', 'waste.edit', 'waste.docs'] },
   { key: 'settings', permissions: ['holidays.manage', 'updates.manage'] },
 ] as const
 
@@ -231,6 +318,8 @@ export const PERMISSION_REQUIRES: Partial<Record<Permission, Permission>> = {
   'risk.approve': 'risk.view',
   'observations.edit': 'observations.view',
   'permits.edit': 'permits.view',
+  'waste.edit': 'waste.view',
+  'waste.docs': 'waste.view',
 }
 export type Frequency = 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'every_n_days'
 export const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'biweekly', 'monthly', 'every_n_days']
@@ -263,6 +352,7 @@ export type RiskAssessmentRow = Tables<'risk_assessment_rows'>
 export type RiskAssessmentSection = Tables<'risk_assessment_sections'>
 export type HseObservation = Tables<'hse_observations'>
 export type WorkPermit = Tables<'work_permits'>
+export type WasteCompany = Tables<'waste_companies'>
 
 /** Where an issue request has got to. Approved holds stock; done releases it. */
 export type RequestStatus = 'pending' | 'approved' | 'done' | 'rejected' | 'cancelled'
@@ -329,6 +419,28 @@ export function scheduleSummary(
 /** The five factories — equipment location is always one of these. */
 export const FACTORIES = ['F1', 'F2', 'F2 EXT', 'F3', 'F4'] as const
 export type Factory = (typeof FACTORIES)[number]
+
+/** Where the app lives. It is printed on the gates: keep this address alive if the app ever moves. */
+const APP_ADDRESS = 'https://linkmisr-safety.vercel.app'
+
+/** The code on a factory's gate: fixed, so a label printed once stays right. */
+export function gateCode(factory: Factory): string {
+  return 'GATE-' + factory.replace(' ', '-')
+}
+
+/**
+ * What the label holds: the page's full address, so any phone's camera opens it
+ * too. Always the app's own, wherever the sheet is printed from.
+ */
+export function gateUrl(factory: Factory): string {
+  return `${APP_ADDRESS}/gate/${gateCode(factory)}`
+}
+
+/** Takes the code alone or the address on the label. */
+export function factoryOfGate(code: string): Factory | null {
+  const c = code.trim().replace(/^https?:\/\/[^/]+\/gate\//i, '').replace(/[/?#].*$/, '').toUpperCase()
+  return FACTORIES.find((f) => gateCode(f) === c) ?? null
+}
 
 /** Generates an equipment QR value like EQ-4F7A9C2E. */
 export function generateQrCode(): string {

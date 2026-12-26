@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../auth/AuthProvider'
@@ -195,6 +195,7 @@ export function ObservationFormPage() {
   // raised from a department walk-round (BOS): the department is linked and
   // pre-fills where the finding is
   const [params] = useSearchParams()
+  const location = useLocation()
   const fromEquipment = isNew ? params.get('equipment') : null
   const dept = useQuery({
     queryKey: ['observation-department', fromEquipment],
@@ -211,7 +212,15 @@ export function ObservationFormPage() {
   })
   const linkedId = isNew ? (dept.data?.id ?? null) : (query.data?.equipment_id ?? null)
 
-  const [form, setForm] = useState<FormState | null>(isNew ? toForm(null) : null)
+  const [form, setForm] = useState<FormState | null>(() => {
+    if (!isNew) return null
+    // raised from an item answered Not OK: its words, to be completed
+    const finding = (location.state as { finding?: string } | null)?.finding
+    const blank = { ...toForm(null), description: finding ? `${finding}\n` : '' }
+    // raised from a factory's gate: the factory is known
+    const factory = FACTORIES.find((f) => f === params.get('factory'))
+    return factory ? { ...blank, factory } : blank
+  })
   const [prefilled, setPrefilled] = useState(false)
   const [busySide, setBusySide] = useState<'before' | 'after' | null>(null)
   const [saving, setSaving] = useState(false)
