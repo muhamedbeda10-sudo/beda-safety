@@ -1,0 +1,222 @@
+public.app_updates DELETE app_updates_delete_admin PERMISSIVE {authenticated}
+  using: fn_can('updates.manage'::text)
+  check: -
+public.app_updates INSERT app_updates_insert_admin PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('updates.manage'::text)
+public.app_updates SELECT app_updates_select PERMISSIVE {authenticated}
+  using: (is_published OR fn_can('updates.manage'::text))
+  check: -
+public.app_updates UPDATE app_updates_update_admin PERMISSIVE {authenticated}
+  using: fn_can('updates.manage'::text)
+  check: fn_can('updates.manage'::text)
+public.audit_log SELECT audit_log_select_admin PERMISSIVE {authenticated}
+  using: fn_is_admin()
+  check: -
+public.checklist_items INSERT checklist_items_insert_admin PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('equipment.manage'::text)
+public.checklist_items SELECT checklist_items_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.checklist_items UPDATE checklist_items_update_admin PERMISSIVE {authenticated}
+  using: fn_can('equipment.manage'::text)
+  check: fn_can('equipment.manage'::text)
+public.employees INSERT employees_insert_sk PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('store.employees'::text)
+public.employees SELECT employees_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.employees UPDATE employees_update_sk PERMISSIVE {authenticated}
+  using: fn_can('store.employees'::text)
+  check: fn_can('store.employees'::text)
+public.equipment INSERT equipment_insert_staff PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('equipment.manage'::text)
+public.equipment SELECT equipment_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.equipment UPDATE equipment_update_staff PERMISSIVE {authenticated}
+  using: fn_can('equipment.manage'::text)
+  check: fn_can('equipment.manage'::text)
+public.equipment_checklist_items SELECT ecl_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.equipment_checklist_items ALL ecl_write PERMISSIVE {authenticated}
+  using: fn_can('equipment.manage'::text)
+  check: fn_can('equipment.manage'::text)
+public.equipment_types INSERT equipment_types_insert_admin PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('equipment.manage'::text)
+public.equipment_types SELECT equipment_types_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.equipment_types UPDATE equipment_types_update_admin PERMISSIVE {authenticated}
+  using: fn_can('equipment.manage'::text)
+  check: fn_can('equipment.manage'::text)
+public.holidays SELECT holidays_select PERMISSIVE {authenticated}
+  using: true
+  check: -
+public.holidays ALL holidays_write PERMISSIVE {authenticated}
+  using: fn_can('holidays.manage'::text)
+  check: fn_can('holidays.manage'::text)
+public.hse_observations DELETE hse_observations_delete PERMISSIVE {authenticated}
+  using: fn_is_admin()
+  check: -
+public.hse_observations INSERT hse_observations_insert PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('observations.edit'::text)
+public.hse_observations SELECT hse_observations_select PERMISSIVE {authenticated}
+  using: fn_can('observations.view'::text)
+  check: -
+public.hse_observations UPDATE hse_observations_update PERMISSIVE {authenticated}
+  using: fn_can('observations.edit'::text)
+  check: fn_can('observations.edit'::text)
+public.inspection_answers SELECT inspection_answers_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.inspections SELECT inspections_select PERMISSIVE {authenticated}
+  using: (fn_can('inspections.view'::text) OR fn_can('reports.view'::text))
+  check: -
+public.ppe_issue_lines SELECT ppe_issue_lines_select_sk PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_issues SELECT ppe_issues_select_sk PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_items INSERT ppe_items_insert_sk PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('store.catalogue'::text)
+public.ppe_items SELECT ppe_items_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_items UPDATE ppe_items_update_sk PERMISSIVE {authenticated}
+  using: fn_can('store.catalogue'::text)
+  check: fn_can('store.catalogue'::text)
+public.ppe_request_lines SELECT ppe_request_lines_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_request_lines ALL ppe_request_lines_write_sk PERMISSIVE {authenticated}
+  using: (fn_can('store.request'::text) AND (EXISTS ( SELECT 1 FROM ppe_requests q WHERE ((q.id = ppe_request_lines.request_id) AND (q.status = 'pending'::text)))))
+  check: (fn_can('store.request'::text) AND (qty > 0) AND (EXISTS ( SELECT 1 FROM ppe_requests q WHERE ((q.id = ppe_request_lines.request_id) AND (q.status = 'pending'::text)))))
+public.ppe_requests DELETE ppe_requests_delete_sk PERMISSIVE {authenticated}
+  using: (fn_can('store.request'::text) AND (status <> 'done'::text))
+  check: -
+public.ppe_requests SELECT ppe_requests_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_requests UPDATE ppe_requests_update_sk PERMISSIVE {authenticated}
+  using: (fn_can('store.request'::text) AND (status = 'pending'::text))
+  check: (fn_can('store.request'::text) AND (status = 'pending'::text))
+public.ppe_variants INSERT ppe_variants_insert_sk PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('store.catalogue'::text)
+public.ppe_variants SELECT ppe_variants_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.ppe_variants UPDATE ppe_variants_update_sk PERMISSIVE {authenticated}
+  using: fn_can('store.catalogue'::text)
+  check: fn_can('store.catalogue'::text)
+public.profile_members SELECT profile_members_select PERMISSIVE {authenticated}
+  using: true
+  check: -
+public.profile_members ALL profile_members_write PERMISSIVE {authenticated}
+  using: fn_may_manage_role(( SELECT pr.role FROM profiles pr WHERE (pr.id = profile_members.profile_id)))
+  check: fn_may_manage_role(( SELECT pr.role FROM profiles pr WHERE (pr.id = profile_members.profile_id)))
+public.profile_permissions SELECT profile_permissions_select PERMISSIVE {authenticated}
+  using: ((profile_id = auth.uid()) OR fn_is_admin())
+  check: -
+public.profile_permissions ALL profile_permissions_write PERMISSIVE {authenticated}
+  using: fn_may_manage_role(( SELECT pr.role FROM profiles pr WHERE (pr.id = profile_permissions.profile_id)))
+  check: fn_may_manage_role(( SELECT pr.role FROM profiles pr WHERE (pr.id = profile_permissions.profile_id)))
+public.profiles SELECT profiles_select PERMISSIVE {authenticated}
+  using: true
+  check: -
+public.profiles UPDATE profiles_update_admin PERMISSIVE {authenticated}
+  using: fn_may_manage_role(role)
+  check: fn_may_manage_role(role)
+public.risk_assessment_rows SELECT risk_assessment_rows_select PERMISSIVE {authenticated}
+  using: fn_can('risk.view'::text)
+  check: -
+public.risk_assessment_rows ALL risk_assessment_rows_write PERMISSIVE {authenticated}
+  using: fn_can('risk.edit'::text)
+  check: fn_can('risk.edit'::text)
+public.risk_assessment_sections SELECT risk_assessment_sections_select PERMISSIVE {authenticated}
+  using: fn_can('risk.view'::text)
+  check: -
+public.risk_assessment_sections ALL risk_assessment_sections_write PERMISSIVE {authenticated}
+  using: fn_can('risk.edit'::text)
+  check: fn_can('risk.edit'::text)
+public.risk_assessments SELECT risk_assessments_select PERMISSIVE {authenticated}
+  using: fn_can('risk.view'::text)
+  check: -
+public.risk_assessments ALL risk_assessments_write PERMISSIVE {authenticated}
+  using: fn_can('risk.edit'::text)
+  check: fn_can('risk.edit'::text)
+public.stock_movements INSERT stock_movements_insert_sk PERMISSIVE {authenticated}
+  using: -
+  check: (fn_can('store.stock'::text) AND (movement_type = ANY (ARRAY['in'::text, 'adjust'::text])) AND (done_by = auth.uid()))
+public.stock_movements SELECT stock_movements_select PERMISSIVE {authenticated}
+  using: fn_can('store.view'::text)
+  check: -
+public.waste_companies INSERT waste_companies_insert PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('waste.docs'::text)
+public.waste_companies SELECT waste_companies_select PERMISSIVE {authenticated}
+  using: fn_can('waste.view'::text)
+  check: -
+public.waste_companies UPDATE waste_companies_update PERMISSIVE {authenticated}
+  using: fn_can('waste.docs'::text)
+  check: fn_can('waste.docs'::text)
+public.waste_paper_versions SELECT waste_paper_versions_select PERMISSIVE {authenticated}
+  using: fn_can('waste.docs'::text)
+  check: -
+public.waste_papers SELECT waste_papers_select PERMISSIVE {authenticated}
+  using: fn_can('waste.docs'::text)
+  check: -
+public.waste_pickup_lines SELECT waste_pickup_lines_select PERMISSIVE {authenticated}
+  using: fn_can('waste.view'::text)
+  check: -
+public.waste_pickups SELECT waste_pickups_select PERMISSIVE {authenticated}
+  using: fn_can('waste.view'::text)
+  check: -
+public.work_permits DELETE work_permits_delete PERMISSIVE {authenticated}
+  using: fn_is_admin()
+  check: -
+public.work_permits INSERT work_permits_insert PERMISSIVE {authenticated}
+  using: -
+  check: fn_can('permits.edit'::text)
+public.work_permits SELECT work_permits_select PERMISSIVE {authenticated}
+  using: fn_can('permits.view'::text)
+  check: -
+public.work_permits UPDATE work_permits_update PERMISSIVE {authenticated}
+  using: fn_can('permits.edit'::text)
+  check: fn_can('permits.edit'::text)
+storage.objects SELECT inspection_photos_read PERMISSIVE {authenticated}
+  using: (bucket_id = 'inspection-photos'::text)
+  check: -
+storage.objects INSERT inspection_photos_upload PERMISSIVE {authenticated}
+  using: -
+  check: ((bucket_id = 'inspection-photos'::text) AND fn_can('inspections.submit'::text))
+storage.objects DELETE observation_photos_delete PERMISSIVE {authenticated}
+  using: ((bucket_id = 'observation-photos'::text) AND fn_can('observations.edit'::text))
+  check: -
+storage.objects SELECT observation_photos_read PERMISSIVE {authenticated}
+  using: ((bucket_id = 'observation-photos'::text) AND fn_can('observations.view'::text))
+  check: -
+storage.objects INSERT observation_photos_upload PERMISSIVE {authenticated}
+  using: -
+  check: ((bucket_id = 'observation-photos'::text) AND fn_can('observations.edit'::text))
+storage.objects SELECT waste_forms_read PERMISSIVE {authenticated}
+  using: ((bucket_id = 'waste-forms'::text) AND fn_can('waste.view'::text))
+  check: -
+storage.objects INSERT waste_forms_upload PERMISSIVE {authenticated}
+  using: -
+  check: ((bucket_id = 'waste-forms'::text) AND fn_can('waste.edit'::text))
+storage.objects SELECT waste_papers_read PERMISSIVE {authenticated}
+  using: ((bucket_id = 'waste-papers'::text) AND fn_can('waste.docs'::text))
+  check: -
+storage.objects INSERT waste_papers_upload PERMISSIVE {authenticated}
+  using: -
+  check: ((bucket_id = 'waste-papers'::text) AND fn_can('waste.docs'::text))
