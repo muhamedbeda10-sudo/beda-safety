@@ -31,7 +31,7 @@ test('the code of a unit, in front of the camera, opens its form', async ({ page
   await signIn(page, 'inspector')
   await page.goto('/scan')
   await expect(page).toHaveURL(new RegExp(`/inspect/${u.id}$`), { timeout: 20_000 })
-  await expect(page.getByRole('button', { name: t.inspection.submit })).toBeVisible()
+  await expect(page.getByRole('button', { name: t.inspection.saveAndNext })).toBeVisible()
 })
 
 /** A short film of nothing but this code, for the made-up camera. */

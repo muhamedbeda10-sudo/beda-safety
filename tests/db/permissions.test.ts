@@ -91,6 +91,8 @@ const SEEN_BY: Record<string, Allowed> = {
   audit_log: 'admins',
   // the passwords on a shared login: not even for an administrator
   profile_member_secrets: 'nobody',
+  // the ids of the saves: only the function that saves looks at them
+  inspection_requests: 'nobody',
 }
 
 const INSERT = {
@@ -131,6 +133,10 @@ const ACTIONS: Record<string, Action> = {
   // ---------------------------------------------------------------- inspections
   'save an inspection': {
     sql: (m) => ["select fn_submit_equipment_inspection($1, 'ok')", [m.simple]],
+    allowed: ['inspections.submit'],
+  },
+  'save an inspection with an id of its own': {
+    sql: (m) => ["select fn_submit_inspection_once(gen_random_uuid(), $1, 'ok')", [m.simple]],
     allowed: ['inspections.submit'],
   },
   'save an inspection by the first version of the call': {
