@@ -1591,6 +1591,18 @@ export type Database = {
         }
         Returns: string
       }
+      fn_submit_inspection_once: {
+        Args: {
+          p_answers?: Json
+          p_equipment_id: string
+          p_inspector_name?: string
+          p_note?: string
+          p_photo_url?: string
+          p_request_id: string
+          p_result?: string
+        }
+        Returns: string
+      }
       fn_submit_inspection: {
         Args: { p_answers: Json; p_equipment_id: string; p_note?: string }
         Returns: string

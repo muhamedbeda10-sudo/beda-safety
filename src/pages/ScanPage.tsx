@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser'
 import { supabase } from '../lib/supabase'
 import { factoryOfGate, gateCode } from '../lib/domain'
+import { formatDateOnly, todayRiyadh } from '../lib/format'
+import { fetchIsHoliday } from '../lib/holidays'
+import { useAuth } from '../auth/AuthProvider'
 import { t } from '../i18n/ar'
 
 /**
@@ -22,12 +26,54 @@ async function resolveEquipment(code: string): Promise<string | null> {
   return data?.id ?? null
 }
 
+/** What an inspection that just ended leaves for the scanner. */
+export interface Afterwards {
+  /** a passed unit, whose result is said here and not on a page of its own */
+  saved?: { tag_number: string; nextDue: string | null }
+  /** the unit just inspected: its code is still in front of the phone */
+  last?: string
+  /** where the person is standing */
+  place?: { location: string; area: string | null }
+}
+
+/** What is still due where the last unit stood, the oldest first. */
+async function fetchPlaceLeft({ location, area }: NonNullable<Afterwards['place']>, today: string) {
+  let q = supabase
+    .from('equipment')
+    .select('id, name, tag_number, frequency')
+    .eq('is_active', true)
+    .is('out_of_service_at', null)
+    .eq('location', location)
+    .lte('next_due_date', today)
+    .order('next_due_date')
+    .order('tag_number')
+  if (area) q = q.eq('area', area)
+  const { data, error } = await q
+  if (error) throw error
+  const holiday = await fetchIsHoliday(today)
+  // a day of rest holds back the daily walk only, as on the home page
+  return data.filter((u) => !(holiday && u.frequency === 'daily'))
+}
+
 export function ScanPage() {
   const navigate = useNavigate()
+  const { can } = useAuth()
+  const { saved, last, place } = (useLocation().state ?? {}) as Afterwards
+  // read by the camera, which is not started again for it
+  const lastId = useRef(last)
+  lastId.current = last
+  const today = todayRiyadh()
+  const left = useQuery({
+    queryKey: ['place-left', place?.location, place?.area, today],
+    queryFn: () => fetchPlaceLeft(place!, today),
+    enabled: !!place,
+    staleTime: 0,
+  })
   const videoRef = useRef<HTMLVideoElement>(null)
   const busyRef = useRef(false)
   const trackRef = useRef<MediaStreamTrack | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [again, setAgain] = useState(false)
   const [cameraFailed, setCameraFailed] = useState(false)
   const [starting, setStarting] = useState(true)
   const [focusRing, setFocusRing] = useState<{ x: number; y: number } | null>(null)
@@ -81,10 +127,18 @@ export function ScanPage() {
       }
       void resolveEquipment(result.getText()).then((id) => {
         if (cancelled) return
-        if (id) {
+        if (id && id === lastId.current) {
+          // the phone still looks at the unit that was just saved
+          setError(null)
+          setAgain(true)
+          setTimeout(() => {
+            busyRef.current = false
+          }, 1500)
+        } else if (id) {
           controls?.stop()
           navigate(`/inspect/${id}`, { state: { viaScan: true } })
         } else {
+          setAgain(false)
           setError(t.scan.notFound)
           // let the inspector re-aim without reloading the page
           setTimeout(() => {
@@ -174,19 +228,61 @@ export function ScanPage() {
             style={{ left: focusRing.x, top: focusRing.y }}
           />
         )}
-        <div className="absolute inset-x-0 top-0 space-y-1 p-4 text-center">
+        <div className="absolute inset-x-0 top-0 space-y-2 p-3 text-center">
+          {saved && (
+            <div
+              role="status"
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-3 rounded-2xl bg-good px-4 py-3 text-start text-surface"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">
+                  {t.scan.savedOk}: <bdi>{saved.tag_number}</bdi> {t.scan.isOk}
+                </p>
+                {saved.nextDue && (
+                  <p className="text-sm">
+                    {t.inspection.nextDue} {formatDateOnly(saved.nextDue)}
+                  </p>
+                )}
+              </div>
+              {(can('inspections.view') || can('reports.view')) && (
+                <Link
+                  to={`/equipment/${last}`}
+                  className="flex min-h-11 items-center rounded-xl border border-surface/70 px-3 text-sm font-bold"
+                >
+                  {t.scan.openUnit}
+                </Link>
+              )}
+            </div>
+          )}
           <p className="inline-block rounded-full bg-black/60 px-4 py-1.5 text-sm font-bold text-white">
-            {starting ? t.scan.starting : cameraFailed ? t.scan.cameraError : t.scan.hint}
+            {starting ? t.scan.starting : cameraFailed ? t.scan.cameraError : again ? t.scan.justSaved : t.scan.hint}
           </p>
           {!starting && !cameraFailed && (
             <p className="text-xs font-semibold text-white/80">{t.scan.tapToFocus}</p>
           )}
         </div>
-        {error && (
-          <div className="absolute inset-x-4 bottom-4 rounded-xl bg-danger p-3 text-center font-bold text-surface">
-            {error}
-          </div>
-        )}
+        {/* above the phone's menu, which stands over the picture */}
+        <div className="absolute inset-x-3 bottom-[calc(70px+env(safe-area-inset-bottom))] space-y-2 md:bottom-4">
+          {error && (
+            <div role="alert" className="rounded-xl bg-danger p-3 text-center font-bold text-surface">
+              {error}
+            </div>
+          )}
+          {place && left.data && (
+            <div role="status" className="rounded-2xl bg-black/75 px-4 py-3 text-white">
+              <p className="font-bold">
+                {left.data.length > 0 ? `${left.data.length} ${t.scan.leftIn}` : t.scan.noneLeft}{' '}
+                <bdi>{[place.location, place.area].filter(Boolean).join(', ')}</bdi>
+              </p>
+              {left.data[0] && (
+                <p className="text-sm text-white/85">
+                  {t.scan.next}: <bdi>{left.data[0].tag_number}</bdi>, <bdi>{left.data[0].name}</bdi>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )

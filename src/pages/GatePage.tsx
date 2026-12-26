@@ -99,6 +99,9 @@ export function GatePage() {
 
   const done = walk.data?.filter((a) => a.check).length ?? 0
   const expected = walk.data?.filter((a) => a.check || a.expected).length ?? 0
+  // what is still to walk stands first, then what was done, then what is not for today
+  const rank = (a: { check: unknown; expected: boolean }) => (a.check ? 1 : a.expected ? 0 : 2)
+  const areas = [...(walk.data ?? [])].sort((a, b) => rank(a) - rank(b))
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -144,8 +147,13 @@ export function GatePage() {
             <EmptyState message={t.gate.noAreas} />
           ) : (
             <Card className="p-0">
+              {expected > 0 && (
+                <div aria-hidden className="mx-4 mt-4 mb-1 h-2 overflow-hidden rounded-full bg-raised">
+                  <div className="h-full rounded-full bg-good-fill" style={{ width: `${(done / expected) * 100}%` }} />
+                </div>
+              )}
               <ul className="divide-y divide-hair">
-                {walk.data.map((a) => (
+                {areas.map((a) => (
                   <li key={a.id} className="flex items-center gap-3 px-4 py-3">
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-ink">

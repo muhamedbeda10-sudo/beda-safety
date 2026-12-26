@@ -78,6 +78,8 @@ export function EquipmentDetailPage() {
   const canManage = can('equipment.manage')
   // printing labels is its own permission, apart from managing the units
   const canPrint = can('equipment.print_labels')
+  // the database asks for the same one
+  const canCorrect = can('inspections.edit')
 
   async function onToggleActive(active: boolean) {
     if (!active && !window.confirm(t.equipment.deactivateConfirm)) return
@@ -286,7 +288,7 @@ export function EquipmentDetailPage() {
                   {ins.overall_result === 'pass' ? t.inspection.ok : t.inspection.notOk}
                 </Badge>
               </div>
-              {canManage && (
+              {canCorrect && (
                 <div className="mt-2 flex justify-end gap-3 border-t border-hair pt-2">
                   <button
                     type="button"
