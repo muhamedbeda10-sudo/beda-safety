@@ -1,20 +1,20 @@
 # Hadi in Linkmisr Safety
 
-The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. The application uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Station now: see the last row of Batches.
+The check of the gates, `hadi-gate`, was taken out on 2026-12-26 at the owner's word. The application uses `hadi-ui` 0.17.5 (`vendor/`), the look only: `adopt.css` and `fonts.css`, none of its components. Way: existing. Last piece: the last row of Batches.
 Faults looked at: H004.
 Newest seen: 0.17.6. Its repair is in `DataTable`, which this application does not use; `/report` and `/store/report` print whole. It comes with the next update.
-How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote for L001 to L016; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
+How it is tried and released: `docs/release.md`. The line: `docs/line/`, the record `hadi-gate` wrote; it stays as it is, and no new piece is opened in it. Not written yet: `docs/product.md`, `docs/design.md`, `docs/system.md`, `docs/tasks/`, `docs/tests.md`, `docs/asks.md`.
 
 ## How a change is merged
 
 - A merge into `main` goes straight to the factory.
 - Before it: `npm run typecheck` and `npm run build` pass, the change was tried on the local version as every role it concerns, on phone and desk size, and someone who did not build it reviewed it. What is looked at and what stops a release: `docs/release.md`.
 - The check `Vercel` ended well on the very version that is merged: it is the build with the types, and it runs on every push. Nothing holds the merge button when it did not, so it is looked at each time.
-- Deleting data, permissions, a new cost, a changed rule or calculation, and a step with no way back wait for the owner's own word on that very change. No program asks for it any more, so whoever merges looks for it and writes in the pull request where it was said.
+- Deleting data, permissions, a new cost, a changed rule or calculation, a step with no way back and the plan of large work wait for the owner's own word on that very change, and so does what cannot be tried here, listed at the top of `docs/release.md`. No program asks for it any more, so whoever merges looks for it and writes in the pull request where it was said.
 - A change to the database is put on the factory's database after that word and just before the merge, and works with the version that runs before it.
 - Nothing is tried or written on the previews the host makes for each change: they do not count as apart from the real data.
 - Every change adds its row to Batches, with the version to go back to.
-- To go back: the host's own way back to the version before, then a pull request that reverts the change, so that `main` says what runs.
+- To go back: the host's own way back to the version before, then a pull request that reverts the change, so that `main` says what runs. After its own way back the host stops releasing new merges by itself: promote the reverted version by hand once it is built, and see that the next merge goes out.
 
 ## Decisions
 
