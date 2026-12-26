@@ -48,8 +48,8 @@ export function ObsRiskMatrix({
                 selected
                   ? 'ring-4 ring-brand ring-offset-2 ring-offset-surface'
                   : onChange
-                    ? 'opacity-70 hover:opacity-100'
-                    : 'opacity-45'
+                    ? 'hover:ring-2 hover:ring-edge'
+                    : ''
               }`
               const title = `${t.obs.likelihood}: ${t.obs.likelihoods[l - 1]} · ${t.obs.severity}: ${t.obs.severities[s - 1]} → ${t.obs.levels[lv]}`
               return onChange ? (

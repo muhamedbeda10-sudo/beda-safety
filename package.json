@@ -20,7 +20,7 @@
     "@zxing/browser": "^0.1.5",
     "@zxing/library": "^0.21.3",
     "exceljs": "4.4.0",
-    "hadi-ui": "file:vendor/hadi-ui-0.17.5.tgz",
+    "hadi-ui": "file:vendor/hadi-ui-0.18.0.tgz",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
