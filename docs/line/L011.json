@@ -1,0 +1,79 @@
+{
+  "piece": "L011",
+  "name": "محتويات صناديق الإسعافات، والملاحظة من بند لا، وسجل التصاريح بأعمدة القسم",
+  "way": "short",
+  "opened": "2026-12-24T16:42:49.480Z",
+  "log": [
+    {
+      "at": "2026-12-24T16:42:49.829Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T17:03:09.942Z",
+      "do": "pass",
+      "station": 6,
+      "note": "First-aid lists by factory from the department's form, Missing for a dated thing, an observation from an item not OK with what was wrong, the permits log in the department's 14 columns. One migration: one function takes one more answer"
+    },
+    {
+      "at": "2026-12-24T17:03:10.187Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T17:03:10.243Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. Local database, in the browser as equipment manager, inspector and owner: boxes for F2 and F3, expired and missing, the result after Back, reload and a stopped unit, leaving during a slow save, a slow phone with the button pressed 14 times, wires, a refused save, the permits file read cell by cell. Not tried: a real phone",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T17:03:10.686Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T17:03:10.735Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read twice by reviewers who did not build it. First: two that stop, both in saving an inspection, and two for the list. Second: may be released, six for the list, three of them worked in and tried by the builder, not read a third time. Left, and there before: when the connection drops after the save arrived, a second press or a new scan makes a second inspection",
+      "sheet": 3,
+      "mark": "36742d620abe"
+    },
+    {
+      "at": "2026-12-24T17:03:11.527Z",
+      "do": "decide",
+      "id": "L011-D1",
+      "kind": "permission",
+      "what": "دالة حفظ الفحص بتقبل إجابة زيادة بس: صنف ليه تاريخ صلاحية ومش موجود يتسجل مش سليم. مفيش صلاحية بتتغير، ولا حد بياخد حاجة جديدة. الدالة زي ما هي security definer وبتسأل عن صلاحية الفحص بنفسها"
+    },
+    {
+      "at": "2026-12-24T17:33:40.481Z",
+      "do": "start",
+      "station": 8,
+      "why": "Put on the newest main without the gate page, which waits for a release of its own; the reviewed home page taken in"
+    },
+    {
+      "at": "2026-12-24T17:33:40.554Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
+      "sheet": 3,
+      "mark": "ffeb964ff517"
+    },
+    {
+      "at": "2026-12-24T20:35:47.407Z",
+      "do": "start",
+      "station": 8,
+      "why": "The gate code page (L015) joined this request on the owner's word"
+    },
+    {
+      "at": "2026-12-24T20:35:47.454Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The files of this piece were not changed by the gate page. That page was read by a reviewer who did not build it: may be released, nothing stops it",
+      "sheet": 3,
+      "mark": "18857aafd891"
+    }
+  ]
+}

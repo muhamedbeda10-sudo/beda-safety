@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import type { Json } from '../lib/database.types'
-import type { AnswerResult, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
+import type { AnswerResult, Equipment, EquipmentAnswerInput, EquipmentChecklistItem } from '../lib/domain'
 import { readingOutOfRange } from '../lib/domain'
 import { useAuth } from '../auth/AuthProvider'
 import { OutOfServiceNote } from '../components/OutOfServiceNote'
@@ -37,6 +37,7 @@ async function fetchEquipment(equipmentId: string) {
 }
 
 interface SubmitOutcome {
+  unit: Pick<Equipment, 'id' | 'name' | 'tag_number' | 'category'>
   pass: boolean
   savedAt: string
   nextDue: string | null
@@ -44,15 +45,34 @@ interface SubmitOutcome {
   wasOut: boolean
   /** null: the check was saved, but the answer about the wire never came back */
   isOut: boolean | null
+  /** the items answered Not OK, in the words of the list, and what was wrong */
+  failed: { text: string; why: string }[]
 }
+
+/** Scans whose round was sent: going Back to one of them does not open a second round. */
+const sent = new Set<string>()
 
 export function InspectionFormPage() {
   const { equipmentId } = useParams<{ equipmentId: string }>()
   const location = useLocation()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { memberName, can } = useAuth()
   // inspections may ONLY be opened from a real QR scan
-  const viaScan = (location.state as { viaScan?: boolean } | null)?.viaScan === true
+  const state = location.state as { viaScan?: boolean; outcome?: SubmitOutcome } | null
+  const viaScan = state?.viaScan === true
+  // kept with the page's place in the history: coming Back from an observation
+  // shows the result again, not an empty form
+  const outcome = state?.outcome ?? null
+  const [used] = useState(() => !outcome && sent.has(location.key))
+  // a save that ends after the person left this scan does not pull them back
+  const here = useRef<string | null>(null)
+  useEffect(() => {
+    here.current = location.key
+    return () => {
+      here.current = null
+    }
+  }, [location.key])
 
   const { data, isPending, error, refetch } = useQuery({
     queryKey: ['inspection-form', equipmentId],
@@ -75,7 +95,6 @@ export function InspectionFormPage() {
   const [uploading, setUploading] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [outcome, setOutcome] = useState<SubmitOutcome | null>(null)
 
   // On a shared login the person is fixed by the password they signed in with.
   const who = memberName ?? ''
@@ -96,23 +115,33 @@ export function InspectionFormPage() {
   }
 
   const isCheck = (it: EquipmentChecklistItem) => (it.kind ?? 'check') === 'check'
+  /** a dated thing that is not there has no date to write */
+  const missing = (it: EquipmentChecklistItem) => it.kind === 'date' && answers[it.id] === 'not_ok'
   // numbers and dates must be filled in; a text note may stay empty
   const allAnswered =
     !isChecklist ||
     (data?.checklist.length
       ? data.checklist.every((it) =>
-          isCheck(it) ? answers[it.id] : it.kind === 'text' || !!values[it.id]?.trim(),
+          isCheck(it) || missing(it) ? answers[it.id] : it.kind === 'text' || !!values[it.id]?.trim(),
         )
       : false)
 
   const today = todayRiyadh()
   /** What the server will make of a reading, shown before saving. */
   function readingFails(it: EquipmentChecklistItem) {
+    if (missing(it)) return true
     const v = values[it.id]?.trim()
     if (!v) return false
     if (it.kind === 'number') return readingOutOfRange(v, it.min_value, it.max_value)
     if (it.kind === 'date') return v < today
     return false
+  }
+  /** Said in the observation that may be raised from the item. */
+  function whatIsWrong(it: EquipmentChecklistItem) {
+    if (isCheck(it)) return itemNotes[it.id]?.trim() ?? ''
+    if (missing(it)) return t.inspection.findingMissing
+    const v = values[it.id]?.trim() ?? ''
+    return it.kind === 'date' ? `${t.inspection.findingExpired} ${v}` : `${v} ${it.unit ?? ''}`.trim()
   }
   const willFail = isChecklist
     ? (data?.checklist ?? []).some((it) => (isCheck(it) ? answers[it.id] === 'not_ok' : readingFails(it)))
@@ -128,6 +157,7 @@ export function InspectionFormPage() {
     if (!data) return
     setSubmitError(null)
     setSubmitting(true)
+    sent.add(location.key)
 
     let rpcErr
     let newId: string | null = null
@@ -143,9 +173,10 @@ export function InspectionFormPage() {
           : {
               equipment_checklist_item_id: it.id,
               item_text_snapshot: it.item_text,
-              // the server judges a reading; this is only a placeholder
-              result: 'na',
-              value: values[it.id]?.trim() || undefined,
+              // the server judges a reading; this is only a placeholder, but for a
+              // dated thing that is not there
+              result: missing(it) ? 'not_ok' : 'na',
+              value: missing(it) ? undefined : values[it.id]?.trim() || undefined,
             },
       )
       ;({ data: newId, error: rpcErr } = await supabase.rpc('fn_submit_equipment_inspection', {
@@ -166,6 +197,7 @@ export function InspectionFormPage() {
     }
 
     if (rpcErr) {
+      sent.delete(location.key)
       setSubmitting(false)
       setSubmitError(dbErrorMessage(rpcErr))
       return
@@ -185,24 +217,30 @@ export function InspectionFormPage() {
     await queryClient.invalidateQueries({ queryKey: ['daily-report'] })
 
     const pass = saved ? saved.overall_result === 'pass' : !willFail
-    setSubmitting(false)
-    setOutcome({
+    const { id, name, tag_number, category } = data.equipment
+    const shown: SubmitOutcome = {
+      unit: { id, name, tag_number, category },
+      failed: isChecklist
+        ? data.checklist
+            .filter((it) => (isCheck(it) ? answers[it.id] === 'not_ok' : readingFails(it)))
+            .map((it) => ({ text: it.item_text, why: whatIsWrong(it) }))
+        : [],
       pass,
       savedAt: new Date().toISOString(),
       nextDue: updated?.next_due_date ?? null,
       wasOut: !!data.equipment.out_of_service_at,
       isOut: updated ? !!updated.out_of_service_at : null,
-    })
+    }
+    if (here.current !== location.key) return
+    window.scrollTo(0, 0)
+    // the button stays off: the result takes the place of the form a moment later
+    navigate(location, { replace: true, state: { viaScan: true, outcome: shown } })
   }
 
-  if (!viaScan) return <Navigate to="/scan" replace />
-  if (isPending) return <Spinner />
-  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
-
-  const { equipment, checklist } = data
-
+  if (!viaScan || used) return <Navigate to="/scan" replace />
   if (outcome) {
-    const pass = outcome.pass
+    // from what was kept, whatever happened to the unit since
+    const { pass, unit } = outcome
     return (
       <div className="space-y-4">
         <Card className={pass ? 'border-good-fill bg-good-tint' : 'border-danger-fill bg-danger-tint'}>
@@ -224,12 +262,12 @@ export function InspectionFormPage() {
             </div>
             <p className="text-lg font-extrabold">{pass ? t.inspection.resultPass : t.inspection.resultFail}</p>
             <p className="text-sm font-semibold text-body">
-              {equipment.name} · {equipment.tag_number}
+              {unit.name} · {unit.tag_number}
             </p>
             <p className="text-sm text-body">
               {t.inspection.savedAt}: <b>{formatDateTime(outcome.savedAt)}</b>
             </p>
-            {equipment.category === 'wire' && (!pass || outcome.wasOut || outcome.isOut !== false) && (
+            {unit.category === 'wire' && (!pass || outcome.wasOut || outcome.isOut !== false) && (
               <p className="font-bold text-ink">
                 {!pass
                   ? t.outOfService.out
@@ -258,9 +296,35 @@ export function InspectionFormPage() {
             {t.inspection.scanAnother}
           </Link>
         </div>
-        {equipment.category === 'department' && can('observations.edit') && (
+        {outcome.failed.length > 0 && can('observations.edit') && (
+          <Card className="p-0">
+            <p className="px-4 pt-3 font-bold text-ink">{t.inspection.failedItems}</p>
+            <ul className="divide-y divide-hair">
+              {outcome.failed.map(({ text, why }, i) => (
+                <li key={i}>
+                  <Link
+                    to={`/observations/new?equipment=${unit.id}`}
+                    state={{ finding: why ? `${text}: ${why}` : text }}
+                    className="flex min-h-14 items-center gap-3 px-4 py-3 transition hover:bg-sunken"
+                  >
+                    <span className="min-w-0 flex-1 text-sm text-body">
+                      <bdi>{text}</bdi>
+                      {why && (
+                        <span className="block text-mute">
+                          <bdi>{why}</bdi>
+                        </span>
+                      )}
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-accent">{t.inspection.recordIt}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        {unit.category === 'department' && can('observations.edit') && (
           <Link
-            to={`/observations/new?equipment=${equipment.id}`}
+            to={`/observations/new?equipment=${unit.id}`}
             className={`${btnSecondary} w-full`}
           >
             {t.bos.addObservation}
@@ -269,6 +333,11 @@ export function InspectionFormPage() {
       </div>
     )
   }
+
+  if (isPending) return <Spinner />
+  if (error) return <ErrorBox message={dbErrorMessage(error)} onRetry={() => void refetch()} />
+
+  const { equipment, checklist } = data
 
   const submitDisabled =
     submitting || uploading || reasonMissing || anyBadNumber || (isChecklist ? !allAnswered : !result)
@@ -324,6 +393,10 @@ export function InspectionFormPage() {
                     value={values[item.id] ?? ''}
                     fails={readingFails(item)}
                     invalid={badNumber(item)}
+                    missing={missing(item)}
+                    onMissing={(on) =>
+                      setAnswers(({ [item.id]: _, ...rest }) => (on ? { ...rest, [item.id]: 'not_ok' } : rest))
+                    }
                     onChange={(v) => setValues((cur) => ({ ...cur, [item.id]: v }))}
                   />
                 ) : (
@@ -480,12 +553,17 @@ function ReadingInput({
   value,
   fails,
   invalid,
+  missing,
+  onMissing,
   onChange,
 }: {
   item: EquipmentChecklistItem
   value: string
   fails: boolean
   invalid: boolean
+  /** a dated thing only: it is not there at all */
+  missing: boolean
+  onMissing: (on: boolean) => void
   onChange: (v: string) => void
 }) {
   const limits =
@@ -512,9 +590,22 @@ function ReadingInput({
             aria-label={item.item_text}
             aria-invalid={fails || invalid}
             className={`${inputCls} ${fails || invalid ? 'border-danger ring-1 ring-danger/40' : ''}`}
-            value={value}
+            value={missing ? '' : value}
+            disabled={missing}
             onChange={(e) => onChange(e.target.value)}
           />
+        )}
+        {item.kind === 'date' && (
+          <button
+            type="button"
+            aria-pressed={missing}
+            onClick={() => onMissing(!missing)}
+            className={`min-h-11 shrink-0 rounded-xl border-2 px-3 text-sm font-bold transition ${
+              missing ? 'border-danger bg-danger text-surface' : 'border-edge bg-surface text-body'
+            }`}
+          >
+            {t.inspection.missing}
+          </button>
         )}
         {item.kind === 'number' && item.unit && (
           <span className="shrink-0 text-sm font-bold text-mute" dir="ltr">
@@ -526,7 +617,7 @@ function ReadingInput({
       {invalid && <p className="text-xs font-bold text-danger">{t.inspection.notANumber}</p>}
       {fails && (
         <p className="text-xs font-bold text-danger">
-          {item.kind === 'date' ? t.inspection.expired : t.inspection.outOfRange}
+          {missing ? t.inspection.missingHint : item.kind === 'date' ? t.inspection.expired : t.inspection.outOfRange}
         </p>
       )}
     </div>

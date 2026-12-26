@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser'
 import { supabase } from '../lib/supabase'
+import { factoryOfGate, gateCode } from '../lib/domain'
 import { t } from '../i18n/ar'
 
 /**
@@ -71,6 +72,13 @@ export function ScanPage() {
     function onDecode(result: { getText: () => string } | undefined) {
       if (!result || busyRef.current || cancelled) return
       busyRef.current = true
+      // a factory's gate is not a unit: it opens the page of that factory
+      const factory = factoryOfGate(result.getText())
+      if (factory) {
+        controls?.stop()
+        navigate(`/gate/${gateCode(factory)}`)
+        return
+      }
       void resolveEquipment(result.getText()).then((id) => {
         if (cancelled) return
         if (id) {

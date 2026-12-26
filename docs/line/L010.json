@@ -1,0 +1,72 @@
+{
+  "piece": "L010",
+  "name": "بنود الوايرات وغرفة الطلمبات حسب نماذج القسم",
+  "way": "short",
+  "opened": "2026-12-24T16:30:07.587Z",
+  "log": [
+    {
+      "at": "2026-12-24T16:30:07.891Z",
+      "do": "start",
+      "station": 6
+    },
+    {
+      "at": "2026-12-24T16:39:12.179Z",
+      "do": "pass",
+      "station": 6,
+      "note": "Starting lists of a new wire, by type, and of a new pump room from the department's two forms, with the checks the app already had; the safe working load as a number and a unit. No migration"
+    },
+    {
+      "at": "2026-12-24T16:39:12.502Z",
+      "do": "start",
+      "station": 7
+    },
+    {
+      "at": "2026-12-24T16:39:12.563Z",
+      "do": "pass",
+      "station": 7,
+      "note": "npm run typecheck and npm run build pass. On the local database in the browser: a steel wire, a fabric sling and a pump room registered, a load with a thousands comma refused, Arabic digits read, an old load text kept word for word when only something else is edited, at 360 and 1440; a full pump round saved on a phone screen",
+      "sheet": 3
+    },
+    {
+      "at": "2026-12-24T16:39:13.160Z",
+      "do": "start",
+      "station": 8
+    },
+    {
+      "at": "2026-12-24T16:39:13.430Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read by a reviewer who did not build it: one finding that stops, the load box cut the number on a phone, and three for the list. All four worked in and tried by the builder, not read a second time",
+      "sheet": 3,
+      "mark": "4d61c1347384"
+    },
+    {
+      "at": "2026-12-24T17:33:39.277Z",
+      "do": "start",
+      "station": 8,
+      "why": "Put on the newest main without the gate page, which waits for a release of its own; the reviewed home page taken in"
+    },
+    {
+      "at": "2026-12-24T17:33:39.345Z",
+      "do": "pass",
+      "station": 8,
+      "note": "Read whole by a reviewer who did not build it, on the version without the gate page: may be released, nothing stops it. One finding worth doing at once, a changed load of a wire saved with no unit: refused now, tried by the builder on four cases, not read again. The waste, first aid, wire, pump and inspection trials were run again on this version",
+      "sheet": 3,
+      "mark": "ffeb964ff517"
+    },
+    {
+      "at": "2026-12-24T20:35:46.644Z",
+      "do": "start",
+      "station": 8,
+      "why": "The gate code page (L015) joined this request on the owner's word"
+    },
+    {
+      "at": "2026-12-24T20:35:46.696Z",
+      "do": "pass",
+      "station": 8,
+      "note": "The files of this piece were not changed by the gate page. That page was read by a reviewer who did not build it: may be released, nothing stops it",
+      "sheet": 3,
+      "mark": "18857aafd891"
+    }
+  ]
+}
