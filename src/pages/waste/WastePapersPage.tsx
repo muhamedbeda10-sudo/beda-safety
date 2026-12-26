@@ -57,6 +57,8 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
     id: string
     file: File
     path: string | null
+    /** a file of this form was sent before: it may be on the paper already */
+    sent: boolean
     /** the end as it stood before this file was chosen */
     before: Pick<typeof form, 'expires_on' | 'noEnd'>
   } | null>(null)
@@ -85,6 +87,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
       id: crypto.randomUUID(),
       file: f,
       path: null,
+      sent: !!file && (file.sent || file.path !== null),
       before: file?.before ?? { expires_on: form.expires_on, noEnd: form.noEnd },
     })
     // the end of the older file is not the end of this one
@@ -198,7 +201,7 @@ function PaperForm({ paper, onClose }: { paper: WastePaper | null; onClose: () =
                 <>
                   <bdi className="min-w-0 break-all text-sm text-body">{file.file.name}</bdi>
                   {/* once sent it may be on the paper already, even when no answer came */}
-                  {!file.path && (
+                  {!file.path && !file.sent && (
                     <button type="button" className={btnQuiet} onClick={removeFile}>
                       {t.papers.removeFile}
                     </button>
