@@ -356,6 +356,63 @@ export type Database = {
         }
         Relationships: []
       }
+      waste_papers: {
+        Row: {
+          id: string
+          created_at: string
+          updated_at: string
+          created_by: string
+          updated_by: string
+          form_id: string | null
+          company_id: string
+          other_company_id: string | null
+          title: string
+          expires_on: string | null
+          note: string
+          is_active: boolean
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'waste_papers_company_id_fkey'
+            columns: ['company_id']
+            isOneToOne: false
+            referencedRelation: 'waste_companies'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'waste_papers_other_company_id_fkey'
+            columns: ['other_company_id']
+            isOneToOne: false
+            referencedRelation: 'waste_companies'
+            referencedColumns: ['id']
+          },
+        ]
+      }
+      waste_paper_versions: {
+        Row: {
+          id: string
+          paper_id: string
+          version_no: number
+          file_path: string
+          file_name: string
+          expires_on: string | null
+          uploaded_at: string
+          uploaded_by: string
+        }
+        Insert: never
+        Update: never
+        Relationships: [
+          {
+            foreignKeyName: 'waste_paper_versions_paper_id_fkey'
+            columns: ['paper_id']
+            isOneToOne: false
+            referencedRelation: 'waste_papers'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       waste_pickups: {
         Row: {
           id: string
@@ -1463,6 +1520,10 @@ export type Database = {
       }
       fn_save_waste_pickup: {
         Args: { p_id: string; p_seen: string | null; p_pickup: Json }
+        Returns: string
+      }
+      fn_save_waste_paper: {
+        Args: { p_id: string; p_seen: string | null; p_paper: Json }
         Returns: string
       }
       fn_cancel_waste_pickup: {

@@ -148,6 +148,27 @@ async function wasteLicences(today: string): Promise<Item[]> {
   })
 }
 
+async function wastePapers(today: string): Promise<Item[]> {
+  const { data, error } = await supabase
+    .from('waste_papers')
+    .select('id, title, expires_on, company:waste_companies!waste_papers_company_id_fkey(name)')
+    .eq('is_active', true)
+    .lte('expires_on', datePlusDays(today, 30))
+    .order('expires_on')
+  if (error) throw error
+  return data.map((p) => {
+    const ended = p.expires_on! < today
+    return {
+      key: 'paper' + p.id,
+      title: ended ? t.look.paperEnded : t.look.paperEnding,
+      detail: formatDateOnly(p.expires_on!),
+      note: [p.title, p.company?.name].filter(Boolean).join(' · '),
+      to: `/waste/papers?state=${ended ? 'ended' : 'soon'}`,
+      tone: ended ? 'red' : 'amber',
+    }
+  })
+}
+
 /** A line for each year, since the log shows a year at a time. */
 async function unsignedPickups(): Promise<Item[]> {
   const page = 1000 // the service hands out no more at a time
@@ -192,9 +213,10 @@ export function NeedsALook() {
   const approves = can('risk.approve')
   const writes = can('risk.edit')
   const waste = can('waste.view')
+  const papers = can('waste.docs')
 
   const { data, isPending, error, refetch } = useQuery({
-    queryKey: ['needs-a-look', me, today, inspections, permits, observations, approves, writes, waste],
+    queryKey: ['needs-a-look', me, today, inspections, permits, observations, approves, writes, waste, papers],
     queryFn: async () => {
       // one list that does not load, after a second try, must not hide the others
       let failed: unknown = null
@@ -203,13 +225,14 @@ export function NeedsALook() {
           failed = e
           return []
         })
-      const [wires, open, late, risk, licences, unsigned] = await Promise.all([
+      const [wires, open, late, risk, licences, unsigned, ending] = await Promise.all([
         inspections ? orNone(wiresOut) : [],
         permits ? orNone(permitsLeftOpen) : [],
         observations ? orNone(() => lateObservations(today)) : [],
         approves || writes ? orNone(() => assessments(me, approves, writes)) : [],
         waste ? orNone(() => wasteLicences(today)) : [],
         waste ? orNone(unsignedPickups) : [],
+        papers ? orNone(() => wastePapers(today)) : [],
       ])
       const groups: Group[] = [
         { items: wires, rest: { label: t.look.moreWires, to: '/equipment?status=out_of_service' } },
@@ -217,6 +240,7 @@ export function NeedsALook() {
         // one line for all of them, there is never a rest
         { items: late, rest: { label: '', to: '/observations' } },
         { items: licences, rest: { label: t.look.moreLicences, to: '/waste/companies' } },
+        { items: ending, rest: { label: t.look.morePapers, to: '/waste/papers' } },
         { items: risk, rest: { label: t.look.moreRisk, to: '/risk' } },
         { items: unsigned, rest: { label: t.look.moreYears, to: unsigned[SHOWN]?.to ?? '/waste' } },
       ]
