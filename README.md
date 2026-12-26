@@ -61,7 +61,7 @@ Authorization is enforced by **RLS + SECURITY DEFINER functions** in Postgres. T
 - `stock_movements` is the single source of stock truth (immutable — update/delete blocked by trigger). Current stock = `v_stock_levels` view.
 - **Stock can never go negative:** a constraint trigger locks the variant row and re-checks the sum on every movement — including concurrent issues.
 - `fn_issue_ppe` writes header + lines + negative movements in one transaction with deterministic lock ordering. `fn_return_ppe_line` re-stocks only `returned` (never `damaged`/`lost`), only returnable items, only lines still `issued`.
-- `audit_log` rows are written by triggers for template/equipment changes, movements, issues/returns, and profile (role) changes. Readable by admin only.
+- `audit_log` rows are written by triggers for template/equipment changes, movements, issues/returns, profile (role) changes, and deleted inspections. Readable by admin only.
 - Direct API writes to `inspections`, `inspection_answers`, `ppe_issues`, `ppe_issue_lines`, and issue/return movements are impossible — no RLS insert policies exist; only the functions can write them.
 
 Migrations live in Supabase (`initial_schema`, `functions_triggers_views`, `rls_policies_and_storage`, `security_hardening`).
